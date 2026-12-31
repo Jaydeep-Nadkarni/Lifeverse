@@ -51,7 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-- Google sign-in works on the web (confirmed by the user on 2026-12-31). On Android it is untested and needs an Android OAuth client in the same Google project (steps in `README.md`).
+- Real Google sign-in does not work yet. On the web Google answers "no registered origin", so the web client still needs its authorized JavaScript origins (steps in `README.md`). On Android it is untested.
 
 ## Handoff log
 
