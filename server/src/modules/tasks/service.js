@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
+import { taskReward } from '../rewards/rules.js';
+import { withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
 import { Task } from './model.js';
 
@@ -43,22 +45,35 @@ export async function createTask(userId, input) {
   }
 }
 
-export async function updateTask(userId, taskId, { status, ...changes }) {
+async function findTask(userId, taskId, session = null) {
   const task = mongoose.isObjectIdOrHexString(taskId)
-    ? await Task.findOne({ _id: taskId, userId })
+    ? await Task.findOne({ _id: taskId, userId }).session(session)
     : null;
   if (!task) throw notFound();
+  return task;
+}
 
-  task.set(changes);
-  if (status && status !== task.status) {
-    const completed = status === 'completed';
-    task.set({
-      status,
-      completedAt: completed ? new Date() : null,
-      completedOn: completed ? (await getToday(userId)).today : null,
-    });
-  }
-  return toTask(await task.save());
+export async function updateTask(userId, taskId, { status, ...changes }) {
+  const found = await findTask(userId, taskId);
+  if (!status || status === found.status) return toTask(await found.set(changes).save());
+
+  const { today } = await getToday(userId);
+  return withRewards(userId, async ({ session, setReward }) => {
+    const task = await findTask(userId, taskId, session);
+    task.set(changes);
+    if (task.status !== status) {
+      const completed = status === 'completed';
+      task.set({
+        status,
+        completedAt: completed ? new Date() : null,
+        completedOn: completed ? today : null,
+      });
+    }
+    await task.save({ session });
+    const source = { sourceType: 'task', sourceId: task.id, title: task.title };
+    await setReward({ ...source, ...taskReward(status) });
+    return toTask(task);
+  });
 }
 
 export async function deleteTask(userId, taskId) {

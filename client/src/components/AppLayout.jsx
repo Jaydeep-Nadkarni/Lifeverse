@@ -3,8 +3,10 @@ import { NavLink, Outlet } from 'react-router';
 
 const LINKS = [
   { to: '/', label: 'Today' },
+  { to: '/focus', label: 'Focus' },
   { to: '/habits', label: 'Habits' },
   { to: '/tasks', label: 'Tasks' },
+  { to: '/rewards', label: 'Rewards' },
   { to: '/profile', label: 'Profile' },
 ];
 

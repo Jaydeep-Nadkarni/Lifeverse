@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
 import { isoWeekday, toLocalDate } from '../../shared/local-date.js';
+import { habitReward } from '../rewards/rules.js';
+import { withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
 import { Habit } from './model.js';
 import { HabitRecord } from './record-model.js';
@@ -64,6 +66,12 @@ export async function updateHabit(userId, habitId, { archived, ...changes }) {
   return toHabit(await habit.save());
 }
 
+const rewardSource = (habit, localDate) => ({
+  sourceType: 'habit',
+  sourceId: `${habit.id}:${localDate}`,
+  title: habit.title,
+});
+
 // Replaces the whole record for that day, so repeating a request changes nothing.
 export async function saveRecord(userId, habitId, localDate, { status, value }) {
   const habit = await findHabit(userId, habitId);
@@ -74,17 +82,23 @@ export async function saveRecord(userId, habitId, localDate, { status, value }) 
   }
   const change =
     value === undefined ? { $set: { status }, $unset: { value: 1 } } : { $set: { status, value } };
-  const record = await HabitRecord.findOneAndUpdate(
-    { userId, habitId: habit._id, localDate },
-    change,
-    { upsert: true, returnDocument: 'after', runValidators: true },
-  );
-  return toRecord(record);
+  return withRewards(userId, async ({ session, setReward }) => {
+    const record = await HabitRecord.findOneAndUpdate(
+      { userId, habitId: habit._id, localDate },
+      change,
+      { upsert: true, returnDocument: 'after', runValidators: true, session },
+    );
+    await setReward({ ...rewardSource(habit, localDate), ...habitReward(status) });
+    return toRecord(record);
+  });
 }
 
 export async function clearRecord(userId, habitId, localDate) {
   const habit = await findHabit(userId, habitId);
-  await HabitRecord.deleteOne({ userId, habitId: habit._id, localDate });
+  await withRewards(userId, async ({ session, setReward }) => {
+    await HabitRecord.deleteOne({ userId, habitId: habit._id, localDate }, { session });
+    await setReward({ ...rewardSource(habit, localDate), ...habitReward(null) });
+  });
 }
 
 function isScheduled(habit, localDate, timezone) {

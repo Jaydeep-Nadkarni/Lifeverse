@@ -12,7 +12,7 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M1 built (server and web); real Google sign-in to be confirmed (`docs/ROADMAP.md`)
+- **Current milestone:** M1 and the web part of M3 (focus, coins, XP) built; real Google sign-in to be confirmed (`docs/ROADMAP.md`)
 - **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
@@ -116,5 +116,13 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: server lint and 99 tests on a real temporary MongoDB; client lint, 24 tests and build. Full flow confirmed in a browser at desktop and phone size.
 - Blockers: Real Google sign-in waits for the authorized JavaScript origins.
 - Next action: M2 (Android) or M3 (focus sessions and rewards).
+
+## 2026-12-31 16:54 — CLAUDE — DONE
+- Task: M3 on server and web: focus sessions, coin and XP ledger, levels, Focus and Rewards screens. Habits and tasks now earn rewards.
+- Files: `server/src/modules/{focus,rewards}/**`, habit and task services, `server/test/rewards.test.js`, `client/src/{focus,rewards}/**`, client tests, docs.
+- Decisions: Reward amounts are Claude's proposal, in `rewards/rules.js`. Focus stops earning after 240 minutes a day. MongoDB must be a replica set (Atlas is).
+- Checks: server lint and 123 tests; client lint, 30 tests and build; full flow in a browser with a temporary database.
+- Blockers: Real Google sign-in is still unconfirmed. Pillar scores need the user's formula.
+- Next action: M2 (Android).
 
 <!-- HANDOFF_ENTRIES_END -->

@@ -7,9 +7,11 @@ import { API_BASE_PATH, ERROR_CODES } from './constants.js';
 import { AppError, errorHandler, notFoundHandler } from './http/errors.js';
 import { createRateLimit } from './http/rate-limit.js';
 import { createAuthRoutes } from './modules/auth/routes.js';
+import { createFocusRoutes } from './modules/focus/routes.js';
 import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
 import { createLifeRoutes } from './modules/life/routes.js';
+import { createRewardRoutes } from './modules/rewards/routes.js';
 import { createTaskRoutes } from './modules/tasks/routes.js';
 import { createUserRoutes } from './modules/users/routes.js';
 
@@ -54,6 +56,8 @@ export function createApp({
   api.use(createHabitRoutes());
   api.use(createTaskRoutes());
   api.use(createLifeRoutes());
+  api.use(createFocusRoutes());
+  api.use(createRewardRoutes());
   app.use(API_BASE_PATH, api);
 
   app.use(notFoundHandler);

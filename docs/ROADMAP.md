@@ -25,6 +25,10 @@ All built. Real Google sign-in still has to be confirmed once the authorized ori
 5. Dashboard endpoint
 6. Web dashboard, habit and task screens
 
+## M3 progress
+
+Built on server and web: focus sessions, the coin and XP ledger, levels, and rewards for habits, tasks and focus. Still open: pillar scores, which need the user's formula; achievements; and the Android timer, which needs S2.
+
 ## Feasibility spikes
 
 **None of these is solved.** Each spike is a throwaway test on a physical Android phone with written results. The dependent milestone does not start until its spike has an answer.

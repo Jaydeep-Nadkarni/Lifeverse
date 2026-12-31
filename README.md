@@ -20,7 +20,7 @@ cd client && npm install && npm run dev                      # http://localhost:
 cd app && flutter run --dart-define-from-file=.env           # emulator or phone
 ```
 
-Without MongoDB the server still starts, but nobody can sign in. Tests use their own temporary MongoDB, which is downloaded on the first install.
+Without MongoDB the server still starts, but nobody can sign in. Use Atlas or a local replica set: rewards need transactions, which a plain local MongoDB does not support. Tests use their own temporary MongoDB, which is downloaded on the first install.
 
 ## Set up Google sign-in
 

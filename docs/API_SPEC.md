@@ -38,12 +38,10 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 |---|---|---|
 | GET | `/health` | 200 while the process runs. Does not check dependencies. |
 | GET | `/ready` | 200 `{ status: "ready", checks: { database: "up" } }`, or 503 `{ status: "not_ready", checks: { database: "down" } }`. Both inside `data`. |
-
 | POST | `/auth/google` | Body `credential` (Google ID token) and optional `timezone`, used only for a new profile. Returns `{ token, expiresAt, user }`. |
 | DELETE | `/auth/session` | Signs out the current session. 204. |
 | GET | `/me` | `{ id, displayName, timezone, createdAt }` |
 | PATCH | `/me` | `displayName` (1–80 characters) and/or `timezone` (IANA name). Returns the profile. |
-
 | GET | `/habits` | Active habits. `?includeArchived=true` adds archived ones. |
 | POST | `/habits` | `pillar`, `title`, `schedule.daysOfWeek`, optional `target` and `startDate` (default today). 409 above 100 active habits. |
 | PATCH | `/habits/:habitId` | Any of those fields, or `archived` |
@@ -54,6 +52,11 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | PATCH | `/tasks/:taskId` | Any of those except `clientId`, plus `status`. `null` clears `pillar` or `dueDate`. |
 | DELETE | `/tasks/:taskId` | 204, or 404 if absent |
 | GET | `/dashboard` | `?date=` defaults to today in the user's timezone |
+| GET | `/focus` | `{ active, minutesToday, rewardLimitMinutes, recent }`. `active` is a session or null, with `remainingMs`. Closes a session whose time has run out. |
+| POST | `/focus/sessions` | `pillar`, `plannedMinutes` (5–120). 409 if one is already running. |
+| POST | `/focus/sessions/:sessionId/finish` | Stops it and returns `minutes`, `coins` and `xp`. Repeating it changes nothing. |
+| GET | `/rewards` | `{ coins, xp, level, levelStartsAt, nextLevelAt }` |
+| GET | `/rewards/history` | `?cursor=&limit=` (default 30, up to 100). Newest first. Returns `{ entries, nextCursor }`. |
 
 Everything except the health routes and `POST /auth/google` requires `Authorization: Bearer <token>`.
 

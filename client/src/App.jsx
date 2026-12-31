@@ -3,7 +3,9 @@ import { AppLayout } from './components/AppLayout.jsx';
 import { LoadFailed } from './components/LoadFailed.jsx';
 import { ProfileScreen } from './components/ProfileScreen.jsx';
 import { SignInScreen } from './components/SignInScreen.jsx';
+import { FocusScreen } from './focus/FocusScreen.jsx';
 import { HabitsScreen } from './habits/HabitsScreen.jsx';
+import { RewardsScreen } from './rewards/RewardsScreen.jsx';
 import { useSession } from './session/use-session.js';
 import { TasksScreen } from './tasks/TasksScreen.jsx';
 import { TodayScreen } from './today/TodayScreen.jsx';
@@ -16,6 +18,8 @@ export function App() {
       <Routes>
         <Route element={<AppLayout user={state.user} onSignOut={signOut} />}>
           <Route index element={<TodayScreen request={request} />} />
+          <Route path="focus" element={<FocusScreen request={request} />} />
+          <Route path="rewards" element={<RewardsScreen request={request} />} />
           <Route path="habits" element={<HabitsScreen request={request} />} />
           <Route path="tasks" element={<TasksScreen request={request} />} />
           <Route

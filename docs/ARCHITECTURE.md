@@ -51,9 +51,9 @@ Rules:
 - Every service function that touches user data takes `userId` as its first argument, and every query filters on it. Another user's record returns 404, not 403, so IDs cannot be probed.
 - `life` (dashboard, scores) reads from other modules and writes nothing to them.
 
-### Domain events
+### Rewards and side effects
 
-When rewards arrive in M3, services will emit in-process events such as `habit.recorded`. Handlers must be idempotent. An in-process event is lost if the process dies, so anything that awards coins or XP must either write its ledger entry in the same transaction or be recoverable by a reconciliation job. Redis/BullMQ is added only when a scheduled or retried job needs it (reminders in M4 are the likely trigger).
+Services that earn coins or XP call `withRewards` in the rewards module, which saves the change and its ledger entry in one transaction. There is no event bus: a lost event would lose a reward. Redis/BullMQ is added only when a scheduled or retried job needs it (reminders in M4 are the likely trigger).
 
 ## Identity
 
