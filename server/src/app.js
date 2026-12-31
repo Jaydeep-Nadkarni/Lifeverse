@@ -1,14 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
-import express from 'express';
+import express, { Router } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { API_BASE_PATH } from './constants.js';
-import { errorHandler, notFoundHandler } from './http/errors.js';
+import { API_BASE_PATH, ERROR_CODES } from './constants.js';
+import { AppError, errorHandler, notFoundHandler } from './http/errors.js';
+import { createRateLimit } from './http/rate-limit.js';
+import { createAuthRoutes } from './modules/auth/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
+import { createUserRoutes } from './modules/users/routes.js';
 
-export function createApp({ logger, isDatabaseReady, corsOrigins }) {
+export function createApp({
+  logger,
+  isDatabaseReady,
+  corsOrigins,
+  verifyGoogleCredential,
+  trustProxyHops = 0,
+}) {
   const app = express();
+  app.set('trust proxy', trustProxyHops);
 
   app.use(
     pinoHttp({
@@ -25,6 +35,20 @@ export function createApp({ logger, isDatabaseReady, corsOrigins }) {
   app.use(express.json({ limit: '100kb' }));
 
   app.use(API_BASE_PATH, createHealthRoutes({ isDatabaseReady }));
+
+  // Everything below stores or returns personal data.
+  const api = Router();
+  api.use(createRateLimit({ windowMs: 60 * 1000, limit: 300 }));
+  api.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isDatabaseReady()) {
+      throw new AppError(503, ERROR_CODES.SERVICE_UNAVAILABLE, 'The service is unavailable.');
+    }
+    next();
+  });
+  api.use(createAuthRoutes({ verifyGoogleCredential }));
+  api.use(createUserRoutes());
+  app.use(API_BASE_PATH, api);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

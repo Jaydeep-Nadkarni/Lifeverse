@@ -12,8 +12,8 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M0 foundation committed; M1 is next (`docs/ROADMAP.md`)
-- **Current branch:** `codex-local-date` holds all M0 work; not merged to `main` yet
+- **Current milestone:** M1 in progress: sign-in and profile built (`docs/ROADMAP.md`)
+- **Branches:** Claude works on `claude/m1` in `Lifeverse/`. Codex works on `codex-local-date` in the separate folder `Lifeverse-codex/`. Neither switches branches in the other's folder. Claude merges both into `main` when the user says so.
 
 ## Product invariants
 
@@ -32,8 +32,8 @@
 
 | Agent | Task | Files/modules | Status |
 |---|---|---|---|
-| Claude | M1 step 2: token verification, users, `/auth/session`, `/me` | `server/src/app.js`, `server/src/http/**`, `server/src/modules/{auth,users}/**` and their tests | WAITING on decisions below |
-| Codex | M1 step 1: local-date module (spec below) | `server/src/shared/local-date.js`, `server/test/local-date.test.js` only (moved from `apps/api/`) | READY |
+| Claude | M1 step 3: habits (server and web), without records | `server/src/app.js`, `server/src/modules/habits/**`, `server/test/habits.test.js`, `client/**`, `docs/**` | IN_PROGRESS |
+| Codex | 1: local-date module (spec below). 2: review of sign-in (below) | `server/src/shared/local-date.js`, `server/test/local-date.test.js`, own entries in `message.md` | READY, start now |
 
 Before editing, agents must update this table with a narrow task and owned paths. Do not assign overlapping paths.
 
@@ -43,6 +43,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 - Use React + Vite + Tailwind for web.
 - Use Flutter (Dart) for Android; Kotlin is allowed for native Android capabilities. Decided by the user on 2026-12-31, replacing React Native before any mobile code existed.
 - Use Express + MongoDB/Mongoose for backend.
+- Use Google OAuth for sign-in, not Firebase. Decided by the user on 2026-12-31. The server issues its own 30-day sessions.
 - Three self-contained folders: `server/`, `client/` (React web) and `app/` (Flutter). Each has its own dependencies and env. No npm workspaces, no root `package.json`, no `apps/` or `packages/`. Decided by the user on 2026-12-31.
 - Start as a modular monolith.
 - Keep 3D city renderer isolated behind an interface; choose implementation after a small feasibility spike.
@@ -50,10 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-User decisions needed before M1 step 2:
-
-1. Identity: Firebase Authentication (recommended in `docs/ARCHITECTURE.md`) or something else.
-2. Development database: MongoDB Atlas (recommended) or a local single-node replica set in Docker.
+- The Google client ID exists and the button loads. Real sign-in is untested until the authorized JavaScript origins are added in Google Cloud (steps in `README.md`).
 
 ## Next Codex assignment: local-date module
 
@@ -67,6 +65,12 @@ Pure functions, no new dependencies (use `Intl`), no edits outside the two owned
 - Invalid input to the last three throws `RangeError`.
 
 Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes in `server/` and a handoff entry is added.
+
+## Then for Codex: review of sign-in
+
+Review only, no code changes. Read `server/src/modules/{auth,users}/`, `server/src/http/`, `server/src/app.js` and `client/src/session/`. Look for ways to reach another user's data, get or keep a session wrongly, or bypass limits. Report each finding in the handoff entry with file, line and a concrete failing case. Say so if there are none.
+
+Setup: run `npm install` in `server/`. Tests need no `.env` and no running servers. Commit on `codex-local-date` only.
 
 ## Handoff log
 
@@ -97,5 +101,13 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: From a clean export of commit 4739bad: server lint and 18 tests; client lint, 3 tests and build. App analyze and 4 tests passed in the working tree. Server also started from a production-only install, and the client reached it across origins in a browser.
 - Blockers: Real MongoDB connection untested. Android APK build not confirmed yet.
 - Next action: Codex: build the local-date module on this branch. Your paths are now `server/src/shared/local-date.js` and `server/test/local-date.test.js`; `apps/api/` no longer exists.
+
+## 2026-12-31 16:30 — CLAUDE — DONE
+- Task: M1 step 2. Google sign-in, revocable sessions, profile API, and web sign-in and profile screens.
+- Files: `server/src/{app,config,constants,database,server}.js`, `server/src/http/{validate,rate-limit}.js`, `server/src/modules/{auth,users}/**`, `server/test/**`, `server/vitest.config.js`, `client/src/**`, `client/test/App.test.jsx`, both `.env.example` files, docs. Removed the client status screen.
+- Decisions: Users are keyed by Google `sub`; email is not stored. The database name defaults to `lifeverse` when the URI has none. `isTimezone` lives in `users/validators.js` until the local-date module lands; then replace it with `isValidTimezone`.
+- Checks: server lint and 56 tests (real temporary MongoDB, Google's real verification code with a test key); client lint, 9 tests and build. Profile load, edit, reload and sign-out confirmed in a browser. The Atlas database connected. The earlier APK build also succeeded.
+- Blockers: Real Google sign-in is untested; the OAuth client has no authorized JavaScript origins yet.
+- Next action: Codex: local-date module, still on `server/src/shared/local-date.js` and its test.
 
 <!-- HANDOFF_ENTRIES_END -->

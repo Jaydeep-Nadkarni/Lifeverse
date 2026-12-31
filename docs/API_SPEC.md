@@ -28,15 +28,23 @@ Error:
 | `PAYLOAD_TOO_LARGE` | 413 | Body over the limit |
 | `RATE_LIMITED` | 429 | Too many requests |
 | `INTERNAL_ERROR` | 500 | Unexpected failure |
+| `SERVICE_UNAVAILABLE` | 503 | Database or Google is unavailable, or sign-in is not set up |
 
 Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UTC.
 
-## Implemented (M0)
+## Implemented
 
 | Method | Path | Result |
 |---|---|---|
 | GET | `/health` | 200 while the process runs. Does not check dependencies. |
 | GET | `/ready` | 200 `{ status: "ready", checks: { database: "up" } }`, or 503 `{ status: "not_ready", checks: { database: "down" } }`. Both inside `data`. |
+
+| POST | `/auth/google` | Body `credential` (Google ID token) and optional `timezone`, used only for a new profile. Returns `{ token, expiresAt, user }`. |
+| DELETE | `/auth/session` | Signs out the current session. 204. |
+| GET | `/me` | `{ id, displayName, timezone, createdAt }` |
+| PATCH | `/me` | `displayName` (1–80 characters) and/or `timezone` (IANA name). Returns the profile. |
+
+`DELETE /auth/session` and `/me` require `Authorization: Bearer <token>`.
 
 ## Planned for M1 (not implemented)
 
@@ -44,8 +52,6 @@ All of these require a bearer token.
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/session` | Creates the user on first call, returns the profile. Safe to repeat. |
-| GET, PATCH | `/me` | `displayName`, `timezone` |
 | GET | `/habits` | `?includeArchived=true` optional |
 | POST | `/habits` | `pillar`, `title`, `schedule`, `target` |
 | PATCH | `/habits/:habitId` | Includes `archived: true` or `false` |

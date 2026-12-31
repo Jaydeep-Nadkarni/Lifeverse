@@ -19,8 +19,8 @@ In `app/`, Flutter talks to Kotlin through platform channels: Kotlin does the na
 
 | Folder | Variables | When read |
 |---|---|---|
-| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS` | At start; validated in `src/config.js` |
-| `client/` | `VITE_API_URL` | At build; the build fails without it |
+| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
+| `client/` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` | At build; the build fails without the first |
 | `app/` | `API_URL` | At build, through `--dart-define-from-file=.env` |
 
 Client and app values are public. Secrets exist only in the server's environment. Hosting steps are in `README.md`.
@@ -55,11 +55,20 @@ Rules:
 
 When rewards arrive in M3, services will emit in-process events such as `habit.recorded`. Handlers must be idempotent. An in-process event is lost if the process dies, so anything that awards coins or XP must either write its ledger entry in the same transaction or be recoverable by a reconciliation job. Redis/BullMQ is added only when a scheduled or retried job needs it (reminders in M4 are the likely trigger).
 
-## Identity (proposed, needs approval)
+## Identity
 
-Firebase Authentication handles credentials. Clients send its ID token as `Authorization: Bearer`. The API verifies the token, then maps the Firebase UID to our own `User._id`. Only that internal ID is used elsewhere, so the provider can be replaced.
+People sign in with Google. There are no LIFEVERSE passwords.
 
-The verifier is injected into `createApp`. Tests use a fake verifier; there is no bypass flag in production code.
+1. The client gets an ID token from Google and sends it to `POST /auth/google`.
+2. The server checks its signature, audience, issuer and expiry with Google's library, then finds or creates the user by Google's `sub`. Email is never used as a key and is not stored.
+3. The server returns its own random session token, valid for 30 days. Only a SHA-256 hash is stored, and signing out deletes it.
+4. Later requests send `Authorization: Bearer <session token>`.
+
+We issue our own sessions because Google's ID token lasts about an hour and we cannot revoke it. The Android app will use the same endpoint in M2, requesting its token for the same Web client ID.
+
+The client keeps the token in `localStorage`, because a cookie would be blocked by some browsers when client and server are on unrelated domains. The cost is that injected script could read it, so the client must never render user content as HTML. If both end up under one domain, revisit an `HttpOnly` cookie.
+
+The Google verifier is injected into `createApp`. Tests use a fake one; there is no bypass flag in production code.
 
 ## Time
 
@@ -88,7 +97,7 @@ No renderer is chosen yet. See spike S4 in `ROADMAP.md`. A 2D fallback is requir
 - Browsers may call the API only from the origins in `CORS_ORIGINS`.
 - Errors return a stable code and request ID, never a stack trace or driver message.
 - `Authorization` and cookie headers are redacted from logs.
-- M1 adds rate limiting together with the first authenticated routes.
+- Requests are limited per IP address: 300 a minute, and 30 sign-ins per 15 minutes. Counts live in each server process, so running several needs a shared store.
 - Account export and deletion ship before any public release.
 
 ## Test and build strategy

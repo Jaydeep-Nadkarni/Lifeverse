@@ -20,7 +20,14 @@ cd client && npm install && npm run dev                      # http://localhost:
 cd app && flutter run --dart-define-from-file=.env           # emulator or phone
 ```
 
-Without MongoDB the server still starts, and the client and app say the database is unreachable.
+Without MongoDB the server still starts, but nobody can sign in. Tests use their own temporary MongoDB, which is downloaded on the first install.
+
+## Set up Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and fill in the OAuth consent screen.
+2. Create an OAuth client ID of type **Web application**.
+3. Under **Authorized JavaScript origins**, add `http://localhost`, `http://localhost:5173` and, once hosted, the client's address.
+4. Put the client ID in `GOOGLE_CLIENT_ID` (server) and `VITE_GOOGLE_CLIENT_ID` (client). The client secret is not used.
 
 Before a handoff, run `npm run check` in `server/` and `client/`, and `flutter analyze` and `flutter test` in `app/`.
 
@@ -35,9 +42,9 @@ Deploy the server first, because the client needs its address when it is built.
 | Build command | `npm ci --omit=dev` | `npm ci && npm run build` |
 | Start command or output | `npm start` | `dist` |
 | Health check | `/api/v1/health` | — |
-| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS` | `VITE_API_URL` |
+| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
 
-1. Deploy the server with those variables. It refuses to start if one is missing. `PORT` normally comes from the host.
+1. Deploy the server with those variables. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
 3. Set the server's `CORS_ORIGINS` to the client's exact address, such as `https://lifeverse.example.com`.
 4. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.

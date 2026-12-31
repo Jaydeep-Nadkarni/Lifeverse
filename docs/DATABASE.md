@@ -1,8 +1,8 @@
 # LIFEVERSE — Database
 
-MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never the Firebase UID.
+MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never Google's ID.
 
-No collection exists yet. M1 collections are specified below; later ones are outlines and get a full design in their own milestone.
+`users` and `sessions` exist. The other M1 collections are specified below; later ones are outlines and get a full design in their own milestone.
 
 ## M1 collections
 
@@ -10,11 +10,19 @@ No collection exists yet. M1 collections are specified below; later ones are out
 
 | Field | Type | Rules |
 |---|---|---|
-| authUid | String | required, unique; identity provider's UID |
+| googleSub | String | required, unique; Google's stable account ID |
 | displayName | String | 1–80 characters |
 | timezone | String | valid IANA name, default `UTC` until the client sends one |
 
-Email stays with the identity provider until a feature needs it here.
+Email is not stored until a feature needs it.
+
+### sessions
+
+| Field | Type | Rules |
+|---|---|---|
+| userId | ObjectId | required, indexed |
+| tokenHash | String | required, unique; SHA-256 of the session token |
+| expiresAt | Date | required; MongoDB deletes the document after this time |
 
 ### habits
 

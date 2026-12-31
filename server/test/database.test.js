@@ -25,6 +25,17 @@ describe('createDatabase', () => {
     expect(database.isReady()).toBe(true);
   });
 
+  it.each([
+    ['mongodb+srv://user:pass@host.example.net', 'lifeverse'],
+    ['mongodb+srv://user:pass@host.example.net/', 'lifeverse'],
+    ['mongodb+srv://user:pass@host.example.net/?appName=x', 'lifeverse'],
+    ['mongodb://a:27017,b:27017/custom?replicaSet=rs', undefined],
+  ])('for %s sets the database name to %s', async (uri, dbName) => {
+    const client = fakeClient(async () => {});
+    await createDatabase({ uri, logger, client }).connect();
+    expect(client.connect.mock.calls[0][1].dbName).toBe(dbName);
+  });
+
   it('stops retrying on disconnect', async () => {
     const client = fakeClient(async () => {
       throw new Error('refused');

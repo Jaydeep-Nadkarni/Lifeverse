@@ -5,8 +5,8 @@ Each milestone ends with something that runs and passes the checks listed in `AR
 | Milestone | Outcome | Depends on |
 |---|---|---|
 | **M0 Foundation** | Server health and readiness, client and app status screens, env handling, lint, tests, builds | — |
-| **M1 First slice** | Sign-in, profile, pillars, habits and records, dashboard, tasks (API and web) | Identity and database decisions |
-| **M2 Android slice** | M1 slice on Android with an offline queue | M1 |
+| **M1 First slice** | Sign-in, profile, pillars, habits and records, dashboard, tasks (API and web) | M0 |
+| **M2 Android slice** | Google sign-in and the M1 slice on Android, with an offline queue | M1 |
 | **M3 Focus and rewards** | Focus sessions, ledger, XP, coins, pillar scores | M1, score formula, S2 |
 | **M4 Planning** | Nested tasks, reminders, goals, bounded 1% adjustments | M3 |
 | **M5 City** | Persistent four-district city | M3, S4 |
@@ -17,11 +17,11 @@ Each milestone ends with something that runs and passes the checks listed in `AR
 ## M1 build order
 
 1. Local-date module (pure functions, no dependencies)
-2. Token verification, `POST /auth/session`, `GET` and `PATCH /me`
+2. Google sign-in, sessions and profile, on server and web — **done**
 3. Habits and habit records
 4. Tasks
 5. Dashboard endpoint
-6. Web sign-in, dashboard, habit and task screens
+6. Web dashboard, habit and task screens
 
 ## Feasibility spikes
 

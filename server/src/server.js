@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDatabase } from './database.js';
 import { createLogger } from './logger.js';
+import { createGoogleVerifier } from './modules/auth/google.js';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
@@ -10,6 +11,8 @@ const app = createApp({
   logger,
   isDatabaseReady: database.isReady,
   corsOrigins: config.corsOrigins,
+  verifyGoogleCredential: config.googleClientId && createGoogleVerifier(config.googleClientId),
+  trustProxyHops: config.trustProxyHops,
 });
 
 const server = app.listen(config.port, (error) => {
@@ -20,6 +23,7 @@ const server = app.listen(config.port, (error) => {
   logger.info({ port: server.address().port }, 'API listening');
 });
 database.connect();
+if (!config.googleClientId) logger.warn('GOOGLE_CLIENT_ID is not set, so nobody can sign in');
 
 let stopping = false;
 async function shutdown(signal) {

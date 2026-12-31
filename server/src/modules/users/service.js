@@ -1,0 +1,39 @@
+import { ERROR_CODES } from '../../constants.js';
+import { AppError } from '../../http/errors.js';
+import { User } from './model.js';
+
+const MAX_NAME_LENGTH = 80;
+
+function toProfile(user) {
+  return {
+    id: user.id,
+    displayName: user.displayName,
+    timezone: user.timezone,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+function requireUser(user) {
+  if (!user) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Profile not found.');
+  return toProfile(user);
+}
+
+// Name and timezone are only starting values: later sign-ins never overwrite the user's edits.
+export async function findOrCreateGoogleUser({ googleSub, name, timezone = 'UTC' }) {
+  const displayName = name?.trim().slice(0, MAX_NAME_LENGTH).trim() || 'New user';
+  const user = await User.findOneAndUpdate(
+    { googleSub },
+    { $setOnInsert: { displayName, timezone } },
+    { upsert: true, returnDocument: 'after', runValidators: true },
+  );
+  return toProfile(user);
+}
+
+export async function getProfile(userId) {
+  return requireUser(await User.findById(userId));
+}
+
+export async function updateProfile(userId, changes) {
+  const options = { returnDocument: 'after', runValidators: true };
+  return requireUser(await User.findByIdAndUpdate(userId, { $set: changes }, options));
+}

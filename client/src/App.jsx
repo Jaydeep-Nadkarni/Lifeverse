@@ -1,15 +1,29 @@
-import { ServiceStatus } from './components/ServiceStatus.jsx';
+import { ProfileScreen } from './components/ProfileScreen.jsx';
+import { SignInScreen } from './components/SignInScreen.jsx';
+import { useSession } from './session/use-session.js';
 
 export function App() {
+  const { state, retry, signIn, signOut, updateProfile } = useSession();
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-12 text-slate-900">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight">LIFEVERSE</h1>
-        <p className="mt-2 text-slate-600">
-          The foundation is running. Sign-in, habits and tasks arrive in the next milestone.
-        </p>
-      </header>
-      <ServiceStatus />
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-slate-900">
+      {state.status === 'loading' && <p role="status">Loading your profile…</p>}
+      {state.status === 'signedOut' && <SignInScreen onSignIn={signIn} />}
+      {state.status === 'signedIn' && (
+        <ProfileScreen user={state.user} onSave={updateProfile} onSignOut={signOut} />
+      )}
+      {state.status === 'failed' && (
+        <div role="alert" className="flex flex-col items-start gap-4">
+          <p className="text-red-700">{state.message}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+          >
+            Try again
+          </button>
+        </div>
+      )}
     </main>
   );
 }

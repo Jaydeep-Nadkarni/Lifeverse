@@ -27,10 +27,15 @@ const schema = z
         message: 'must be origins like https://example.com, separated by commas, no trailing slash',
       })
       .optional(),
+    GOOGLE_CLIENT_ID: z
+      .string()
+      .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, 'must end with .apps.googleusercontent.com')
+      .optional(),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
-    for (const name of ['MONGODB_URI', 'CORS_ORIGINS']) {
+    for (const name of ['MONGODB_URI', 'CORS_ORIGINS', 'GOOGLE_CLIENT_ID']) {
       if (!env[name]) {
         context.addIssue({ code: 'custom', path: [name], message: 'is required in production' });
       }
@@ -38,17 +43,22 @@ const schema = z
   });
 
 export function loadConfig(env) {
-  const result = schema.safeParse(env);
+  // An empty value, as in a freshly copied .env.example, counts as not set.
+  const filled = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  const result = schema.safeParse(filled);
   if (!result.success) {
     // Names and rules only: the values may contain credentials.
     const problems = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
     throw new Error(`Invalid environment configuration\n${problems.join('\n')}`);
   }
-  const { PORT, LOG_LEVEL, MONGODB_URI, CORS_ORIGINS } = result.data;
+  const { PORT, LOG_LEVEL, MONGODB_URI, CORS_ORIGINS, GOOGLE_CLIENT_ID, TRUST_PROXY_HOPS } =
+    result.data;
   return Object.freeze({
     port: PORT,
     logLevel: LOG_LEVEL,
     mongodbUri: MONGODB_URI ?? 'mongodb://127.0.0.1:27017/lifeverse',
     corsOrigins: CORS_ORIGINS ?? ['http://localhost:5173'],
+    googleClientId: GOOGLE_CLIENT_ID,
+    trustProxyHops: TRUST_PROXY_HOPS,
   });
 }
