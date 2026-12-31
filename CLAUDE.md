@@ -52,10 +52,9 @@ The product must encourage sustainable consistency, not shame, compulsive engage
 - Use a clean, responsive, professional UI
 
 ### Android
-- React Native using JavaScript and JSX
-- Prefer the bare React Native workflow where native Android integration is required
-- Kotlin native modules/services for Android-only capabilities that cannot be implemented reliably in JavaScript
-- Do not assume Expo Go can support AccessibilityService or custom native integrations
+- Flutter using Dart
+- Kotlin, reached through platform channels, for Android-only capabilities that cannot be implemented reliably in Dart
+- Do not assume a community plugin supports AccessibilityService, background services or camera processing without testing it
 - Camera integration must be permission-based and privacy-preserving
 
 ### Backend
@@ -70,7 +69,7 @@ The product must encourage sustainable consistency, not shame, compulsive engage
 ### Other
 - Firebase Authentication may be used for identity; backend must verify ID tokens
 - MediaPipe for on-device pose estimation, subject to Android integration feasibility
-- 3D city renderer must be isolated behind a stable interface. Evaluate a React Native-compatible renderer versus a Unity module before committing. Do not introduce Unity without a documented integration/performance reason.
+- 3D city renderer must be isolated behind a stable interface. Evaluate a Flutter-compatible renderer versus a Unity module before committing. Do not introduce Unity without a documented integration/performance reason.
 - Use environment variables for secrets. Never commit `.env` files or credentials.
 
 Do not silently substitute PostgreSQL, Prisma, Kotlin Compose for the whole app, or TypeScript. If a change is genuinely necessary, explain the trade-off in `message.md` and wait for approval before migrating.
@@ -177,7 +176,7 @@ Log every autonomous action with its reason, input, result and status. Add promp
 
 ## 8. Engineering standards
 
-- JavaScript/JSX only unless native Android Kotlin is required.
+- JavaScript/JSX only for web and backend; Dart for the Android app, with Kotlin only where native Android code is required.
 - Keep components small and reusable.
 - Use PascalCase React component names.
 - Use lowercase folder names.

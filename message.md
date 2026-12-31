@@ -8,12 +8,12 @@
 - **Product:** LIFEVERSE
 - **Platforms:** Android app + responsive web app
 - **Web:** React, Vite, Tailwind, JSX
-- **Android:** React Native, JSX; Kotlin native modules where required
+- **Android:** Flutter, Dart; Kotlin through platform channels where required
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** Not started
-- **Current branch:** Fill in after repository initialization
+- **Current milestone:** M0 foundation built, uncommitted; M1 is next (`docs/ROADMAP.md`)
+- **Current branch:** `main`
 
 ## Product invariants
 
@@ -32,16 +32,16 @@
 
 | Agent | Task | Files/modules | Status |
 |---|---|---|---|
-| Claude | Primary architecture and integration | Whole project; claim exact files before edits | READY |
-| Codex | Independent review / bounded tasks assigned by Claude | No active file ownership | READY |
+| Claude | M1 step 2: token verification, users, `/auth/session`, `/me` | `apps/api/src/app.js`, `apps/api/src/http/**`, `apps/api/src/modules/{auth,users}/**` and their tests | WAITING on decisions below |
+| Codex | M1 step 1: local-date module (spec below) | `apps/api/src/shared/local-date.js`, `apps/api/test/local-date.test.js` only | READY, start after M0 is committed |
 
 Before editing, agents must update this table with a narrow task and owned paths. Do not assign overlapping paths.
 
 ## Decisions log
 
-- Use JavaScript and JSX for web, mobile and backend.
+- Use JavaScript and JSX for web and backend.
 - Use React + Vite + Tailwind for web.
-- Use React Native for Android; Kotlin is allowed for native Android capabilities.
+- Use Flutter (Dart) for Android; Kotlin is allowed for native Android capabilities. Decided by the user on 2026-12-31, replacing React Native before any mobile code existed.
 - Use Express + MongoDB/Mongoose for backend.
 - Start as a modular monolith.
 - Keep 3D city renderer isolated behind an interface; choose implementation after a small feasibility spike.
@@ -49,7 +49,23 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-- None recorded.
+User decisions needed before M1 step 2:
+
+1. Identity: Firebase Authentication (recommended in `docs/ARCHITECTURE.md`) or something else.
+2. Development database: MongoDB Atlas (recommended) or a local single-node replica set in Docker.
+
+## Next Codex assignment: local-date module
+
+Pure functions, no new dependencies (use `Intl`), no edits outside the two owned files.
+
+- `isValidTimezone(value)`: true only for IANA names `Intl` accepts. Reject non-strings, empty strings and offsets such as `+05:30`, which `Intl` also accepts.
+- `isValidLocalDate(value)`: strict `YYYY-MM-DD` and a real calendar date (`2027-02-29` is false, `2028-02-29` is true).
+- `toLocalDate(instant, timezone)`: `Date` to `YYYY-MM-DD` in that zone.
+- `addDays(localDate, days)`: calendar arithmetic, unaffected by daylight saving.
+- `isoWeekday(localDate)`: 1 (Monday) to 7 (Sunday).
+- Invalid input to the last three throws `RangeError`.
+
+Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes and a handoff entry is added.
 
 ## Handoff log
 
@@ -64,5 +80,13 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: Not applicable yet.
 - Blockers: Repository structure and existing codebase not yet inspected.
 - Next action: Claude should inspect the repository and propose a milestone-0 plan before scaffolding.
+
+## 2026-12-31 15:57 — CLAUDE — DONE
+- Task: Kickoff audit, docs and M0 foundation. Audit found only the agent files; no existing code.
+- Files: `docs/*.md`, `package.json`, `package-lock.json`, `eslint.config.js`, `.gitignore`, `.gitattributes`, `.claude/launch.json`, `apps/api/**`, `apps/web/**`, `packages/shared-contracts/**`, `README.md`; stack lines in `CLAUDE.md`, `AGENTS.md`, `CLAUDE_CODE_PROMPT.md`.
+- Decisions: Android is Flutter, by user instruction. npm workspaces for the JavaScript parts. `apps/mobile` is created in M2. No scores or rewards in M1.
+- Checks: `npm run check` passed (lint, 12 API tests, 3 web tests, web build). API and web app run together; health, not-ready, 404 and bad-JSON responses confirmed by hand.
+- Blockers: No MongoDB on this machine, so a real database connection is untested (retry logic is tested with a fake client). The two decisions above.
+- Next action: User reviews and commits M0 and answers the two decisions; Codex takes the local-date module.
 
 <!-- HANDOFF_ENTRIES_END -->

@@ -5,7 +5,7 @@ LIFEVERSE is an Android + web personal-growth platform with an Express/MongoDB b
 
 ## Locked stack
 - Web: React + Vite + Tailwind + JavaScript/JSX.
-- Android: React Native + JavaScript/JSX; Kotlin only for Android-native integrations.
+- Android: Flutter + Dart; Kotlin only for Android-native integrations.
 - Backend: Node.js + Express + MongoDB/Mongoose.
 - API: REST `/api/v1`.
 - No TypeScript/TSX.

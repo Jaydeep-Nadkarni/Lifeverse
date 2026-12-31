@@ -1,0 +1,64 @@
+# LIFEVERSE — Roadmap
+
+Each milestone ends with something that runs and passes `npm run check`.
+
+| Milestone | Outcome | Depends on |
+|---|---|---|
+| **M0 Foundation** | Workspaces, API health and readiness, web shell, lint, tests, build | — |
+| **M1 First slice** | Sign-in, profile, pillars, habits and records, dashboard, tasks (API and web) | Identity and database decisions |
+| **M2 Android shell** | M1 slice on Android with an offline queue | M1 |
+| **M3 Focus and rewards** | Focus sessions, ledger, XP, coins, pillar scores | M1, score formula, S2 |
+| **M4 Planning** | Nested tasks, reminders, goals, bounded 1% adjustments | M3 |
+| **M5 City** | Persistent four-district city | M3, S4 |
+| **M6 AI Coach** | Explanations, plans, approved actions, audit | M4 |
+| **M7 Wellbeing** | Usage insight, optional limits | M2, S1 |
+| **M8 Fitness** | On-device rep counting | M2, S3 |
+
+## M1 build order
+
+1. Local-date module (pure functions, no dependencies)
+2. Token verification, `POST /auth/session`, `GET` and `PATCH /me`
+3. Habits and habit records
+4. Tasks
+5. Dashboard endpoint
+6. Web sign-in, dashboard, habit and task screens
+
+## Feasibility spikes
+
+**None of these is solved.** Each spike is a throwaway test on a physical Android phone with written results. The dependent milestone does not start until its spike has an answer.
+
+### S1 — Reels detection and restriction (highest risk)
+
+- Usage access reports time per app. It does not tell us which screen inside an app is open, so it cannot separate Reels from the rest of Instagram.
+- Finer detection would need an AccessibilityService reading other apps' screens. It would break whenever those apps change their layout, so any count is an estimate.
+- Policy: a non-accessibility app must show a separate in-app disclosure, obtain consent and complete a Play Console declaration with a video. Google also prohibits using the API to autonomously initiate, plan and execute actions. We found no explicit Google ruling on blockers or wellbeing apps, so approval is uncertain. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)
+- Test: usage-access accuracy against a stopwatch; whether a short-video screen can be recognised in two apps; false positives; battery cost.
+- Fallback: per-app time limits and self-set reminders using usage access only. M7 must be useful with the fallback alone.
+
+### S2 — Background reliability
+
+- Foreground services must declare a type and its permission. `dataSync` and `mediaProcessing` services are limited to six hours, and Android 16 applies runtime quotas to jobs started from a foreground service. [Service changes](https://developer.android.com/develop/background-work/services/fgs/changes), [timeouts](https://developer.android.com/develop/background-work/services/fgs/timeout)
+- Which service type suits a focus timer, and the current exact-alarm permission rules, still need checking.
+- Test: a 60-minute session with the screen off, after swiping the app away, after a reboot, and on a phone brand with aggressive battery management.
+- Design rule either way: store start time and compute elapsed time from timestamps. A killed process must not lose a session.
+
+### S3 — Pose estimation
+
+- Google provides Pose Landmarker for Android natively. [Android guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/android) Flutter plugins exist for MediaPipe and for ML Kit ([`google_mlkit_pose_detection`](https://pub.dev/packages/google_mlkit_pose_detection)), but they are community packages and we have not tested any.
+- Leading option: a small Kotlin module of our own (CameraX plus MediaPipe) that sends only rep counts and confidence to Dart. This keeps camera frames off the platform channel.
+- Test: frame rate, heat over 10 minutes, and count accuracy for squats and push-ups against a manual count, in good and poor light.
+
+### S4 — 3D city renderer
+
+- Candidates: [`thermion`](https://github.com/nmfisher/thermion) (wraps the Filament engine; its Android build is arm64 only), [`flutter_scene`](https://pub.dev/packages/flutter_scene) (built on Flutter's own renderer, still marked early preview), Three.js in a WebView, and Unity as an embedded module.
+- The React web app needs a renderer too. Three.js in a WebView is the only candidate that could share one scene between web and Android, but its performance on mid-range phones is unproven.
+- Test: the same 200-building scene on a mid-range phone. Record frame rate, memory, app-size increase, start-up time and behaviour when leaving and returning to the screen.
+- Unity is considered only if the others miss the target, as `CLAUDE.md` requires a documented reason.
+
+### Suggested order
+
+S2 and S4 early in M2, because M3 and M5 depend on them. S1 before any wellbeing UI is designed. S3 last.
+
+## Android setup notes for M2
+
+Found on the development machine at M0: SDK platforms 34–36, build tools 35 and 36, NDK 28.2. Still to fix: `ANDROID_HOME` is not set, `adb` is not on `PATH`, and `java` on `PATH` is 17 while `JAVA_HOME` points to 21. Two Flutter copies exist (`C:\Users\jayde\develop\flutter`, which is on `PATH`, and `C:\flutter`); use the one on `PATH`. Run `flutter doctor` before starting M2.

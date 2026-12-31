@@ -9,9 +9,9 @@ Build LIFEVERSE: an Android + web personal-growth platform. Users track Health, 
 
 ## Mandatory stack
 - Web: React + Vite + Tailwind + JSX.
-- Android: React Native + JSX, with Kotlin native modules/services where Android APIs require them.
+- Android: Flutter + Dart, with Kotlin through platform channels where Android APIs require it.
 - Backend: Node.js + Express + MongoDB/Mongoose.
-- JavaScript only; do not use TypeScript or TSX.
+- JavaScript only for web and backend; do not use TypeScript or TSX.
 - Use REST endpoints under `/api/v1`.
 - Keep the backend a modular monolith initially.
 
