@@ -10,7 +10,9 @@ Future<void> pumpScreen(
   String apiUrl = 'https://api.test/',
 }) {
   return tester.pumpWidget(
-    MaterialApp(home: StatusScreen(client: MockClient(handler), apiUrl: apiUrl)),
+    MaterialApp(
+      home: StatusScreen(client: MockClient(handler), apiUrl: apiUrl),
+    ),
   );
 }
 

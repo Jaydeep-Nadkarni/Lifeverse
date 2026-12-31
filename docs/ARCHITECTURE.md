@@ -2,24 +2,33 @@
 
 ## Repository layout
 
-npm workspaces with one lockfile for the JavaScript parts (ES modules). The Flutter app has its own Dart tooling and is not an npm workspace.
+Three self-contained folders. Each has its own dependencies, lockfile, env file and deployment, and none imports code from another.
 
 ```text
-apps/api                   Express modular monolith            exists (M0)
-apps/web                   React + Vite + Tailwind             exists (M0)
-apps/mobile                Flutter (Dart) + Kotlin             created in M2, not before
-packages/shared-contracts  Constants shared by API and web     exists (M0)
+server/   Express modular monolith
+client/   React + Vite + Tailwind
+app/      Flutter (Dart) + Kotlin
 docs/
 ```
 
-`apps/mobile` is created in M2, once the API it depends on works. Flutter talks to Kotlin through platform channels: Kotlin does the native work and sends small results to Dart.
+The HTTP API in `API_SPEC.md` is the only contract between them. Where the client or app needs a fixed value such as a pillar ID, it defines its own copy.
 
-`shared-contracts` holds only values that both sides must agree on (pillar IDs, error codes). It has no dependencies and no business logic. Dart cannot import it, so the Flutter app will define the same values itself, with a test that fails if the two sides differ. Request validation stays in the API.
+In `app/`, Flutter talks to Kotlin through platform channels: Kotlin does the native work and sends small results to Dart.
+
+## Configuration
+
+| Folder | Variables | When read |
+|---|---|---|
+| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS` | At start; validated in `src/config.js` |
+| `client/` | `VITE_API_URL` | At build; the build fails without it |
+| `app/` | `API_URL` | At build, through `--dart-define-from-file=.env` |
+
+Client and app values are public. Secrets exist only in the server's environment. Hosting steps are in `README.md`.
 
 ## Backend
 
 ```text
-apps/api/src/
+server/src/
   server.js        process entry: config, database, listen, shutdown
   app.js           builds the Express app from injected dependencies
   config.js        environment validation
@@ -76,6 +85,7 @@ No renderer is chosen yet. See spike S4 in `ROADMAP.md`. A 2D fallback is requir
 
 - Secrets come from environment variables. `.env` is ignored by git.
 - Input is validated with zod before it reaches a service. Unknown fields are rejected.
+- Browsers may call the API only from the origins in `CORS_ORIGINS`.
 - Errors return a stable code and request ID, never a stack trace or driver message.
 - `Authorization` and cookie headers are redacted from logs.
 - M1 adds rate limiting together with the first authenticated routes.
@@ -89,10 +99,10 @@ No renderer is chosen yet. See spike S4 in `ROADMAP.md`. A 2D fallback is requir
 | HTTP | Vitest + Supertest | Validation, error shape, auth, ownership |
 | Persistence | Vitest + real MongoDB | Unique indexes, idempotency, transactions (from M1) |
 | Web components | Vitest + Testing Library | Loading, empty, error and success states |
-| Flutter | `flutter analyze` and `flutter test` (from M2) | Dart logic, widget states, offline queue, contract values |
+| Flutter | `flutter analyze` and `flutter test` | Dart logic, widget states, offline queue (M2) |
 | Native | Physical device, recorded results | Permissions, background behaviour, camera |
 
-- `npm run check` runs lint, both test suites and the web build in parallel. It must pass before a handoff. From M2, Flutter checks run alongside it.
+- Run `npm run check` in `server/` (lint, tests) and `client/` (lint, tests, build), and `flutter analyze` and `flutter test` in `app/`. All must pass before a handoff.
 - Every user-owned endpoint needs a test proving a second user cannot access it.
 - Unique-index behaviour must be tested on real MongoDB. A mock proves nothing about it.
-- CI is not set up yet. When it is, it should run the same `npm run check`.
+- CI is not set up yet. When it is, it should run the same commands, one job per folder.

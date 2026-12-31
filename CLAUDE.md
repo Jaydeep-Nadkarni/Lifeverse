@@ -82,12 +82,9 @@ Suggested repository layout (adapt only when needed):
 
 ```text
 LIFEVERSE/
-├── apps/
-│   ├── web/
-│   ├── mobile/
-│   └── api/
-├── packages/
-│   └── shared-contracts/
+├── server/    Express API
+├── client/    React web app
+├── app/       Flutter Android app
 ├── docs/
 ├── scripts/
 ├── message.md

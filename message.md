@@ -32,8 +32,8 @@
 
 | Agent | Task | Files/modules | Status |
 |---|---|---|---|
-| Claude | M1 step 2: token verification, users, `/auth/session`, `/me` | `apps/api/src/app.js`, `apps/api/src/http/**`, `apps/api/src/modules/{auth,users}/**` and their tests | WAITING on decisions below |
-| Codex | M1 step 1: local-date module (spec below) | `apps/api/src/shared/local-date.js`, `apps/api/test/local-date.test.js` only | READY, start after M0 is committed |
+| Claude | M1 step 2: token verification, users, `/auth/session`, `/me` | `server/src/app.js`, `server/src/http/**`, `server/src/modules/{auth,users}/**` and their tests | WAITING on decisions below |
+| Codex | M1 step 1: local-date module (spec below) | `server/src/shared/local-date.js`, `server/test/local-date.test.js` only (moved from `apps/api/`) | READY |
 
 Before editing, agents must update this table with a narrow task and owned paths. Do not assign overlapping paths.
 
@@ -43,6 +43,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 - Use React + Vite + Tailwind for web.
 - Use Flutter (Dart) for Android; Kotlin is allowed for native Android capabilities. Decided by the user on 2026-12-31, replacing React Native before any mobile code existed.
 - Use Express + MongoDB/Mongoose for backend.
+- Three self-contained folders: `server/`, `client/` (React web) and `app/` (Flutter). Each has its own dependencies and env. No npm workspaces, no root `package.json`, no `apps/` or `packages/`. Decided by the user on 2026-12-31.
 - Start as a modular monolith.
 - Keep 3D city renderer isolated behind an interface; choose implementation after a small feasibility spike.
 - Claude is primary; Codex collaborates through bounded tasks and this file.
@@ -65,7 +66,7 @@ Pure functions, no new dependencies (use `Intl`), no edits outside the two owned
 - `isoWeekday(localDate)`: 1 (Monday) to 7 (Sunday).
 - Invalid input to the last three throws `RangeError`.
 
-Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes and a handoff entry is added.
+Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes in `server/` and a handoff entry is added.
 
 ## Handoff log
 

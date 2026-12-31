@@ -1,4 +1,52 @@
-# LIFEVERSE Agent Starter Pack
+# LIFEVERSE
+
+A personal life operating system for Android and web.
+
+| Folder | What it is | Settings |
+|---|---|---|
+| `server/` | Express API, connects to MongoDB | `server/.env.example` |
+| `client/` | React website | `client/.env.example` |
+| `app/` | Flutter Android app | `app/.env.example` |
+
+Each folder stands alone, with its own dependencies. Product and engineering docs are in `docs/`.
+
+## Run locally
+
+Needs Node.js 22.13 or newer, and Flutter for the app. In each folder, first copy `.env.example` to `.env`.
+
+```sh
+cd server && npm install && npm run dev                      # http://localhost:4000
+cd client && npm install && npm run dev                      # http://localhost:5173
+cd app && flutter run --dart-define-from-file=.env           # emulator or phone
+```
+
+Without MongoDB the server still starts, and the client and app say the database is unreachable.
+
+Before a handoff, run `npm run check` in `server/` and `client/`, and `flutter analyze` and `flutter test` in `app/`.
+
+## Host it
+
+Deploy the server first, because the client needs its address when it is built.
+
+| | Server | Client |
+|---|---|---|
+| Host type | Any that keeps a Node.js process running | Any static site host |
+| Root directory | `server` | `client` |
+| Build command | `npm ci --omit=dev` | `npm ci && npm run build` |
+| Start command or output | `npm start` | `dist` |
+| Health check | `/api/v1/health` | — |
+| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS` | `VITE_API_URL` |
+
+1. Deploy the server with those variables. It refuses to start if one is missing. `PORT` normally comes from the host.
+2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
+3. Set the server's `CORS_ORIGINS` to the client's exact address, such as `https://lifeverse.example.com`.
+4. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
+
+For the Android app, set `API_URL` in `app/.env` to the hosted server and run `flutter build appbundle --dart-define-from-file=.env`. A Play Store release also needs your own signing key, which is not set up yet.
+
+Real `.env` files are ignored by git. Values in the client and app are public once shipped, so secrets belong only in the server.
+
+# Agent Starter Pack
 
 This pack contains the shared instructions and kickoff prompt for a Claude Code + Codex workflow.
 
@@ -33,6 +81,6 @@ Recommended workflow:
 ## Stack locked in these files
 
 - Web: React + Vite + Tailwind + JSX.
-- Android: React Native + JSX, Kotlin native modules where necessary.
+- Android: Flutter + Dart, Kotlin through platform channels where necessary.
 - Backend: Express + MongoDB/Mongoose.
-- JavaScript/JSX, no TypeScript/TSX.
+- JavaScript/JSX for web and backend, no TypeScript/TSX.

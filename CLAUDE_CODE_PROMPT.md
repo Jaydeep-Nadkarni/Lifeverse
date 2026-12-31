@@ -26,7 +26,7 @@ Do not implement the entire application immediately.
 
 1. Audit the repository and identify existing code, conventions and gaps.
 2. Create or update a concise `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API_SPEC.md`, `docs/AI_SPEC.md` and `docs/ROADMAP.md` only if they do not already exist or are materially incomplete.
-3. Propose a monorepo layout for `apps/web`, `apps/mobile`, and `apps/api`, plus shared contracts if useful.
+3. Keep three self-contained folders: `server/` (API), `client/` (web) and `app/` (Android).
 4. Define the first vertical slice: authentication/profile, four life pillars, habit record creation, daily dashboard and a minimal task flow.
 5. Identify high-risk feasibility items separately: Android reels detection/restriction, background reliability, pose estimation integration and 3D renderer choice. Do not claim these are solved before testing them.
 6. Add an initial test/build strategy.
