@@ -9,6 +9,8 @@ import { createRateLimit } from './http/rate-limit.js';
 import { createAuthRoutes } from './modules/auth/routes.js';
 import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
+import { createLifeRoutes } from './modules/life/routes.js';
+import { createTaskRoutes } from './modules/tasks/routes.js';
 import { createUserRoutes } from './modules/users/routes.js';
 
 export function createApp({
@@ -50,6 +52,8 @@ export function createApp({
   api.use(createAuthRoutes({ verifyGoogleCredential }));
   api.use(createUserRoutes());
   api.use(createHabitRoutes());
+  api.use(createTaskRoutes());
+  api.use(createLifeRoutes());
   app.use(API_BASE_PATH, api);
 
   app.use(notFoundHandler);

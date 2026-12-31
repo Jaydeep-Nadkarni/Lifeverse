@@ -1,5 +1,6 @@
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
+import { toLocalDate } from '../../shared/local-date.js';
 import { User } from './model.js';
 
 const MAX_NAME_LENGTH = 80;
@@ -36,4 +37,10 @@ export async function getProfile(userId) {
 export async function updateProfile(userId, changes) {
   const options = { returnDocument: 'after', runValidators: true };
   return requireUser(await User.findByIdAndUpdate(userId, { $set: changes }, options));
+}
+
+// The user's current calendar day, which decides what counts as today or the future.
+export async function getToday(userId) {
+  const { timezone } = await getProfile(userId);
+  return { today: toLocalDate(new Date(), timezone), timezone };
 }

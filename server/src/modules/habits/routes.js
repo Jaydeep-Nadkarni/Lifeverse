@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { validate } from '../../http/validate.js';
 import { requireAuth } from '../auth/middleware.js';
-import { createHabit, listHabits, updateHabit } from './service.js';
-import { createHabitSchema, listHabitsSchema, updateHabitSchema } from './validators.js';
+import { localDateSchema } from '../../shared/schemas.js';
+import { clearRecord, createHabit, listHabits, saveRecord, updateHabit } from './service.js';
+import {
+  createHabitSchema,
+  listHabitsSchema,
+  saveRecordSchema,
+  updateHabitSchema,
+} from './validators.js';
 
 export function createHabitRoutes() {
   const router = Router();
@@ -23,6 +29,18 @@ export function createHabitRoutes() {
   router.patch('/habits/:habitId', requireAuth, async (req, res) => {
     const changes = validate(updateHabitSchema, req.body);
     res.json({ data: await updateHabit(req.auth.userId, req.params.habitId, changes) });
+  });
+
+  router.put('/habits/:habitId/records/:localDate', requireAuth, async (req, res) => {
+    const localDate = validate(localDateSchema, req.params.localDate);
+    const input = validate(saveRecordSchema, req.body);
+    res.json({ data: await saveRecord(req.auth.userId, req.params.habitId, localDate, input) });
+  });
+
+  router.delete('/habits/:habitId/records/:localDate', requireAuth, async (req, res) => {
+    const localDate = validate(localDateSchema, req.params.localDate);
+    await clearRecord(req.auth.userId, req.params.habitId, localDate);
+    res.status(204).end();
   });
 
   return router;

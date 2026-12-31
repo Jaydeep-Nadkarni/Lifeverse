@@ -11,6 +11,7 @@ const walk = {
   title: 'Walk',
   schedule: { daysOfWeek: [5, 1, 3] },
   target: { value: 30, unit: 'minutes' },
+  startDate: '2027-01-01',
 };
 let app;
 let asha;
@@ -70,6 +71,7 @@ describe('habits', () => {
     ['repeated days', { schedule: { daysOfWeek: [1, 1] } }],
     ['a day outside the week', { schedule: { daysOfWeek: [0] } }],
     ['a zero target', { target: { value: 0, unit: 'km' } }],
+    ['an impossible start date', { startDate: '2027-02-30' }],
     ['another owner', { userId: '64b000000000000000000000' }],
   ])('rejects %s on create and update', async (_, change) => {
     const { id } = await create(asha);

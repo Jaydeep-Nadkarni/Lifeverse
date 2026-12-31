@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DAYS, PILLARS } from './options.js';
+import { DAYS, PILLARS } from '../lib/options.js';
 
 const FIELD = 'rounded-md border border-slate-300 bg-white px-3 py-2 font-normal';
 const LABEL = 'flex flex-col gap-1 text-sm font-medium';

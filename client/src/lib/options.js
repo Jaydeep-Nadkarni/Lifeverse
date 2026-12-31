@@ -21,3 +21,5 @@ export function describeDays(daysOfWeek) {
     .map((day) => day.short)
     .join(', ');
 }
+
+export const pillarName = (id) => PILLARS.find((pillar) => pillar.id === id)?.name;

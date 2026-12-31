@@ -8,6 +8,12 @@ vi.mock('../src/lib/google.js', () => ({ loadGoogle: vi.fn() }));
 
 const KEY = 'lifeverse.session';
 const user = { id: 'u1', displayName: 'Asha', timezone: 'Asia/Kolkata' };
+const emptyDay = {
+  localDate: '2027-01-04',
+  today: '2027-01-04',
+  pillars: [],
+  tasks: { due: [], overdue: [], completed: 0 },
+};
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
 const failure = (status, code, message) => reply(status, { error: { code, message } });
 
@@ -16,7 +22,7 @@ let chooseAccount;
 
 beforeEach(() => {
   localStorage.clear();
-  fetchMock = vi.fn(async () => reply(200, { data: [] }));
+  fetchMock = vi.fn(async () => reply(200, { data: emptyDay }));
   vi.stubGlobal('fetch', fetchMock);
   loadGoogle.mockResolvedValue({
     initialize: ({ callback }) => {

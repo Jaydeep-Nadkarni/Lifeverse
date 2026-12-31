@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { LoadFailed } from '../components/LoadFailed.jsx';
 import { HabitForm } from './HabitForm.jsx';
 import { HabitItem } from './HabitItem.jsx';
-import { PILLARS } from './options.js';
+import { PILLARS } from '../lib/options.js';
 import { useHabits } from './use-habits.js';
 
 export function HabitsScreen({ request }) {
@@ -10,23 +11,10 @@ export function HabitsScreen({ request }) {
   const [adding, setAdding] = useState(false);
 
   if (state.status === 'loading') return <p role="status">Loading your habits…</p>;
-  if (state.status === 'failed') {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p className="text-red-700">{state.message}</p>
-        <button
-          type="button"
-          onClick={retry}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const active = state.habits.filter((habit) => !habit.archived);
-  const archived = state.habits.filter((habit) => habit.archived);
+  const active = state.data.filter((habit) => !habit.archived);
+  const archived = state.data.filter((habit) => habit.archived);
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { timezoneSchema } from '../users/validators.js';
+import { timezoneSchema } from '../../shared/schemas.js';
 
 export const googleSignInSchema = z.strictObject({
   credential: z.string().min(1).max(4096),

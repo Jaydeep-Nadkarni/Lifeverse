@@ -12,6 +12,8 @@ const habitSchema = new mongoose.Schema(
       value: { type: Number, required: true },
       unit: { type: String, required: true, trim: true, maxlength: 20 },
     },
+    // First local date on which the habit is scheduled.
+    startDate: { type: String, required: true },
     archivedAt: { type: Date, default: null },
   },
   { timestamps: true },

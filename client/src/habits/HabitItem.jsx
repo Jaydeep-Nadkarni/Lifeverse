@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HabitForm } from './HabitForm.jsx';
-import { describeDays } from './options.js';
+import { describeDays } from '../lib/options.js';
 
 const ACTION = 'rounded-md px-2 py-1 text-sm font-medium hover:bg-slate-100 disabled:opacity-50';
 
