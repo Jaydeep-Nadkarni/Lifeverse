@@ -51,7 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-- The Google client ID exists and the button loads. Real sign-in is untested until the authorized JavaScript origins are added in Google Cloud (steps in `README.md`). Android also needs an Android OAuth client in the same project.
+- Google sign-in works on the web (confirmed by the user on 2026-12-31). On Android it is untested and needs an Android OAuth client in the same Google project (steps in `README.md`).
 
 ## Handoff log
 
