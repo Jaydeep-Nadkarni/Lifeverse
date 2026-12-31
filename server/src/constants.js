@@ -1,5 +1,7 @@
 export const API_BASE_PATH = '/api/v1';
 
+export const PILLARS = Object.freeze(['health', 'wealth', 'career', 'wellness']);
+
 export const ERROR_CODES = Object.freeze({
   INVALID_JSON: 'INVALID_JSON',
   VALIDATION_FAILED: 'VALIDATION_FAILED',

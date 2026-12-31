@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.jsx';
 import { loadGoogle } from '../src/lib/google.js';
@@ -15,7 +16,7 @@ let chooseAccount;
 
 beforeEach(() => {
   localStorage.clear();
-  fetchMock = vi.fn();
+  fetchMock = vi.fn(async () => reply(200, { data: [] }));
   vi.stubGlobal('fetch', fetchMock);
   loadGoogle.mockResolvedValue({
     initialize: ({ callback }) => {
@@ -29,13 +30,20 @@ afterEach(cleanup);
 async function openSignedIn() {
   localStorage.setItem(KEY, 'session-token');
   fetchMock.mockResolvedValueOnce(reply(200, { data: user }));
-  render(<App />);
+  renderApp('/profile');
   await screen.findByText('Hello, Asha');
 }
 
+const renderApp = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+
 describe('signing in', () => {
   it('exchanges the Google credential for a session', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => expect(chooseAccount).toBeTypeOf('function'));
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -50,7 +58,7 @@ describe('signing in', () => {
   });
 
   it('shows why sign-in failed and stays on the sign-in screen', async () => {
-    render(<App />);
+    renderApp();
     await waitFor(() => expect(loadGoogle).toHaveBeenCalled());
     await Promise.resolve();
     fetchMock.mockResolvedValueOnce(failure(503, 'SERVICE_UNAVAILABLE', 'The service is unavailable.'));
@@ -61,7 +69,7 @@ describe('signing in', () => {
 
   it('explains when Google’s script is blocked', async () => {
     loadGoogle.mockRejectedValue(new Error('blocked'));
-    render(<App />);
+    renderApp();
     expect((await screen.findByRole('alert')).textContent).toContain('could not load');
   });
 });
@@ -75,7 +83,7 @@ describe('returning with a saved session', () => {
   it('asks for sign-in again when the session was rejected', async () => {
     localStorage.setItem(KEY, 'old');
     fetchMock.mockResolvedValueOnce(failure(401, 'UNAUTHENTICATED', 'Sign in to continue.'));
-    render(<App />);
+    renderApp();
     expect(await screen.findByText('LIFEVERSE')).toBeTruthy();
     expect(localStorage.getItem(KEY)).toBeNull();
   });
@@ -83,7 +91,7 @@ describe('returning with a saved session', () => {
   it('keeps the session during an outage and can retry', async () => {
     localStorage.setItem(KEY, 'session-token');
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    render(<App />);
+    renderApp();
     expect(await screen.findByText(/Cannot reach LIFEVERSE/)).toBeTruthy();
     expect(localStorage.getItem(KEY)).toBe('session-token');
 

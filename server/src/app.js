@@ -7,6 +7,7 @@ import { API_BASE_PATH, ERROR_CODES } from './constants.js';
 import { AppError, errorHandler, notFoundHandler } from './http/errors.js';
 import { createRateLimit } from './http/rate-limit.js';
 import { createAuthRoutes } from './modules/auth/routes.js';
+import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
 import { createUserRoutes } from './modules/users/routes.js';
 
@@ -48,6 +49,7 @@ export function createApp({
   });
   api.use(createAuthRoutes({ verifyGoogleCredential }));
   api.use(createUserRoutes());
+  api.use(createHabitRoutes());
   app.use(API_BASE_PATH, api);
 
   app.use(notFoundHandler);

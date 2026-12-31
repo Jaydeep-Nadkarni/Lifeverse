@@ -45,18 +45,25 @@ export function useSession() {
     setState({ status: 'signedIn', user });
   }, []);
 
-  const updateProfile = useCallback(
-    async (changes) => {
+  // For requests that need the signed-in user.
+  const request = useCallback(
+    async (path, options) => {
       try {
-        const options = { method: 'PATCH', body: changes, token: tokenStore.get() };
-        const user = await apiRequest('/me', options);
-        setState({ status: 'signedIn', user });
+        return await apiRequest(path, { ...options, token: tokenStore.get() });
       } catch (error) {
         handleError(error);
         throw error;
       }
     },
     [handleError],
+  );
+
+  const updateProfile = useCallback(
+    async (changes) => {
+      const user = await request('/me', { method: 'PATCH', body: changes });
+      setState({ status: 'signedIn', user });
+    },
+    [request],
   );
 
   const signOut = useCallback(async () => {
@@ -67,5 +74,5 @@ export function useSession() {
     await apiRequest('/auth/session', { method: 'DELETE', token }).catch(() => {});
   }, []);
 
-  return { state, retry, signIn, signOut, updateProfile };
+  return { state, retry, signIn, signOut, request, updateProfile };
 }

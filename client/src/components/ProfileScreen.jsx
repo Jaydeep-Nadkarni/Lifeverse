@@ -1,9 +1,8 @@
-import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 
 const FIELD = 'rounded-md border border-slate-300 bg-white px-3 py-2';
 
-export function ProfileScreen({ user, onSave, onSignOut }) {
+export function ProfileScreen({ user, onSave }) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [timezone, setTimezone] = useState(user.timezone);
   const [save, setSave] = useState({ status: 'idle' });
@@ -34,19 +33,7 @@ export function ProfileScreen({ user, onSave, onSignOut }) {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
-          Hello, {user.displayName}
-        </h1>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="flex shrink-0 items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
-        >
-          <LogOut aria-hidden="true" className="size-4" />
-          Sign out
-        </button>
-      </header>
+      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-medium">
