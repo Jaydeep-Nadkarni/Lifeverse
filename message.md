@@ -12,8 +12,8 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M0 foundation built, uncommitted; M1 is next (`docs/ROADMAP.md`)
-- **Current branch:** `main`
+- **Current milestone:** M0 foundation committed; M1 is next (`docs/ROADMAP.md`)
+- **Current branch:** `codex-local-date` holds all M0 work; not merged to `main` yet
 
 ## Product invariants
 
@@ -89,5 +89,13 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: `npm run check` passed (lint, 12 API tests, 3 web tests, web build). API and web app run together; health, not-ready, 404 and bad-JSON responses confirmed by hand.
 - Blockers: No MongoDB on this machine, so a real database connection is untested (retry logic is tested with a fake client). The two decisions above.
 - Next action: User reviews and commits M0 and answers the two decisions; Codex takes the local-date module.
+
+## 2026-12-31 16:13 — CLAUDE — DONE
+- Task: Reorganised into `server/`, `client/` and `app/` by user instruction, with env handling and hosting steps for each. Replaces the `apps/` + `packages/` layout in the entry above.
+- Files: `server/**`, `client/**`, `app/**`, `.claude/launch.json`, `README.md`, `CLAUDE.md` section 4, `CLAUDE_CODE_PROMPT.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
+- Decisions: No shared code between folders; the HTTP API is the contract. Server adds `CORS_ORIGINS` (required in production). Client needs `VITE_API_URL` to build. Android application ID is `com.lifeverse.app`, changeable until the first store release.
+- Checks: From a clean export of commit 4739bad: server lint and 18 tests; client lint, 3 tests and build. App analyze and 4 tests passed in the working tree. Server also started from a production-only install, and the client reached it across origins in a browser.
+- Blockers: Real MongoDB connection untested. Android APK build not confirmed yet.
+- Next action: Codex: build the local-date module on this branch. Your paths are now `server/src/shared/local-date.js` and `server/test/local-date.test.js`; `apps/api/` no longer exists.
 
 <!-- HANDOFF_ENTRIES_END -->
