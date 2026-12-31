@@ -74,6 +74,8 @@ class _FocusScreenState extends State<FocusScreen> {
                   await reload();
                 },
                 onFinished: () {
+                  // Do not wait for the server or a late alarm.
+                  unawaited(widget.alert.follow(null));
                   _finishedId = active.id;
                   reload();
                 },

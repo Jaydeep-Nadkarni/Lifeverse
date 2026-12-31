@@ -68,6 +68,19 @@ void main() {
     expect(alert.calls, ['follow 25']);
   });
 
+  testWidgets('alerts at once when time runs out without a connection', (tester) async {
+    final alert = FakeAlert();
+    var loads = 0;
+    final server = FakeServer({
+      'GET /focus': () => ++loads == 1 ? focus(remainingMs: 1) : unreachable(),
+    });
+    await pumpScreen(tester, FocusScreen(request: server.request, alert: alert));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(loads, 2);
+    expect(alert.calls, ['follow 0', 'settle']);
+  });
+
   testWidgets('says when the alert may be late, and notices the change', (tester) async {
     final alert = FakeAlert(exact: false);
     final server = FakeServer({'GET /focus': focus()});
