@@ -141,4 +141,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: Not yet run on Android itself: too little free memory for the emulator. Real Google sign-in on Android is untested.
 - Next action: Run it on a phone.
 
+## 2026-12-31 17:52 — CLAUDE — DONE
+- Task: First run on a physical phone (Samsung A35, Android 17).
+- Files: `docs/ROADMAP.md`.
+- Decisions: The debug build used `API_URL=http://localhost:4000` with `adb reverse tcp:4000 tcp:4000`. Run that again after each reconnect of the cable.
+- Checks: Real Google sign-in works. With the server link cut, the app restarted into the saved day and showed the offline bar, then recovered once the link was back.
+- Blockers: No change has been made offline and sent from the phone yet.
+- Next action: The user tries that with their own habit or task.
+
 <!-- HANDOFF_ENTRIES_END -->

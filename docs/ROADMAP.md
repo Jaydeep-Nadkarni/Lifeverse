@@ -27,7 +27,7 @@ All built, and real Google sign-in works on the web.
 
 ## M2 progress
 
-Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, and offline use of Today and tasks. Still open: an alert when a focus session ends (needs S2), a real Google sign-in on a phone, and a release signing key.
+Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, and offline use of Today and tasks. Still open: an alert when a focus session ends (needs S2), sending an offline change from a phone (checked only on the computer), and a release signing key. Real Google sign-in works on a phone.
 
 ## M3 progress
 
