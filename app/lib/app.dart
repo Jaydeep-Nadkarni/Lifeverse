@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'focus/focus_alert.dart';
 import 'focus/focus_screen.dart';
 import 'habits/habits_screen.dart';
 import 'offline/offline_banner.dart';
@@ -12,9 +13,10 @@ import 'tasks/tasks_screen.dart';
 import 'today/today_screen.dart';
 
 class LifeverseApp extends StatefulWidget {
-  const LifeverseApp({super.key, required this.session});
+  const LifeverseApp({super.key, required this.session, this.focusAlert = const FocusAlert()});
 
   final Session session;
+  final FocusAlert focusAlert;
 
   @override
   State<LifeverseApp> createState() => _LifeverseAppState();
@@ -26,17 +28,18 @@ class _LifeverseAppState extends State<LifeverseApp> {
   @override
   void initState() {
     super.initState();
-    widget.session.addListener(_closePagesWhenSignedOut);
+    widget.session.addListener(_leaveWhenSignedOut);
   }
 
   @override
   void dispose() {
-    widget.session.removeListener(_closePagesWhenSignedOut);
+    widget.session.removeListener(_leaveWhenSignedOut);
     super.dispose();
   }
 
-  void _closePagesWhenSignedOut() {
+  void _leaveWhenSignedOut() {
     if (widget.session.value is SignedOut) {
+      widget.focusAlert.cancel();
       _navigator.currentState?.popUntil((route) => route.isFirst);
     }
   }
@@ -58,7 +61,7 @@ class _LifeverseAppState extends State<LifeverseApp> {
           SessionFailed(:final message) => Scaffold(
             body: LoadFailed(message: message, onRetry: session.restore),
           ),
-          SignedIn() => HomeShell(session: session),
+          SignedIn() => HomeShell(session: session, focusAlert: widget.focusAlert),
         },
       ),
     );
@@ -66,16 +69,19 @@ class _LifeverseAppState extends State<LifeverseApp> {
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.session});
+  const HomeShell({super.key, required this.session, required this.focusAlert});
 
   final Session session;
+  final FocusAlert focusAlert;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
+  static const _focusTab = 1;
   int _tab = 0;
+  late final AppLifecycleListener _lifecycle;
 
   // Only the open tab exists, so opening a tab always shows current data.
   late final _tabs = [
@@ -87,7 +93,7 @@ class _HomeShellState extends State<HomeShell> {
     (
       name: 'Focus',
       icon: Icons.timer,
-      screen: FocusScreen(request: widget.session.offline.request),
+      screen: FocusScreen(request: widget.session.offline.request, alert: widget.focusAlert),
     ),
     (
       name: 'Habits',
@@ -105,6 +111,23 @@ class _HomeShellState extends State<HomeShell> {
       screen: RewardsScreen(request: widget.session.offline.request),
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _showResultAfterAlert);
+    _showResultAfterAlert();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _showResultAfterAlert() async {
+    if (await widget.focusAlert.wasOpened() && mounted) setState(() => _tab = _focusTab);
+  }
 
   @override
   Widget build(BuildContext context) {

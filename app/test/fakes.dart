@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lifeverse/api.dart';
+import 'package:lifeverse/focus/focus_alert.dart';
+import 'package:lifeverse/focus/focus_session.dart';
 import 'package:lifeverse/offline/offline_store.dart';
 import 'package:lifeverse/session/google_auth.dart';
 import 'package:lifeverse/session/session.dart';
@@ -65,6 +67,47 @@ class FakeGoogle implements GoogleAuth {
       cancels ? throw const ApiException('GOOGLE_SIGN_IN', 'Did not finish.') : 'google-token';
   @override
   Future<void> signOut() async {}
+}
+
+class FakeAlert implements FocusAlert {
+  FakeAlert({this.allows = true, this.exact = true});
+
+  bool allows;
+  bool exact;
+  bool enabled = false;
+  bool opened = false;
+  final calls = <String>[];
+
+  @override
+  Future<AlertStatus?> status() async =>
+      (enabled: enabled, allowed: enabled && allows, exact: exact);
+  @override
+  Future<AlertStatus?> turnOn() {
+    enabled = true;
+    return status();
+  }
+
+  @override
+  Future<AlertStatus?> turnOff() {
+    enabled = false;
+    return status();
+  }
+
+  @override
+  Future<void> follow(FocusSession? active) async =>
+      calls.add(active == null ? 'settle' : 'follow ${active.remaining.inMinutes}');
+  @override
+  Future<void> cancel() async => calls.add('cancel');
+  @override
+  Future<void> openNotificationSettings() async => calls.add('notification settings');
+  @override
+  Future<void> openExactAlarmSettings() async => calls.add('alarm settings');
+  @override
+  Future<bool> wasOpened() async {
+    final result = opened;
+    opened = false;
+    return result;
+  }
 }
 
 http.Response reply(int status, Object? body) =>

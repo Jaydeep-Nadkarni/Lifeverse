@@ -149,4 +149,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: No change has been made offline and sent from the phone yet.
 - Next action: The user tries that with their own habit or task.
 
+## 2026-12-31 17:59 — CLAUDE — REVIEW_REQUIRED
+- Task: Alert on Android when a focus session ends.
+- Files: `app/android/**/FocusAlert.kt`, `MainActivity.kt`, manifest, `app/lib/focus/{focus_alert,alert_switch,focus_screen}.dart`, `app/lib/app.dart`, tests, docs.
+- Decisions: One alarm, no foreground service; user-granted exact alarms with a late fallback. Reasons are in `docs/ROADMAP.md` S2. No new dependency.
+- Checks: `flutter analyze` clean, 38 tests, arm64 debug APK builds.
+- Blockers: The alarm and notification have not run on a phone yet (phone unplugged, too little free memory for the emulator).
+- Next action: Install it on the phone and run the S2 tests.
+
 <!-- HANDOFF_ENTRIES_END -->

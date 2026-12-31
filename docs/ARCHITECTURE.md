@@ -93,6 +93,15 @@ Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE`
 - A task completed offline gets its completion time when it reaches the server.
 - Offline, "today" follows the phone's clock and timezone, not the profile's.
 
+## Focus alert (Android)
+
+`FocusAlert.kt` sets one Android alarm for the end of the running session, so it comes with the screen off or the app closed. The switch on the Focus screen is off until the user turns it on.
+
+- The app passes on what `GET /focus` says each time the Focus screen loads. A session started or stopped on the web is therefore unknown to the phone until then.
+- The end time is saved on the phone, and the alarm is set again after a restart, an app update, or when exact alarms are allowed.
+- Whoever notices the end first, the alarm or the open app, alerts. It never alerts twice for one session.
+- Stopping the session or signing out cancels it.
+
 ## 3D city
 
 City state is plain data from the API (`district`, `level`, `buildings[]`). Renderers consume it through one interface:
