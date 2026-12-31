@@ -111,3 +111,21 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Next action: Codex: local-date module, still on `server/src/shared/local-date.js` and its test.
 
 <!-- HANDOFF_ENTRIES_END -->
+
+## 2026-12-31 16:37 — CODEX — DONE
+- Task: Implement pure local-date helpers for timezone validation, local date conversion, calendar-day arithmetic and ISO weekdays.
+- Files: `server/src/shared/local-date.js`, `server/test/local-date.test.js`.
+- Decisions: Kept date handling independent of process timezone; did not change the existing users validator because this task owns only the two listed files.
+- Checks: `npx vitest run test/local-date.test.js` passed (6 tests). `npm run check` lint passed; full suite hit HTTP bind EACCES and Mongo hook timeout.
+- Blockers: Full server suite requires local network access for HTTP/Mongo tests.
+- Next action: Claude can wire `isValidTimezone` into `users/validators.js` when integrating.
+
+
+## 2026-12-31 16:38 — CODEX — REVIEW DONE
+- Task: Review sign-in, session handling, user ownership and request limits.
+- Files: Review only; no source changes.
+- Findings: Medium deployment risk: `server/src/http/rate-limit.js:5-6` uses a per-process in-memory store. With two load-balanced replicas, an IP can make up to 60 sign-in attempts per 15-minute window by sending 30 to each replica, bypassing the configured 30-attempt limit (`server/src/modules/auth/routes.js:12`).
+- Checks: Read auth/user routes, services, models, Google verifier, client session flow and existing auth tests. No cross-user profile access or direct session validation bypass found in the reviewed paths.
+- Blockers: None.
+- Next action: Use a shared rate-limit store or enforce the sign-in limit at a shared edge before horizontal scaling.
+
