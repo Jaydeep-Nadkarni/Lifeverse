@@ -12,7 +12,7 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M1 and the web part of M3 (focus, coins, XP) built; real Google sign-in to be confirmed (`docs/ROADMAP.md`)
+- **Current milestone:** M1, M2 (Android, with offline use) and M3 (focus and rewards) built; see the open points in `docs/ROADMAP.md`
 - **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
@@ -51,7 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-- The Google client ID exists and the button loads. Real sign-in is untested until the authorized JavaScript origins are added in Google Cloud (steps in `README.md`).
+- Real Google sign-in works on the web (the user signed in on 2026-12-31). On Android it is untested.
 
 ## Handoff log
 
@@ -124,5 +124,21 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: server lint and 123 tests; client lint, 30 tests and build; full flow in a browser with a temporary database.
 - Blockers: Real Google sign-in is still unconfirmed. Pillar scores need the user's formula.
 - Next action: M2 (Android).
+
+## 2026-12-31 17:17 — CLAUDE — DONE
+- Task: M2 Android app, online part: Google sign-in, Today, habits, tasks, focus, rewards, profile.
+- Files: `app/lib/**`, `app/test/**`, `app/android` (timezone channel, backup off, Gradle setting), `app/.env.example`, docs.
+- Decisions: `google_sign_in` and `flutter_secure_storage` added; no state-management package. `kotlin.incremental=false`, because Kotlin's cache fails when the project and pub cache are on different drives.
+- Checks: `flutter analyze` clean, 21 tests, debug APK builds. Full flow on an Android 15 emulator against the real server code, with a stand-in for Google's popup only.
+- Blockers: Real Google sign-in on Android is untested and needs the Android OAuth client. Not tried on a physical phone.
+- Next action: Offline queue (rest of M2).
+
+## 2026-12-31 17:48 — CLAUDE — DONE
+- Task: Offline support in the Android app.
+- Files: `app/lib/offline/**`, `app/lib/session/session.dart`, `app/lib/app.dart`, profile sign-out warning, `app/test/offline_test.dart`, docs.
+- Decisions: Rules are in `docs/ARCHITECTURE.md`. `path_provider` added for the private file. No background sending while the app is closed.
+- Checks: `flutter analyze` clean, 31 tests, debug APK builds. The real sync code and files also ran against the real server code with lost replies and a restart: nothing doubled, and the offline view matched the server afterwards.
+- Blockers: Not yet run on Android itself: too little free memory for the emulator. Real Google sign-in on Android is untested.
+- Next action: Run it on a phone.
 
 <!-- HANDOFF_ENTRIES_END -->

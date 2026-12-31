@@ -30,7 +30,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  google_sign_in: ^7.2.0
   http: ^1.7.0
+  path_provider: ^2.1.7
 
 
 dev_dependencies:

@@ -16,7 +16,7 @@ Each milestone ends with something that runs and passes the checks listed in `AR
 
 ## M1 build order
 
-All built. Real Google sign-in still has to be confirmed once the authorized origins are set.
+All built, and real Google sign-in works on the web.
 
 1. Local-date module (pure functions, no dependencies)
 2. Google sign-in, sessions and profile, on server and web
@@ -25,9 +25,13 @@ All built. Real Google sign-in still has to be confirmed once the authorized ori
 5. Dashboard endpoint
 6. Web dashboard, habit and task screens
 
+## M2 progress
+
+Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, and offline use of Today and tasks. Still open: an alert when a focus session ends (needs S2), a real Google sign-in on a phone, and a release signing key.
+
 ## M3 progress
 
-Built on server and web: focus sessions, the coin and XP ledger, levels, and rewards for habits, tasks and focus. Still open: pillar scores, which need the user's formula; achievements; and the Android timer, which needs S2.
+Built on server and web: focus sessions, the coin and XP ledger, levels, and rewards for habits, tasks and focus. Still open: pillar scores, which need the user's formula; and achievements.
 
 ## Feasibility spikes
 
