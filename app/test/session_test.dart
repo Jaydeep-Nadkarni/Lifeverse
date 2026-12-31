@@ -8,7 +8,7 @@ import 'package:lifeverse/session/session.dart';
 
 import 'fakes.dart';
 
-const user = {'displayName': 'Asha', 'timezone': 'Asia/Kolkata'};
+const user = {'id': 'u1', 'displayName': 'Asha', 'timezone': 'Asia/Kolkata'};
 final rejected = reply(401, {
   'error': {'code': 'UNAUTHENTICATED', 'message': 'Sign in again.'},
 });

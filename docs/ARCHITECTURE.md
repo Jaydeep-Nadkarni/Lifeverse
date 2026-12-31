@@ -80,9 +80,18 @@ The Google verifier is injected into `createApp`. Tests use a fake one; there is
 
 ## Offline and sync (Android)
 
-Not built yet: today the app needs a connection to load and save. The design is:
+The server is the source of truth. `app/lib/offline/` sits between the screens and the API:
 
-The server is the source of truth. Offline writes use naturally idempotent requests (`PUT` a habit record for a day) or a client-generated UUID (`clientId` on tasks). Replaying a queue must not create duplicates. Conflict rule for M2: last write received wins, with `updatedAt` returned so the client can show the result.
+- `OfflineCache` keeps the last answers for the dashboard (7 days), habits and tasks, and shows them with the phone's own changes added. A new day that was never loaded is worked out from the saved habits and open tasks.
+- `OfflineSync` saves a change on the phone before sending it, then sends changes one at a time, oldest first. It tries again on the next request, when the app returns to the front, and every 30 seconds while the app is open. Nothing is sent while the app is closed.
+- `OfflineStore` keeps all of this in one private file, for one user. Signing out deletes it, after a warning if changes are waiting. An expired session keeps it for the next sign-in, and another user's sign-in drops it.
+
+Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE` for a day) and tasks (`clientId` on creation). Creating or editing habits, focus sessions, rewards and the profile need a connection.
+
+- The last write the server receives wins.
+- A refused change is dropped and the user is told. It never blocks the ones behind it. Outages and server errors are retried.
+- A task completed offline gets its completion time when it reaches the server.
+- Offline, "today" follows the phone's clock and timezone, not the profile's.
 
 ## 3D city
 

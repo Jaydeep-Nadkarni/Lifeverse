@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'focus/focus_screen.dart';
 import 'habits/habits_screen.dart';
+import 'offline/offline_banner.dart';
 import 'profile/profile_screen.dart';
 import 'rewards/rewards_screen.dart';
 import 'session/session.dart';
@@ -78,11 +79,31 @@ class _HomeShellState extends State<HomeShell> {
 
   // Only the open tab exists, so opening a tab always shows current data.
   late final _tabs = [
-    (name: 'Today', icon: Icons.today, screen: TodayScreen(request: widget.session.request)),
-    (name: 'Focus', icon: Icons.timer, screen: FocusScreen(request: widget.session.request)),
-    (name: 'Habits', icon: Icons.repeat, screen: HabitsScreen(request: widget.session.request)),
-    (name: 'Tasks', icon: Icons.checklist, screen: TasksScreen(request: widget.session.request)),
-    (name: 'Rewards', icon: Icons.paid, screen: RewardsScreen(request: widget.session.request)),
+    (
+      name: 'Today',
+      icon: Icons.today,
+      screen: TodayScreen(request: widget.session.offline.request),
+    ),
+    (
+      name: 'Focus',
+      icon: Icons.timer,
+      screen: FocusScreen(request: widget.session.offline.request),
+    ),
+    (
+      name: 'Habits',
+      icon: Icons.repeat,
+      screen: HabitsScreen(request: widget.session.offline.request),
+    ),
+    (
+      name: 'Tasks',
+      icon: Icons.checklist,
+      screen: TasksScreen(request: widget.session.offline.request),
+    ),
+    (
+      name: 'Rewards',
+      icon: Icons.paid,
+      screen: RewardsScreen(request: widget.session.offline.request),
+    ),
   ];
 
   @override
@@ -100,7 +121,12 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: _tabs[_tab].screen,
+      body: Column(
+        children: [
+          OfflineBanner(sync: widget.session.offline),
+          Expanded(child: _tabs[_tab].screen),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),

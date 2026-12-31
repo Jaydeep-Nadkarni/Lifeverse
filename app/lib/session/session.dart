@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../api.dart';
+import '../offline/offline_store.dart';
+import '../offline/offline_sync.dart';
 import 'google_auth.dart';
 import 'token_store.dart';
 
@@ -45,13 +47,19 @@ class Session extends ValueNotifier<SessionState> {
     required this._store,
     required this._google,
     required this._timezone,
-  }) : super(const SessionLoading());
+    required OfflineStore offlineStore,
+  }) : super(const SessionLoading()) {
+    offline = OfflineSync(request, offlineStore);
+  }
 
   final ApiClient _api;
   final TokenStore _store;
   final GoogleAuth _google;
   final Future<String?> Function() _timezone;
   String? _token;
+
+  /// What the screens use for their requests, so that they keep working without a connection.
+  late final OfflineSync offline;
 
   bool get canSignIn => _google.isConfigured;
 
@@ -63,10 +71,13 @@ class Session extends ValueNotifier<SessionState> {
       value = const SignedOut();
       return;
     }
+    // Start at once with the saved user, and check with the server meanwhile.
+    await offline.load();
+    if (offline.user case final user?) value = SignedIn(User.fromJson(user));
     try {
-      value = SignedIn(User.fromJson(await request('GET', '/me')));
+      await _enter(await request('GET', '/me'));
     } on ApiException catch (error) {
-      if (value is! SignedOut) value = SessionFailed(error.message);
+      if (value is SessionLoading) value = SessionFailed(error.message);
     }
   }
 
@@ -78,7 +89,14 @@ class Session extends ValueNotifier<SessionState> {
     final token = data['token'] as String;
     await _store.write(token);
     _token = token;
-    value = SignedIn(User.fromJson(data['user']));
+    await offline.load();
+    await _enter(data['user']);
+  }
+
+  Future<void> _enter(Json user) async {
+    await offline.setUser(user);
+    // The user may have signed out while this was on its way.
+    if (_token != null) value = SignedIn(User.fromJson(user));
   }
 
   Future<dynamic> request(String method, String path, [Json? body]) async {
@@ -93,12 +111,13 @@ class Session extends ValueNotifier<SessionState> {
   }
 
   Future<void> updateProfile(Json changes) async {
-    value = SignedIn(User.fromJson(await request('PATCH', '/me', changes)));
+    await _enter(await request('PATCH', '/me', changes));
   }
 
   Future<void> signOut() async {
     final token = _token;
     await _forget();
+    await offline.clear();
     await _google.signOut();
     // This phone is signed out either way. If this fails, the session expires by itself.
     try {

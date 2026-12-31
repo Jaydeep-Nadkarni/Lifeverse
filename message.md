@@ -12,7 +12,7 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M1, M3 on web, and the online part of M2 (Android) built; see the open points in `docs/ROADMAP.md`
+- **Current milestone:** M1, M2 (Android, with offline use) and M3 (focus and rewards) built; see the open points in `docs/ROADMAP.md`
 - **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
@@ -132,5 +132,13 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: `flutter analyze` clean, 21 tests, debug APK builds. Full flow on an Android 15 emulator against the real server code, with a stand-in for Google's popup only.
 - Blockers: Real Google sign-in on Android is untested and needs the Android OAuth client. Not tried on a physical phone.
 - Next action: Offline queue (rest of M2).
+
+## 2026-12-31 17:48 — CLAUDE — DONE
+- Task: Offline support in the Android app.
+- Files: `app/lib/offline/**`, `app/lib/session/session.dart`, `app/lib/app.dart`, profile sign-out warning, `app/test/offline_test.dart`, docs.
+- Decisions: Rules are in `docs/ARCHITECTURE.md`. `path_provider` added for the private file. No background sending while the app is closed.
+- Checks: `flutter analyze` clean, 31 tests, debug APK builds. The real sync code and files also ran against the real server code with lost replies and a restart: nothing doubled, and the offline view matched the server afterwards.
+- Blockers: Not yet run on Android itself: too little free memory for the emulator. Real Google sign-in on Android is untested.
+- Next action: Run it on a phone.
 
 <!-- HANDOFF_ENTRIES_END -->

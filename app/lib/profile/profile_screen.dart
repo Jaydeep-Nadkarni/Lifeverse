@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../session/device.dart';
 import '../session/session.dart';
 import '../shared/action_builder.dart';
+import '../shared/options.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.session});
@@ -36,6 +37,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _save() async {
     await widget.session.updateProfile({'displayName': _name.text.trim(), 'timezone': _timezone});
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _signOut() async {
+    final waiting = widget.session.offline.waiting;
+    if (waiting > 0 && !await _confirmLosing(waiting)) return;
+    await widget.session.signOut();
+  }
+
+  Future<bool> _confirmLosing(int waiting) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out now?'),
+        content: Text(
+          '${plural(waiting, 'change')} on this phone will be lost, because the server has not '
+          'received ${waiting == 1 ? 'it' : 'them'} yet.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Stay')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out anyway'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   @override
@@ -74,7 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 32),
-            TextButton(onPressed: widget.session.signOut, child: const Text('Sign out')),
+            TextButton(onPressed: _signOut, child: const Text('Sign out')),
           ],
         ),
       ),

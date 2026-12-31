@@ -1,0 +1,40 @@
+import '../api.dart';
+
+final _record = RegExp(r'^/habits/([^/]+)/records/([\d-]+)$');
+final _task = RegExp(r'^/tasks/([^/]+)$');
+
+/// A change made on this phone that the server has not confirmed yet.
+class PendingChange {
+  PendingChange(this.method, this.path, this.body, this.day);
+
+  PendingChange.fromJson(Json json)
+    : this(json['method'], json['path'], json['body'], json['day'] as String);
+
+  final String method;
+  final String path;
+  final Json? body;
+
+  /// The day it was made, on this phone.
+  final String day;
+
+  /// True while a screen is waiting for the result, and can show a rejection itself.
+  bool watched = false;
+  ApiException? rejection;
+
+  Json toJson() => {'method': method, 'path': path, 'body': body, 'day': day};
+
+  ({String habitId, String date})? get record => switch (_record.firstMatch(path)) {
+    final match? => (habitId: match[1]!, date: match[2]!),
+    _ => null,
+  };
+
+  bool get createsTask => method == 'POST' && path == '/tasks';
+
+  /// The task it is about. A new task goes by its client ID until the server has named it.
+  String? get taskId => createsTask ? body!['clientId'] as String : _task.firstMatch(path)?[1];
+
+  /// Only changes that are safe to send twice may wait for a connection.
+  bool get canWait => record != null || taskId != null;
+
+  PendingChange forTask(String id) => PendingChange(method, '/tasks/$id', body, day);
+}
