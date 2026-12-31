@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -5,13 +7,16 @@ import '../shared/loader.dart';
 import '../shared/options.dart';
 import '../shared/section_title.dart';
 import 'active_session.dart';
+import 'alert_switch.dart';
+import 'focus_alert.dart';
 import 'focus_session.dart';
 import 'start_form.dart';
 
 class FocusScreen extends StatefulWidget {
-  const FocusScreen({super.key, required this.request});
+  const FocusScreen({super.key, required this.request, this.alert = const FocusAlert()});
 
   final ApiRequest request;
+  final FocusAlert alert;
 
   @override
   State<FocusScreen> createState() => _FocusScreenState();
@@ -21,12 +26,21 @@ class _FocusScreenState extends State<FocusScreen> {
   /// The session that ended while this screen was open, so its result can be shown.
   String? _finishedId;
 
+  static FocusSession? _activeIn(Json data) =>
+      data['active'] == null ? null : FocusSession.fromJson(data['active']);
+
+  Future<Json> _load() async {
+    final Json data = await widget.request('GET', '/focus');
+    unawaited(widget.alert.follow(_activeIn(data)));
+    return data;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Loader(
-      load: () async => await widget.request('GET', '/focus') as Json,
+      load: _load,
       builder: (context, data, reload) {
-        final active = data['active'] == null ? null : FocusSession.fromJson(data['active']);
+        final active = _activeIn(data);
         final recent = [for (final session in data['recent']) FocusSession.fromJson(session)];
         final finished = recent.where((session) => session.id == _finishedId).firstOrNull;
         final int minutesToday = data['minutesToday'];
@@ -55,6 +69,7 @@ class _FocusScreenState extends State<FocusScreen> {
                 session: active,
                 onStop: () async {
                   await widget.request('POST', '/focus/sessions/${active.id}/finish');
+                  unawaited(widget.alert.cancel());
                   _finishedId = active.id;
                   await reload();
                 },
@@ -72,6 +87,8 @@ class _FocusScreenState extends State<FocusScreen> {
                   await reload();
                 },
               ),
+            const SizedBox(height: 8),
+            AlertSwitch(alert: widget.alert),
             const SectionTitle('Recent sessions'),
             if (recent.isEmpty) const Text('No sessions yet.'),
             for (final session in recent)

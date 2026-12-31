@@ -27,7 +27,7 @@ All built, and real Google sign-in works on the web.
 
 ## M2 progress
 
-Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, and offline use of Today and tasks. Still open: an alert when a focus session ends (needs S2), a real Google sign-in on a phone, and a release signing key.
+Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, offline use of Today and tasks, and an alert when a focus session ends. Still open: the S2 tests of that alert on a phone, sending an offline change from a phone (checked only on the computer), and a release signing key. Real Google sign-in works on a phone.
 
 ## M3 progress
 
@@ -48,7 +48,7 @@ Built on server and web: focus sessions, the coin and XP ledger, levels, and rew
 ### S2 — Background reliability
 
 - Foreground services must declare a type and its permission. `dataSync` and `mediaProcessing` services are limited to six hours, and Android 16 applies runtime quotas to jobs started from a foreground service. [Service changes](https://developer.android.com/develop/background-work/services/fgs/changes), [timeouts](https://developer.android.com/develop/background-work/services/fgs/timeout)
-- Which service type suits a focus timer, and the current exact-alarm permission rules, still need checking.
+- Decided: no foreground service. The timer is only a start time on the server, so the phone needs one alarm for the end. `USE_EXACT_ALARM` is limited to alarm, timer and calendar apps, so we ask the user for `SCHEDULE_EXACT_ALARM`, which Android 14 and later deny by default. Without it the alert still comes, but may be late. [Alarm rules](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), [Play policy](https://support.google.com/googleplay/android-developer/answer/16558241)
 - Test: a 60-minute session with the screen off, after swiping the app away, after a reboot, and on a phone brand with aggressive battery management.
 - Design rule either way: store start time and compute elapsed time from timestamps. A killed process must not lose a session.
 
