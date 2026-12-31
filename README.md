@@ -26,7 +26,7 @@ Without MongoDB the server still starts, but nobody can sign in. Use Atlas or a 
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and fill in the OAuth consent screen.
 2. Create an OAuth client ID of type **Web application**.
-3. Under **Authorized JavaScript origins**, add `http://localhost`, `http://localhost:5173` and, once hosted, the client's address.
+3. Under **Authorized JavaScript origins**, add `http://localhost`, `http://localhost:5173` and, once hosted, the client's address. Until Google applies this, which can take minutes or longer, sign-in fails with "no registered origin".
 4. Put the client ID in `GOOGLE_CLIENT_ID` (server) and `VITE_GOOGLE_CLIENT_ID` (client). The client secret is not used.
 5. For the Android app, create a second OAuth client ID of type **Android** in the same project, with package name `com.lifeverse.app` and the SHA-1 of your signing key. For debug builds, get it with:
 

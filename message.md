@@ -51,7 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-- Real Google sign-in does not work yet. On the web Google answers "no registered origin", so the web client still needs its authorized JavaScript origins (steps in `README.md`). On Android it is untested.
+- Real Google sign-in works on the web (the user signed in on 2026-12-31). On Android it is untested.
 
 ## Handoff log
 
