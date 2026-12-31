@@ -3,10 +3,15 @@ import mongoose from 'mongoose';
 
 const CONNECTED = 1;
 
+// Without a name in the URI, MongoDB would silently use a database called "test".
+const hasDatabaseName = (uri) => /^mongodb(\+srv)?:\/\/[^/]+\/[^?]/.test(uri);
+
 // Retries the first connection in the background so the API can report "not ready"
 // while MongoDB is down. After that, the driver reconnects by itself.
 export function createDatabase({ uri, logger, client = mongoose, retryDelayMs = 5000 }) {
   const stop = new AbortController();
+  const options = { serverSelectionTimeoutMS: 5000 };
+  if (!hasDatabaseName(uri)) options.dbName = 'lifeverse';
 
   return {
     isReady: () => client.connection.readyState === CONNECTED,
@@ -14,7 +19,7 @@ export function createDatabase({ uri, logger, client = mongoose, retryDelayMs = 
     async connect() {
       while (!stop.signal.aborted) {
         try {
-          await client.connect(uri, { serverSelectionTimeoutMS: 5000 });
+          await client.connect(uri, options);
           logger.info('MongoDB connected');
           return;
         } catch (error) {

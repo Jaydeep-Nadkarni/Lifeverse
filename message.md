@@ -12,8 +12,8 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M0 foundation committed; M1 is next (`docs/ROADMAP.md`)
-- **Current branch:** `codex-local-date` holds all M0 work; not merged to `main` yet
+- **Current milestone:** M1 and the web part of M3 (focus, coins, XP) built; real Google sign-in to be confirmed (`docs/ROADMAP.md`)
+- **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
 
@@ -32,8 +32,8 @@
 
 | Agent | Task | Files/modules | Status |
 |---|---|---|---|
-| Claude | M1 step 2: token verification, users, `/auth/session`, `/me` | `server/src/app.js`, `server/src/http/**`, `server/src/modules/{auth,users}/**` and their tests | WAITING on decisions below |
-| Codex | M1 step 1: local-date module (spec below) | `server/src/shared/local-date.js`, `server/test/local-date.test.js` only (moved from `apps/api/`) | READY |
+| Claude | Everything | Whole project | ACTIVE |
+| Codex | Paused by the user on 2026-12-31. Do not start work until the user says so. | None | PAUSED |
 
 Before editing, agents must update this table with a narrow task and owned paths. Do not assign overlapping paths.
 
@@ -43,6 +43,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 - Use React + Vite + Tailwind for web.
 - Use Flutter (Dart) for Android; Kotlin is allowed for native Android capabilities. Decided by the user on 2026-12-31, replacing React Native before any mobile code existed.
 - Use Express + MongoDB/Mongoose for backend.
+- Use Google OAuth for sign-in, not Firebase. Decided by the user on 2026-12-31. The server issues its own 30-day sessions.
 - Three self-contained folders: `server/`, `client/` (React web) and `app/` (Flutter). Each has its own dependencies and env. No npm workspaces, no root `package.json`, no `apps/` or `packages/`. Decided by the user on 2026-12-31.
 - Start as a modular monolith.
 - Keep 3D city renderer isolated behind an interface; choose implementation after a small feasibility spike.
@@ -50,23 +51,7 @@ Before editing, agents must update this table with a narrow task and owned paths
 
 ## Current blockers
 
-User decisions needed before M1 step 2:
-
-1. Identity: Firebase Authentication (recommended in `docs/ARCHITECTURE.md`) or something else.
-2. Development database: MongoDB Atlas (recommended) or a local single-node replica set in Docker.
-
-## Next Codex assignment: local-date module
-
-Pure functions, no new dependencies (use `Intl`), no edits outside the two owned files.
-
-- `isValidTimezone(value)`: true only for IANA names `Intl` accepts. Reject non-strings, empty strings and offsets such as `+05:30`, which `Intl` also accepts.
-- `isValidLocalDate(value)`: strict `YYYY-MM-DD` and a real calendar date (`2027-02-29` is false, `2028-02-29` is true).
-- `toLocalDate(instant, timezone)`: `Date` to `YYYY-MM-DD` in that zone.
-- `addDays(localDate, days)`: calendar arithmetic, unaffected by daylight saving.
-- `isoWeekday(localDate)`: 1 (Monday) to 7 (Sunday).
-- Invalid input to the last three throws `RangeError`.
-
-Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes in `server/` and a handoff entry is added.
+- The Google client ID exists and the button loads. Real sign-in is untested until the authorized JavaScript origins are added in Google Cloud (steps in `README.md`).
 
 ## Handoff log
 
@@ -97,5 +82,47 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: From a clean export of commit 4739bad: server lint and 18 tests; client lint, 3 tests and build. App analyze and 4 tests passed in the working tree. Server also started from a production-only install, and the client reached it across origins in a browser.
 - Blockers: Real MongoDB connection untested. Android APK build not confirmed yet.
 - Next action: Codex: build the local-date module on this branch. Your paths are now `server/src/shared/local-date.js` and `server/test/local-date.test.js`; `apps/api/` no longer exists.
+
+## 2026-12-31 16:30 — CLAUDE — DONE
+- Task: M1 step 2. Google sign-in, revocable sessions, profile API, and web sign-in and profile screens.
+- Files: `server/src/{app,config,constants,database,server}.js`, `server/src/http/{validate,rate-limit}.js`, `server/src/modules/{auth,users}/**`, `server/test/**`, `server/vitest.config.js`, `client/src/**`, `client/test/App.test.jsx`, both `.env.example` files, docs. Removed the client status screen.
+- Decisions: Users are keyed by Google `sub`; email is not stored. The database name defaults to `lifeverse` when the URI has none. `isTimezone` lives in `users/validators.js` until the local-date module lands; then replace it with `isValidTimezone`.
+- Checks: server lint and 56 tests (real temporary MongoDB, Google's real verification code with a test key); client lint, 9 tests and build. Profile load, edit, reload and sign-out confirmed in a browser. The Atlas database connected. The earlier APK build also succeeded.
+- Blockers: Real Google sign-in is untested; the OAuth client has no authorized JavaScript origins yet.
+- Next action: Codex: local-date module, still on `server/src/shared/local-date.js` and its test.
+
+
+## 2026-12-31 16:37 — CODEX — DONE
+- Task: Implement pure local-date helpers for timezone validation, local date conversion, calendar-day arithmetic and ISO weekdays.
+- Files: `server/src/shared/local-date.js`, `server/test/local-date.test.js`.
+- Decisions: Kept date handling independent of process timezone; did not change the existing users validator because this task owns only the two listed files.
+- Checks: `npx vitest run test/local-date.test.js` passed (6 tests). `npm run check` lint passed; full suite hit HTTP bind EACCES and Mongo hook timeout.
+- Blockers: Full server suite requires local network access for HTTP/Mongo tests.
+- Next action: Claude can wire `isValidTimezone` into `users/validators.js` when integrating.
+
+
+## 2026-12-31 16:38 — CODEX — REVIEW DONE
+- Task: Review sign-in, session handling, user ownership and request limits.
+- Files: Review only; no source changes.
+- Findings: Medium deployment risk: `server/src/http/rate-limit.js:5-6` uses a per-process in-memory store. With two load-balanced replicas, an IP can make up to 60 sign-in attempts per 15-minute window by sending 30 to each replica, bypassing the configured 30-attempt limit (`server/src/modules/auth/routes.js:12`).
+- Checks: Read auth/user routes, services, models, Google verifier, client session flow and existing auth tests. No cross-user profile access or direct session validation bypass found in the reviewed paths.
+- Blockers: None.
+- Next action: Use a shared rate-limit store or enforce the sign-in limit at a shared edge before horizontal scaling.
+
+## 2026-12-31 16:47 — CLAUDE — DONE
+- Task: Rest of M1: habits, daily records, tasks, dashboard, and the Today, Habits and Tasks web screens. Integrated Codex's local-date module.
+- Files: `server/src/modules/{habits,tasks,life}/**`, `server/src/shared/**`, `server/test/{habits,daily}.test.js`, `client/src/{today,habits,tasks,lib}/**`, client tests, docs.
+- Decisions: Rate limits stay in memory while there is one server process; Codex's finding applies before running several. The client now uses React Router, so static hosts need an `index.html` fallback.
+- Checks: server lint and 99 tests on a real temporary MongoDB; client lint, 24 tests and build. Full flow confirmed in a browser at desktop and phone size.
+- Blockers: Real Google sign-in waits for the authorized JavaScript origins.
+- Next action: M2 (Android) or M3 (focus sessions and rewards).
+
+## 2026-12-31 16:54 — CLAUDE — DONE
+- Task: M3 on server and web: focus sessions, coin and XP ledger, levels, Focus and Rewards screens. Habits and tasks now earn rewards.
+- Files: `server/src/modules/{focus,rewards}/**`, habit and task services, `server/test/rewards.test.js`, `client/src/{focus,rewards}/**`, client tests, docs.
+- Decisions: Reward amounts are Claude's proposal, in `rewards/rules.js`. Focus stops earning after 240 minutes a day. MongoDB must be a replica set (Atlas is).
+- Checks: server lint and 123 tests; client lint, 30 tests and build; full flow in a browser with a temporary database.
+- Blockers: Real Google sign-in is still unconfirmed. Pillar scores need the user's formula.
+- Next action: M2 (Android).
 
 <!-- HANDOFF_ENTRIES_END -->

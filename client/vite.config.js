@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
     server: { port: 5173, strictPort: true },
     test: {
       environment: 'jsdom',
-      env: { VITE_API_URL: 'http://api.test' },
+      env: { VITE_API_URL: 'http://api.test', VITE_GOOGLE_CLIENT_ID: 'test-client-id' },
       restoreMocks: true,
       unstubGlobals: true,
     },

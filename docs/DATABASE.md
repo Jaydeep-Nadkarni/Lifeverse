@@ -1,8 +1,8 @@
 # LIFEVERSE — Database
 
-MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never the Firebase UID.
+MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never Google's ID.
 
-No collection exists yet. M1 collections are specified below; later ones are outlines and get a full design in their own milestone.
+The M1 collections below exist; later ones are outlines and get a full design in their own milestone.
 
 ## M1 collections
 
@@ -10,11 +10,19 @@ No collection exists yet. M1 collections are specified below; later ones are out
 
 | Field | Type | Rules |
 |---|---|---|
-| authUid | String | required, unique; identity provider's UID |
+| googleSub | String | required, unique; Google's stable account ID |
 | displayName | String | 1–80 characters |
 | timezone | String | valid IANA name, default `UTC` until the client sends one |
 
-Email stays with the identity provider until a feature needs it here.
+Email is not stored until a feature needs it.
+
+### sessions
+
+| Field | Type | Rules |
+|---|---|---|
+| userId | ObjectId | required, indexed |
+| tokenHash | String | required, unique; SHA-256 of the session token |
+| expiresAt | Date | required; MongoDB deletes the document after this time |
 
 ### habits
 
@@ -60,17 +68,54 @@ No row means "not recorded". Nothing writes a "missed" row.
 | status | String | `open`, `completed` |
 | dueDate | String | optional `localDate` |
 | completedAt | Date | set by the server |
+| completedOn | String | the user's `localDate` at completion |
 
 Indexes:
-- `{ userId: 1, status: 1, dueDate: 1 }`
+- `{ userId: 1, status: 1, _id: -1 }`: task list
+- `{ userId: 1, status: 1, dueDate: 1 }`: due and overdue
+- `{ userId: 1, completedOn: 1 }`: completed that day
 - `{ userId: 1, clientId: 1 }` **unique**, partial where `clientId` exists
+
+## Focus and rewards
+
+### focussessions
+
+`pillar`, `plannedMinutes`, `startedAt`, `endsAt`, `status` (active, completed, ended), then on finishing `finishedAt`, `localDate`, `minutes`, `coins`, `xp`. Times come only from the server's clock.
+
+- Unique partial `{ userId: 1 }` where `status` is `active`: one running session per user
+- `{ userId: 1, localDate: 1 }` and `{ userId: 1, finishedAt: -1 }`
+
+### rewardentries (the ledger)
+
+`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task), `sourceId`, `title`.
+
+- Unique `{ userId: 1, sequence: -1 }`; `{ userId: 1, sourceType: 1, sourceId: 1 }`
+- Entries are never edited or deleted. A correction is a new entry with the opposite amounts.
+- Services state what a source should be worth in total, and only the difference is added. Repeating a request therefore earns nothing extra, and undoing one takes the reward back.
+
+### wallets
+
+One per user: `coins`, `xp`, `sequence`. Running totals of the ledger, updated in the same transaction and rebuildable from it. Every rewarded change writes the wallet first, so one user's simultaneous changes wait for each other.
+
+Transactions **require a MongoDB replica set**. Atlas is one. A standalone local `mongod` is not, and saving a habit record there fails.
+
+### Reward amounts
+
+Set in `server/src/modules/rewards/rules.js`.
+
+| Action | Coins | XP |
+|---|---|---|
+| Every 5 minutes of focus, up to 240 minutes a day | 1 | 2 |
+| Habit done | 2 | 10 |
+| Habit partly done | 1 | 5 |
+| Task completed | 1 | 5 |
+
+Level 2 starts at 100 XP, level 3 at 300, level 4 at 600: each level is 100 XP longer than the one before.
 
 ## Later outlines
 
 | Collection | Milestone | Key constraint |
 |---|---|---|
-| focussessions | M3 | server derives credited duration; one active session per user |
-| rewardtransactions | M3 | append-only; unique `{ userId, idempotencyKey }` |
 | tasks: `parentTaskId`, `rootTaskId` | M4 | bounded depth, no cycles |
 | goals, goaladjustments | M4 | every adjustment stores old value, new value, reason and bound |
 | citystates | M5 | derived from ledger and progress, rebuildable |
@@ -78,9 +123,3 @@ Indexes:
 | usagesummaries | M7 | daily totals only, no screen content |
 | exercisesessions | M8 | counts and confidence only, no frames or landmarks |
 
-### Reward ledger rules (M3)
-
-- An entry holds `currency` (`coin` or `xp`), a signed integer `amount`, `reason`, `sourceType`, `sourceId` and `idempotencyKey`.
-- Entries are never edited. Corrections are new, opposite entries.
-- The balance is the sum of the ledger. Any cached balance is updated in the same transaction and can be rebuilt.
-- Spending must check the balance and insert atomically. This needs a multi-document transaction, which **requires a MongoDB replica set**. A standalone local `mongod` will not work from M3 on; Atlas or a single-node replica set will.

@@ -67,7 +67,7 @@ The product must encourage sustainable consistency, not shame, compulsive engage
 - Socket.IO only for features that genuinely need real-time updates
 
 ### Other
-- Firebase Authentication may be used for identity; backend must verify ID tokens
+- Google OAuth (Sign in with Google) for identity; backend must verify Google ID tokens and issue its own sessions. Do not use Firebase.
 - MediaPipe for on-device pose estimation, subject to Android integration feasibility
 - 3D city renderer must be isolated behind a stable interface. Evaluate a Flutter-compatible renderer versus a Unity module before committing. Do not introduce Unity without a documented integration/performance reason.
 - Use environment variables for secrets. Never commit `.env` files or credentials.

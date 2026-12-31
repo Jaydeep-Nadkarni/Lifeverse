@@ -1,0 +1,65 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TasksScreen } from '../src/tasks/TasksScreen.jsx';
+
+const rent = { id: 't1', title: 'Pay rent', notes: '', pillar: 'wealth', dueDate: null, status: 'open' };
+const page = (tasks, nextCursor = null) => ({ tasks, nextCursor });
+const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+let request;
+
+beforeEach(() => {
+  request = vi.fn();
+});
+afterEach(cleanup);
+
+async function open(first) {
+  request.mockResolvedValueOnce(first);
+  render(<TasksScreen request={request} />);
+  await screen.findByRole('button', { name: 'Add task' });
+}
+
+describe('TasksScreen', () => {
+  it('reuses the same ID when a failed task is sent again', async () => {
+    await open(page([]));
+    click('Add task');
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'Pay rent' } });
+    request.mockRejectedValueOnce(new Error('Cannot reach LIFEVERSE.'));
+    click('Save task');
+    expect(await screen.findByText('Cannot reach LIFEVERSE.')).toBeTruthy();
+
+    request.mockResolvedValueOnce(rent);
+    click('Save task');
+    expect(await screen.findByText('Pay rent')).toBeTruthy();
+    const [, first, second] = request.mock.calls.map(([, options]) => options?.body);
+    expect(first.clientId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).toEqual(first);
+  });
+
+  it('moves a completed task out of the list', async () => {
+    await open(page([rent]));
+    request.mockResolvedValueOnce({ ...rent, status: 'completed' });
+    fireEvent.click(screen.getByLabelText('Complete Pay rent'));
+    expect(await screen.findByText('Nothing to do.')).toBeTruthy();
+  });
+
+  it('asks before deleting', async () => {
+    await open(page([rent]));
+    click('Delete Pay rent');
+    expect(request).toHaveBeenCalledTimes(1);
+    click('Keep');
+    click('Delete Pay rent');
+    request.mockResolvedValueOnce(null);
+    click('Delete');
+    await waitFor(() => expect(screen.queryByText('Pay rent')).toBeNull());
+    expect(request).toHaveBeenLastCalledWith('/tasks/t1', { method: 'DELETE' });
+  });
+
+  it('loads further pages', async () => {
+    await open(page([rent], 'abc'));
+    request.mockResolvedValueOnce(page([{ ...rent, id: 't2', title: 'Older' }]));
+    click('Load more');
+    expect(await screen.findByText('Older')).toBeTruthy();
+    expect(screen.getByText('Pay rent')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+});
