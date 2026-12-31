@@ -157,4 +157,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: The alarm and notification have not run on a phone yet (phone unplugged, too little free memory for the emulator).
 - Next action: Install it on the phone and run the S2 tests.
 
+## 2026-12-31 18:14 — CLAUDE — REVIEW_REQUIRED
+- Task: First test of the focus alert on the Samsung A35.
+- Files: `app/lib/focus/focus_screen.dart`, `app/test/focus_alert_test.dart`, `docs/ROADMAP.md`.
+- Decisions: When the open app sees the time run out, it alerts at once, without waiting for the server or a late alarm.
+- Checks: From Android's own log: due 18:07:15, alerted with sound 18:11:00, tapped 18:11:04 and opened Focus. Exact alarms were not allowed. The session gave 5 minutes, 1 coin and 2 XP although the server link dropped meanwhile. `flutter analyze` clean, 39 tests.
+- Blockers: Not tested: exact alarms, the app swiped away, a phone restart, a long session on battery.
+- Next action: The user allows alarms and reminders, then a second 5-minute test.
+
 <!-- HANDOFF_ENTRIES_END -->

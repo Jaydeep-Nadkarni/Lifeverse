@@ -50,6 +50,7 @@ Built on server and web: focus sessions, the coin and XP ledger, levels, and rew
 - Foreground services must declare a type and its permission. `dataSync` and `mediaProcessing` services are limited to six hours, and Android 16 applies runtime quotas to jobs started from a foreground service. [Service changes](https://developer.android.com/develop/background-work/services/fgs/changes), [timeouts](https://developer.android.com/develop/background-work/services/fgs/timeout)
 - Decided: no foreground service. The timer is only a start time on the server, so the phone needs one alarm for the end. `USE_EXACT_ALARM` is limited to alarm, timer and calendar apps, so we ask the user for `SCHEDULE_EXACT_ALARM`, which Android 14 and later deny by default. Without it the alert still comes, but may be late. [Alarm rules](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), [Play policy](https://support.google.com/googleplay/android-developer/answer/16558241)
 - Test: a 60-minute session with the screen off, after swiping the app away, after a reboot, and on a phone brand with aggressive battery management.
+- Measured on a Samsung A35 (Android 17), 5 minutes, app in the background, charging, exact alarms not allowed: the alert came 3 min 45 s late, at the end of the window Android gave it. The session itself kept its full time.
 - Design rule either way: store start time and compute elapsed time from timestamps. A killed process must not lose a session.
 
 ### S3 — Pose estimation
