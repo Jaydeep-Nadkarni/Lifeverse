@@ -64,9 +64,11 @@ People sign in with Google. There are no LIFEVERSE passwords.
 3. The server returns its own random session token, valid for 30 days. Only a SHA-256 hash is stored, and signing out deletes it.
 4. Later requests send `Authorization: Bearer <session token>`.
 
-We issue our own sessions because Google's ID token lasts about an hour and we cannot revoke it. The Android app will use the same endpoint in M2, requesting its token for the same Web client ID.
+We issue our own sessions because Google's ID token lasts about an hour and we cannot revoke it. The Android app uses the same endpoint and requests its token for the same Web client ID.
 
 The client keeps the token in `localStorage`, because a cookie would be blocked by some browsers when client and server are on unrelated domains. The cost is that injected script could read it, so the client must never render user content as HTML. If both end up under one domain, revisit an `HttpOnly` cookie.
+
+The Android app keeps its token encrypted with a key in the Android Keystore, and is excluded from cloud backups.
 
 The Google verifier is injected into `createApp`. Tests use a fake one; there is no bypass flag in production code.
 
@@ -76,7 +78,9 @@ The Google verifier is injected into `createApp`. Tests use a fake one; there is
 - A "day" is a `localDate` string (`YYYY-MM-DD`) computed in the user's IANA timezone and stored when the record is written. Changing timezone later never moves old records.
 - Scheduling logic works on `localDate`, never on 24-hour arithmetic, because of daylight-saving changes.
 
-## Offline and sync (Android, M2)
+## Offline and sync (Android)
+
+Not built yet: today the app needs a connection to load and save. The design is:
 
 The server is the source of truth. Offline writes use naturally idempotent requests (`PUT` a habit record for a day) or a client-generated UUID (`clientId` on tasks). Replaying a queue must not create duplicates. Conflict rule for M2: last write received wins, with `updatedAt` returned so the client can show the result.
 

@@ -1,0 +1,72 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lifeverse/api.dart';
+import 'package:lifeverse/session/google_auth.dart';
+import 'package:lifeverse/session/session.dart';
+import 'package:lifeverse/session/token_store.dart';
+
+/// Answers requests from `replies`, keyed like `GET /focus`. Values may be functions, which can
+/// throw. Every request is kept in `calls`.
+class FakeServer {
+  FakeServer(this.replies);
+
+  final Map<String, Object?> replies;
+  final calls = <(String, Json?)>[];
+
+  Future<dynamic> request(String method, String path, [Json? body]) async {
+    final key = '$method $path';
+    calls.add((key, body));
+    if (!replies.containsKey(key)) fail('Unexpected request: $key');
+    final reply = replies[key];
+    return reply is Function ? await reply() : reply;
+  }
+
+  Iterable<Json?> bodies(String key) =>
+      calls.where((call) => call.$1 == key).map((call) => call.$2);
+}
+
+Never unreachable() => throw const ApiException('UNREACHABLE', 'Cannot reach LIFEVERSE.');
+
+class FakeStore implements TokenStore {
+  FakeStore([this.token]);
+
+  String? token;
+
+  @override
+  Future<String?> read() async => token;
+  @override
+  Future<void> write(String token) async => this.token = token;
+  @override
+  Future<void> clear() async => token = null;
+}
+
+class FakeGoogle implements GoogleAuth {
+  bool cancels = false;
+
+  @override
+  bool get isConfigured => true;
+  @override
+  Future<String> getIdToken() async =>
+      cancels ? throw const ApiException('GOOGLE_SIGN_IN', 'Did not finish.') : 'google-token';
+  @override
+  Future<void> signOut() async {}
+}
+
+http.Response reply(int status, Object? body) =>
+    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
+Session sessionWith(MockClientHandler handler, FakeStore store, {FakeGoogle? google}) => Session(
+  api: ApiClient(MockClient(handler), 'https://api.test/'),
+  store: store,
+  google: google ?? FakeGoogle(),
+  timezone: () async => 'Asia/Kolkata',
+);
+
+Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
+  await tester.pumpWidget(MaterialApp(home: Scaffold(body: screen)));
+  await tester.pumpAndSettle();
+}
