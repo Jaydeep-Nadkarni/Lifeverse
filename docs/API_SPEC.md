@@ -44,24 +44,18 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | GET | `/me` | `{ id, displayName, timezone, createdAt }` |
 | PATCH | `/me` | `displayName` (1–80 characters) and/or `timezone` (IANA name). Returns the profile. |
 
-`DELETE /auth/session` and `/me` require `Authorization: Bearer <token>`.
-
-## Planned for M1 (not implemented)
-
-All of these require a bearer token.
-
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/habits` | `?includeArchived=true` optional |
-| POST | `/habits` | `pillar`, `title`, `schedule`, `target` |
-| PATCH | `/habits/:habitId` | Includes `archived: true` or `false` |
-| PUT | `/habits/:habitId/records/:localDate` | `status`, optional `value`. Creates or replaces, so retries are safe. Future dates return 400. |
+| GET | `/habits` | Active habits. `?includeArchived=true` adds archived ones. |
+| POST | `/habits` | `pillar`, `title`, `schedule.daysOfWeek`, optional `target` and `startDate` (default today). 409 above 100 active habits. |
+| PATCH | `/habits/:habitId` | Any of those fields, or `archived` |
+| PUT | `/habits/:habitId/records/:localDate` | `status`, optional `value`. Replaces the day's record, so retries are safe. Future dates return 400. |
 | DELETE | `/habits/:habitId/records/:localDate` | Returns the day to "not recorded". 204 even if absent. |
-| GET | `/tasks` | `?status=&dueBefore=&cursor=&limit=` (limit 1–100, default 50) |
-| POST | `/tasks` | Optional `clientId`; repeating it returns the original task |
-| PATCH | `/tasks/:taskId` | Includes `status` |
-| DELETE | `/tasks/:taskId` | 204 |
+| GET | `/tasks` | `?status=open|completed&cursor=&limit=` (default 50, up to 100). Newest first. Returns `{ tasks, nextCursor }`. |
+| POST | `/tasks` | `title`, optional `notes`, `pillar`, `dueDate`, `clientId` (UUID). Repeating a `clientId` returns the first task with 200 instead of 201. |
+| PATCH | `/tasks/:taskId` | Any of those except `clientId`, plus `status`. `null` clears `pillar` or `dueDate`. |
+| DELETE | `/tasks/:taskId` | 204, or 404 if absent |
 | GET | `/dashboard` | `?date=` defaults to today in the user's timezone |
+
+Everything except the health routes and `POST /auth/google` requires `Authorization: Bearer <token>`.
 
 ### Dashboard response
 
@@ -69,19 +63,20 @@ All of these require a bearer token.
 {
   "data": {
     "localDate": "2027-01-04",
+    "today": "2027-01-04",
     "timezone": "Asia/Kolkata",
     "pillars": [
       {
         "pillar": "health",
         "habits": [
-          { "id": "…", "title": "Walk", "target": { "value": 30, "unit": "minutes" }, "record": null }
+          { "id": "…", "title": "Walk", "target": { "value": 30, "unit": "minutes" }, "scheduled": true, "record": null }
         ],
         "summary": { "scheduled": 1, "completed": 0, "partial": 0, "skipped": 0, "notRecorded": 1 }
       }
     ],
-    "tasks": { "due": [], "overdue": [], "completedToday": 0 }
+    "tasks": { "due": [], "overdue": [], "completed": 0 }
   }
 }
 ```
 
-All four pillars are always present. There is no score in M1: the formula is a product decision that belongs with rewards in M3.
+All four pillars are always present. A habit appears if it was scheduled that day or has a record. There is no score in M1: the formula is a product decision that belongs with rewards in M3.

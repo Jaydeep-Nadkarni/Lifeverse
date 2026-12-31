@@ -12,7 +12,7 @@ Each folder stands alone, with its own dependencies. Product and engineering doc
 
 ## Run locally
 
-Needs Node.js 22.13 or newer, and Flutter for the app. In each folder, first copy `.env.example` to `.env`.
+Needs Node.js 22.22 or newer, and Flutter for the app. In each folder, first copy `.env.example` to `.env`.
 
 ```sh
 cd server && npm install && npm run dev                      # http://localhost:4000
@@ -47,7 +47,8 @@ Deploy the server first, because the client needs its address when it is built.
 1. Deploy the server with those variables. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
 3. Set the server's `CORS_ORIGINS` to the client's exact address, such as `https://lifeverse.example.com`.
-4. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
+4. Set the static host to serve `index.html` for unknown paths (often called a rewrite or single-page app setting). Without it, reloading a page like `/tasks` gives a 404.
+5. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
 
 For the Android app, set `API_URL` in `app/.env` to the hosted server and run `flutter build appbundle --dart-define-from-file=.env`. A Play Store release also needs your own signing key, which is not set up yet.
 

@@ -12,8 +12,8 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M1 in progress: sign-in and profile built (`docs/ROADMAP.md`)
-- **Branches:** Claude works on `claude/m1` in `Lifeverse/`. Codex works on `codex-local-date` in the separate folder `Lifeverse-codex/`. Neither switches branches in the other's folder. Claude merges both into `main` when the user says so.
+- **Current milestone:** M1 built (server and web); real Google sign-in to be confirmed (`docs/ROADMAP.md`)
+- **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
 
@@ -32,8 +32,8 @@
 
 | Agent | Task | Files/modules | Status |
 |---|---|---|---|
-| Claude | M1 step 3: habits (server and web), without records | `server/src/app.js`, `server/src/modules/habits/**`, `server/test/habits.test.js`, `client/**`, `docs/**` | IN_PROGRESS |
-| Codex | 1: local-date module (spec below). 2: review of sign-in (below) | `server/src/shared/local-date.js`, `server/test/local-date.test.js`, own entries in `message.md` | READY, start now |
+| Claude | Everything | Whole project | ACTIVE |
+| Codex | Paused by the user on 2026-12-31. Do not start work until the user says so. | None | PAUSED |
 
 Before editing, agents must update this table with a narrow task and owned paths. Do not assign overlapping paths.
 
@@ -52,25 +52,6 @@ Before editing, agents must update this table with a narrow task and owned paths
 ## Current blockers
 
 - The Google client ID exists and the button loads. Real sign-in is untested until the authorized JavaScript origins are added in Google Cloud (steps in `README.md`).
-
-## Next Codex assignment: local-date module
-
-Pure functions, no new dependencies (use `Intl`), no edits outside the two owned files.
-
-- `isValidTimezone(value)`: true only for IANA names `Intl` accepts. Reject non-strings, empty strings and offsets such as `+05:30`, which `Intl` also accepts.
-- `isValidLocalDate(value)`: strict `YYYY-MM-DD` and a real calendar date (`2027-02-29` is false, `2028-02-29` is true).
-- `toLocalDate(instant, timezone)`: `Date` to `YYYY-MM-DD` in that zone.
-- `addDays(localDate, days)`: calendar arithmetic, unaffected by daylight saving.
-- `isoWeekday(localDate)`: 1 (Monday) to 7 (Sunday).
-- Invalid input to the last three throws `RangeError`.
-
-Tests must cover: the same instant on different days in `Asia/Kolkata` and `America/Los_Angeles`, both daylight-saving changes, month, year and leap-day boundaries, and identical results when the process runs under a different `TZ`. Done when `npm run check` passes in `server/` and a handoff entry is added.
-
-## Then for Codex: review of sign-in
-
-Review only, no code changes. Read `server/src/modules/{auth,users}/`, `server/src/http/`, `server/src/app.js` and `client/src/session/`. Look for ways to reach another user's data, get or keep a session wrongly, or bypass limits. Report each finding in the handoff entry with file, line and a concrete failing case. Say so if there are none.
-
-Setup: run `npm install` in `server/`. Tests need no `.env` and no running servers. Commit on `codex-local-date` only.
 
 ## Handoff log
 
@@ -110,7 +91,6 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: Real Google sign-in is untested; the OAuth client has no authorized JavaScript origins yet.
 - Next action: Codex: local-date module, still on `server/src/shared/local-date.js` and its test.
 
-<!-- HANDOFF_ENTRIES_END -->
 
 ## 2026-12-31 16:37 — CODEX — DONE
 - Task: Implement pure local-date helpers for timezone validation, local date conversion, calendar-day arithmetic and ISO weekdays.
@@ -129,3 +109,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: None.
 - Next action: Use a shared rate-limit store or enforce the sign-in limit at a shared edge before horizontal scaling.
 
+## 2026-12-31 16:47 — CLAUDE — DONE
+- Task: Rest of M1: habits, daily records, tasks, dashboard, and the Today, Habits and Tasks web screens. Integrated Codex's local-date module.
+- Files: `server/src/modules/{habits,tasks,life}/**`, `server/src/shared/**`, `server/test/{habits,daily}.test.js`, `client/src/{today,habits,tasks,lib}/**`, client tests, docs.
+- Decisions: Rate limits stay in memory while there is one server process; Codex's finding applies before running several. The client now uses React Router, so static hosts need an `index.html` fallback.
+- Checks: server lint and 99 tests on a real temporary MongoDB; client lint, 24 tests and build. Full flow confirmed in a browser at desktop and phone size.
+- Blockers: Real Google sign-in waits for the authorized JavaScript origins.
+- Next action: M2 (Android) or M3 (focus sessions and rewards).
+
+<!-- HANDOFF_ENTRIES_END -->

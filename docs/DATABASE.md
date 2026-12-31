@@ -2,7 +2,7 @@
 
 MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never Google's ID.
 
-`users` and `sessions` exist. The other M1 collections are specified below; later ones are outlines and get a full design in their own milestone.
+The M1 collections below exist; later ones are outlines and get a full design in their own milestone.
 
 ## M1 collections
 
@@ -68,9 +68,12 @@ No row means "not recorded". Nothing writes a "missed" row.
 | status | String | `open`, `completed` |
 | dueDate | String | optional `localDate` |
 | completedAt | Date | set by the server |
+| completedOn | String | the user's `localDate` at completion |
 
 Indexes:
-- `{ userId: 1, status: 1, dueDate: 1 }`
+- `{ userId: 1, status: 1, _id: -1 }`: task list
+- `{ userId: 1, status: 1, dueDate: 1 }`: due and overdue
+- `{ userId: 1, completedOn: 1 }`: completed that day
 - `{ userId: 1, clientId: 1 }` **unique**, partial where `clientId` exists
 
 ## Later outlines

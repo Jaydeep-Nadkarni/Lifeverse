@@ -16,8 +16,10 @@ Each milestone ends with something that runs and passes the checks listed in `AR
 
 ## M1 build order
 
+All built. Real Google sign-in still has to be confirmed once the authorized origins are set.
+
 1. Local-date module (pure functions, no dependencies)
-2. Google sign-in, sessions and profile, on server and web — **done**
+2. Google sign-in, sessions and profile, on server and web
 3. Habits and habit records
 4. Tasks
 5. Dashboard endpoint
