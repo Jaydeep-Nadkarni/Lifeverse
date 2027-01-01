@@ -2,9 +2,9 @@
 
 MongoDB with Mongoose. All collections have `createdAt` and `updatedAt` in UTC. `userId` always means our `User._id`, never Google's ID.
 
-The M1 collections below exist; later ones are outlines and get a full design in their own milestone.
+The collections under "Later outlines" do not exist yet.
 
-## M1 collections
+## People, goals and tasks
 
 ### users
 
@@ -13,6 +13,7 @@ The M1 collections below exist; later ones are outlines and get a full design in
 | googleSub | String | required, unique; Google's stable account ID |
 | displayName | String | 1–80 characters |
 | timezone | String | valid IANA name, default `UTC` until the client sends one |
+| starterGoalsAt | Date | when the first goals were added; null before |
 
 Email is not stored until a feature needs it.
 
@@ -26,14 +27,21 @@ Email is not stored until a feature needs it.
 
 ### habits
 
+Shown to people as goals. What each kind means is in `API_SPEC.md`, the rules are in `server/src/modules/habits/rules.js`.
+
 | Field | Type | Rules |
 |---|---|---|
 | userId | ObjectId | required |
 | pillar | String | `health`, `wealth`, `career`, `wellness` |
 | title | String | 1–120 characters |
+| kind | String | `check` (default), `count`, `amount`, `camera`, `proof`, `sessions`; never changes |
+| exercise | String | `push_up` or `squat` for the kind `camera`, else null |
 | schedule.daysOfWeek | [Number] | ISO 1 (Mon) to 7 (Sun), at least one, no repeats |
+| schedule.timesPerWeek | Number | 1–6 or null |
 | target.value | Number | greater than 0, default 1 |
 | target.unit | String | up to 20 characters, default `times` |
+| grows, growthLimit, growthFrom | | 1% growth, its limit, and the day it counts from after the target was changed by hand |
+| private | Boolean | never given to the Coach |
 | startDate | String | `localDate`; the habit is not scheduled before it |
 | archivedAt | Date | null while active |
 
@@ -48,13 +56,22 @@ Index: `{ userId: 1, archivedAt: 1 }`
 | localDate | String | `YYYY-MM-DD` in the user's timezone |
 | status | String | `completed`, `partial`, `skipped` |
 | value | Number | optional, 0 or more |
-| source | String | `manual` in M1 |
+| target | Number | the target of that day, because it may grow later |
+| sessions | [Number] | confirmed parts of the day, for the kind `sessions` |
+| source | String | `manual`, `camera`, `proof`, `coach` |
 
 Indexes:
 - `{ userId: 1, habitId: 1, localDate: 1 }` **unique**: one record per habit per day
 - `{ userId: 1, localDate: 1 }`: dashboard
 
 No row means "not recorded". Nothing writes a "missed" row.
+
+### goalproofs
+
+Accepted GitHub links only: `habitId`, `localDate`, `url`, `contentHash`, `problem`, `comment`. The code itself is not stored.
+
+- Unique `{ userId: 1, contentHash: 1 }`: the same solution cannot count twice
+- `{ userId: 1, habitId: 1, localDate: 1 }`
 
 ### tasks
 
@@ -67,6 +84,8 @@ No row means "not recorded". Nothing writes a "missed" row.
 | pillar | String | optional |
 | status | String | `open`, `completed` |
 | dueDate | String | optional `localDate` |
+| dueTime | String | optional `HH:MM`, only with a due date |
+| parentId, rootId | ObjectId | null on a top task |
 | completedAt | Date | set by the server |
 | completedOn | String | the user's `localDate` at completion |
 
@@ -80,14 +99,14 @@ Indexes:
 
 ### focussessions
 
-`pillar`, `plannedMinutes`, `startedAt`, `endsAt`, `status` (active, completed, ended), then on finishing `finishedAt`, `localDate`, `minutes`, `coins`, `xp`. Times come only from the server's clock.
+`plannedMinutes`, optional `pillar` (the website does not send one), `startedAt`, `endsAt`, `status` (active, completed, ended), then on finishing `finishedAt`, `localDate`, `minutes`, `coins`, `xp`. Times come only from the server's clock.
 
 - Unique partial `{ userId: 1 }` where `status` is `active`: one running session per user
 - `{ userId: 1, localDate: 1 }` and `{ userId: 1, finishedAt: -1 }`
 
 ### rewardentries (the ledger)
 
-`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task), `sourceId`, `title`.
+`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task, achievement, city), `sourceId`, `pillar` (null if none), `title`.
 
 - Unique `{ userId: 1, sequence: -1 }`; `{ userId: 1, sourceType: 1, sourceId: 1 }`
 - Entries are never edited or deleted. A correction is a new entry with the opposite amounts.
@@ -106,20 +125,33 @@ Set in `server/src/modules/rewards/rules.js`.
 | Action | Coins | XP |
 |---|---|---|
 | Every 5 minutes of focus, up to 240 minutes a day | 1 | 2 |
-| Habit done | 2 | 10 |
-| Habit partly done | 1 | 5 |
-| Task completed | 1 | 5 |
+| Daily goal reached | 2 | 10 |
+| Daily goal partly reached | 1 | 5 |
+| Task completed (its steps earn nothing themselves) | 1 | 5 |
 
 Level 2 starts at 100 XP, level 3 at 300, level 4 at 600: each level is 100 XP longer than the one before.
+
+### earnedachievements
+
+`code` and `earnedAt`. Unique `{ userId: 1, code: 1 }`.
+
+## City
+
+District levels and buildings are worked out from the XP of each pillar and never stored. `decorations` holds what was bought: `district`, `type`, `clientId`. Unique `{ userId: 1, clientId: 1 }`, so a repeated purchase costs nothing extra.
+
+## Coach
+
+| Collection | Holds |
+|---|---|
+| coachsettings | `enabled` (off until the user turns it on), `autoGoals`, `autoTasks` |
+| coachmessages | the conversation; the user can clear it |
+| coachturns | messages and proofs used per day, kept apart so clearing the chat does not reset the limit |
+| coachproposals | suggestions waiting for a yes, valid for 24 hours |
+| coachlogs | append-only record of every tool request, also refused ones |
 
 ## Later outlines
 
 | Collection | Milestone | Key constraint |
 |---|---|---|
-| tasks: `parentTaskId`, `rootTaskId` | M4 | bounded depth, no cycles |
-| goals, goaladjustments | M4 | every adjustment stores old value, new value, reason and bound |
-| citystates | M5 | derived from ledger and progress, rebuildable |
-| aiactions, aiapprovals | M6 | append-only audit |
 | usagesummaries | M7 | daily totals only, no screen content |
-| exercisesessions | M8 | counts and confidence only, no frames or landmarks |
 

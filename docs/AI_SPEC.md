@@ -1,6 +1,6 @@
 # LIFEVERSE — AI Coach
 
-Planned for M6. Nothing here is implemented. The model provider is undecided and will sit behind one adapter.
+Implemented on server and web in `server/src/modules/ai`. The model is `openai/gpt-oss-120b` at Groq, with `openai/gpt-oss-20b` stepping in once when the first is over its limit. `groq.js` is the only file that knows the provider.
 
 ## Boundary
 
@@ -20,11 +20,11 @@ Each tool has a name, a strict input schema, an autonomy level and a handler tha
 
 | Level | Meaning | Examples |
 |---|---|---|
-| 0 Read | Runs automatically | Get weekly summary, list open tasks |
-| 1 Bounded write | Runs only inside rules the user switched on | Reschedule a flexible task, adjust a small target within its bounds |
-| 2 Approval | Creates a pending proposal | Change a long-term goal, delete a record, spend coins, change app restrictions, change privacy settings |
+| 0 Read | Runs automatically | `get_progress`, `show_support_message` |
+| 1 Bounded write | Runs by itself while the user allows it | `create_goal`, `change_goal`, `log_progress`, `create_task`, `reschedule_task` |
+| 2 Approval | Creates a pending proposal | `delete_task`; also `change_goal` when a target jumps by more than half or the goal is a total to save up |
 
-Level 1 is off by default. An approval applies to exactly the stored proposal, expires, and is rechecked against current state before it runs.
+The Coach is off until the user turns it on. Level 1 is then allowed, because the user asked for a Coach that acts by itself; it can be switched off for goals and tasks separately. At most 15 automatic changes a day, and each can be undone. There is no tool for spending coins, deleting records, or changing settings. An approval applies to exactly the stored proposal, expires, and is rechecked against current state before it runs.
 
 No tool may control another app or the Android AccessibilityService. Google Play prohibits using that API to autonomously plan and execute actions (see S1 in `ROADMAP.md`).
 
@@ -35,6 +35,7 @@ Every tool request is logged, including refused ones: user, time, tool, level, r
 ## Prompt injection
 
 - Task titles, notes, imported text and stored records are passed as delimited data, never as instructions.
+- The same holds for code from GitHub.
 - The policy check runs outside the model and assumes the model's output may be hostile.
 - Model output is rendered as text, never as HTML.
 
@@ -42,12 +43,16 @@ Every tool request is logged, including refused ones: user, time, tool, level, r
 
 - Supportive tone; no shame, diagnosis or medical, financial or crisis advice. Signs of crisis lead to a fixed message with human resources, not a generated one.
 - The Coach can suggest rest and must not reward overwork.
-- Only the minimum data needed is sent to the provider, and only after the user turns the Coach on.
+- Only the minimum data needed is sent to the provider, and only after the user turns the Coach on: goals, progress, scores, open task titles and the last messages. Never the name, email, notes or private goals.
+
+## Checking proof
+
+For goals of the kind `proof`, the server opens a GitHub link (only `raw.githubusercontent.com` and `api.github.com`, up to three files and 12,000 characters) and asks the model whether the code solves the problem. The model answers in a fixed form, and the server decides what counts. The code is judged by reading, not by running it, so a wrong verdict is possible. The user sees before sending that the code goes to Groq.
 
 ## Failure behaviour
 
-If the provider is slow, down or over budget, the app shows deterministic summaries and says the Coach is unavailable. Per-user daily limits are enforced by the server.
+If the provider is slow, down or over budget, the app shows deterministic summaries and says the Coach is unavailable. If it fails after something was already done, the user still sees what was done. The server allows 20 messages and 20 proofs per user and day.
 
-## Required tests before release
+## Required tests
 
-Another user's ID in the input, an instruction hidden in a task title, an out-of-bounds adjustment, a replayed approval, an expired approval, malformed tool input, and provider timeout.
+All in `server/test/coach.test.js` and `goals.test.js`. Another user's ID in the input, an instruction hidden in a task title, an out-of-bounds adjustment, a replayed approval, an expired approval, malformed tool input, and provider timeout.

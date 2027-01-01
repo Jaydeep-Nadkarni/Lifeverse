@@ -1,6 +1,6 @@
 # LIFEVERSE
 
-A personal life operating system for Android and web.
+A personal life operating system for Android and web: daily goals in four areas of life, a growth overview, a separate timer, tasks, a small 3D world that grows with you, and an AI Coach that can set up and adjust goals for you.
 
 | Folder | What it is | Settings |
 |---|---|---|
@@ -36,6 +36,17 @@ Without MongoDB the server still starts, but nobody can sign in. Use Atlas or a 
 
 6. Put the **web** client ID, not the Android one, in `GOOGLE_CLIENT_ID` in `app/.env`. The Android client only needs to exist.
 
+## Set up the AI Coach
+
+Optional. Without it the chat and the GitHub check say that they are not set up, and everything else works.
+
+1. Create a key at [console.groq.com/keys](https://console.groq.com/keys).
+2. Put it in `GROQ_API_KEY` in the server's settings, and nowhere else.
+
+The free plan allows only a few requests a minute and a limited number a day, for all users together. Messages and GitHub checks are each limited to 20 per user and day.
+
+## Use the app on a phone
+
 To use the app on a real phone, set `API_URL` in `app/.env` to this computer's address on your Wi-Fi, such as `http://192.168.1.20:4000`.
 
 Before a handoff, run `npm run check` in `server/` and `client/`, and `flutter analyze` and `flutter test` in `app/`.
@@ -51,13 +62,14 @@ Deploy the server first, because the client needs its address when it is built.
 | Build command | `npm ci --omit=dev` | `npm ci && npm run build` |
 | Start command or output | `npm start` | `dist` |
 | Health check | `/api/v1/health` | — |
-| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
+| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1`, optional `GROQ_API_KEY` and `GROQ_MODEL` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
 
 1. Deploy the server with those variables. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
 3. Set the server's `CORS_ORIGINS` to the client's exact address, such as `https://lifeverse.example.com`.
 4. Set the static host to serve `index.html` for unknown paths (often called a rewrite or single-page app setting). Without it, reloading a page like `/tasks` gives a 404.
-5. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
+5. Serve the client over `https`. Browsers allow the camera and notifications only there (and on `localhost`).
+6. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
 
 For the Android app, set `API_URL` in `app/.env` to the hosted server and run `flutter build appbundle --dart-define-from-file=.env`. A Play Store release also needs your own signing key, which is not set up yet.
 

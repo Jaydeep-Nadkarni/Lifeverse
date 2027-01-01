@@ -26,14 +26,14 @@ LIFEVERSE is a personal life operating system for Android and web. Real-world ac
 | Module | User outcome | Milestone |
 |---|---|---|
 | Account and profile | Sign in, set name and timezone | M1 |
-| Habits | Define habits per pillar and record a day | M1 |
+| Daily goals | Goals per pillar, measured by a tick, a number, a running total, the camera, three check-ins or a GitHub link; some grow by 1% | M1, M4, M8 |
 | Tasks | Create, schedule and complete tasks (nested subtasks in M4) | M1, M4 |
 | Daily dashboard | See today across four pillars | M1 |
-| Focus | Timed sessions that survive app restarts | M3 |
+| Timer | Timed sessions that survive restarts. Separate from goals and pillars | M3 |
 | Rewards | Auditable coins, XP, achievements | M3 |
-| Goals | Bounded 1% adjustments | M4 |
+| Growth | Score per pillar and every goal day by day | M4 |
 | City | Four districts grown by progress | M5 |
-| AI Coach | Explanations, plans, approved actions | M6 |
+| AI Coach | Explains, and sets up and adjusts goals and tasks by itself within limits | M6 |
 | Digital wellbeing | Usage insight, optional limits | M7 |
 | Fitness | On-device rep counting | M8 |
 

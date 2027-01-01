@@ -8,11 +8,11 @@ Each milestone ends with something that runs and passes the checks listed in `AR
 | **M1 First slice** | Sign-in, profile, pillars, habits and records, dashboard, tasks (API and web) | M0 |
 | **M2 Android slice** | Google sign-in and the M1 slice on Android, with an offline queue | M1 |
 | **M3 Focus and rewards** | Focus sessions, ledger, XP, coins, pillar scores | M1, score formula, S2 |
-| **M4 Planning** | Nested tasks, reminders, goals, bounded 1% adjustments | M3 |
+| **M4 Planning** | Nested tasks, reminders, measurable goals, 1% growth | M3 |
 | **M5 City** | Persistent four-district city | M3, S4 |
 | **M6 AI Coach** | Explanations, plans, approved actions, audit | M4 |
 | **M7 Wellbeing** | Usage insight, optional limits | M2, S1 |
-| **M8 Fitness** | On-device rep counting | M2, S3 |
+| **M8 Fitness** | On-device rep counting | S3 (Android only) |
 
 ## M1 build order
 
@@ -31,7 +31,17 @@ Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Andro
 
 ## M3 progress
 
-Built on server and web: focus sessions, the coin and XP ledger, levels, and rewards for habits, tasks and focus. Still open: pillar scores, which need the user's formula; and achievements.
+Built on server and web: focus sessions, the coin and XP ledger, levels, and rewards for habits, tasks and focus. Achievements too.
+
+## Website progress (M4, M5, M6, M8)
+
+Built on server and web: six kinds of daily goals with optional 1% growth, scores and growth per area, nested tasks with times and reminders, the timer without an area, the 3D worlds and city, achievements, the Coach, GitHub proof checks, rep counting with the camera, data export and account deletion.
+
+- A score is the average share of the target reached on recorded days. Days without a record do not count, and below three records there is no score.
+- Reminders work only while the website is open in a tab.
+- Rep counting was tested with made-up body positions and a stand-in video, not with a real person yet.
+
+Still open on Android: all of these. The app shows the new kinds of goals as plain ones, and the server refuses a simple tick for them.
 
 ## Feasibility spikes
 
@@ -57,12 +67,13 @@ Built on server and web: focus sessions, the coin and XP ledger, levels, and rew
 
 - Google provides Pose Landmarker for Android natively. [Android guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/android) Flutter plugins exist for MediaPipe and for ML Kit ([`google_mlkit_pose_detection`](https://pub.dev/packages/google_mlkit_pose_detection)), but they are community packages and we have not tested any.
 - Leading option: a small Kotlin module of our own (CameraX plus MediaPipe) that sends only rep counts and confidence to Dart. This keeps camera frames off the platform channel.
+- On the web this is answered: MediaPipe runs in the browser (see `ARCHITECTURE.md`).
 - Test: frame rate, heat over 10 minutes, and count accuracy for squats and push-ups against a manual count, in good and poor light.
 
 ### S4 — 3D city renderer
 
 - Candidates: [`thermion`](https://github.com/nmfisher/thermion) (wraps the Filament engine; its Android build is arm64 only), [`flutter_scene`](https://pub.dev/packages/flutter_scene) (built on Flutter's own renderer, still marked early preview), Three.js in a WebView, and Unity as an embedded module.
-- The React web app needs a renderer too. Three.js in a WebView is the only candidate that could share one scene between web and Android, but its performance on mid-range phones is unproven.
+- Decided for the web: Three.js. Android is still open. Three.js in a WebView is the only candidate that could share one scene between web and Android, but its performance on mid-range phones is unproven.
 - Test: the same 200-building scene on a mid-range phone. Record frame rate, memory, app-size increase, start-up time and behaviour when leaving and returning to the screen.
 - Unity is considered only if the others miss the target, as `CLAUDE.md` requires a documented reason.
 
