@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For launchers that colour every icon like the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:rotation="-22"
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:translateX="4"
+        android:translateY="4">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M27.6,55a23,23 0,1 1,44.8 0a38,12 0,0 1,-44.8 0z"/>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M28.7,66.2a38,12 0,0 0,42.6 0a23,23 0,0 1,-42.6 0z"/>
+        <path
+            android:pathData="M23,43.6a38,12 0,1 0,54 0"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="5"/>
+    </group>
+</vector>

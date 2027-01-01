@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reels_service_name">LIFEVERSE: Reels and Shorts</string>
+    <string name="reels_service_description">Notices when Instagram Reels or YouTube Shorts are open. It estimates how many you watch and for how long, and closes them when your own limit is reached.\n\nIt works only in Instagram and YouTube, reads no text, and keeps only daily totals on this phone. You can turn it off here or in LIFEVERSE at any time.</string>
+    <string name="reels_closed">Reels and Shorts are closed. You chose this in LIFEVERSE.</string>
+    <string name="reels_time_is_up">Your time for Reels and Shorts is up today. You chose this in LIFEVERSE.</string>
+</resources>
