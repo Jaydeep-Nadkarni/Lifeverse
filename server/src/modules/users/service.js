@@ -14,8 +14,12 @@ function toProfile(user) {
     avatar: user.avatar,
     accent: user.accent,
     photo: user.photo,
+    birthDate: user.birthDate,
+    gender: user.gender,
+    welcomed: user.welcomedAt !== null,
     heightCm: user.heightCm,
     weightUnit: user.weightUnit,
+    place: user.place?.toObject() ?? null,
     hiddenCards: [...user.hiddenCards],
     createdAt: user.createdAt.toISOString(),
   };
@@ -37,37 +41,23 @@ export async function findOrCreateGoogleUser({ googleSub, name, timezone = 'UTC'
   return toProfile(user);
 }
 
-const withoutStarter = (userId, version) => ({
-  _id: userId,
-  starterVersion: { $not: { $gte: version } },
-});
-
-// Returns the version the user had before (0 for none), and null if someone else was first.
-export async function claimStarterGoals(userId, version, session) {
-  const before = await User.findOneAndUpdate(
-    withoutStarter(userId, version),
-    { starterGoalsAt: new Date(), starterVersion: version },
-    { session, returnDocument: 'before' },
-  );
-  return before && (before.starterVersion ?? (before.starterGoalsAt ? 1 : 0));
-}
-
-export async function hasStarterGoals(userId, version) {
-  return !(await User.exists(withoutStarter(userId, version)));
-}
-
 export async function getProfile(userId) {
   return toProfile(requireUser(await User.findById(userId)));
 }
 
-export async function updateProfile(userId, changes) {
+export async function updateProfile(userId, { welcomed, ...changes }) {
   const options = { returnDocument: 'after', runValidators: true };
-  const user = await User.findByIdAndUpdate(userId, { $set: changes }, options);
+  const set = { ...changes, ...(welcomed && { welcomedAt: new Date() }) };
+  const user = await User.findByIdAndUpdate(userId, { $set: set }, options);
   return toProfile(requireUser(user));
 }
 
 export async function getHeight(userId) {
   return requireUser(await User.findById(userId, 'heightCm')).heightCm ?? null;
+}
+
+export async function getPlace(userId) {
+  return requireUser(await User.findById(userId, 'place')).place;
 }
 
 // The user's current calendar day, which decides what counts as today or the future.

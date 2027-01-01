@@ -11,15 +11,13 @@ import {
 } from '../../shared/local-date.js';
 import { habitReward } from '../rewards/rules.js';
 import { withRewards } from '../rewards/service.js';
-import { claimStarterGoals, getToday } from '../users/service.js';
+import { getToday } from '../users/service.js';
 import { Habit } from './model.js';
 import { GoalProof } from './proof-model.js';
 import { AT_HOME, HabitRecord } from './record-model.js';
 import {
   GROWING_KINDS,
   SESSIONS,
-  STARTER_GOALS,
-  STARTER_VERSION,
   WAKE_FROM,
   growthLimitOf,
   statusFor,
@@ -105,27 +103,6 @@ export async function createHabit(userId, input) {
   await requireRoom(userId);
   const startDate = input.startDate ?? (await getToday(userId)).today;
   return toHabit(await Habit.create({ ...input, startDate, userId }));
-}
-
-// Gives a user the first goals once, however often this is asked.
-export async function addStarterGoals(userId) {
-  const { today: startDate } = await getToday(userId);
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      const version = await claimStarterGoals(userId, STARTER_VERSION, session);
-      if (version === null) return;
-      const goals = STARTER_GOALS.filter(({ since }) => since > version).map((goal) => ({
-        ...goal,
-        startDate,
-        userId,
-      }));
-      await Habit.create(goals, { session, ordered: true });
-    });
-  } finally {
-    await session.endSession();
-  }
-  return listHabits(userId);
 }
 
 export async function updateHabit(userId, habitId, { archived, ...changes }) {

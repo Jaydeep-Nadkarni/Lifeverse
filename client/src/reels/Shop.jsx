@@ -1,11 +1,15 @@
 import { Coins } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Card, ErrorText, Hint } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Hint } from '../components/ui.jsx';
+import { plural } from '../lib/options.js';
 import { useAction } from '../lib/use-action.js';
+import { NumberStepper } from './NumberStepper.jsx';
+import { priceOf } from './price.js';
 
 // More videos for today, for coins. The server keeps the account, and the phone is told the sum.
 export function Shop({ request, today, bought, onBought }) {
   const [shop, setShop] = useState(null);
+  const [text, setText] = useState('5');
   const { busy, error, run } = useAction();
 
   useEffect(() => {
@@ -34,36 +38,57 @@ export function Shop({ request, today, bought, onBought }) {
     });
 
   if (!shop) return null;
+  const wanted = Number(text);
+  const price = shop.prices ? priceOf(wanted, shop.prices) : 0;
+  const missing = Math.max(0, price - shop.coins);
   return (
     <Card aria-label="More for today" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold">More for today</h2>
-        {shop.packs && (
+        {shop.prices && (
           <span className="flex items-center gap-1.5 font-extrabold">
             <Coins aria-hidden="true" className="size-4 text-star" />
             {shop.coins}
           </span>
         )}
       </div>
-      {shop.packs ? (
-        <div className="grid grid-cols-3 gap-2">
-          {shop.packs.map(({ reels, price }) => (
-            <button
-              key={reels}
-              type="button"
-              disabled={busy || shop.coins < price}
-              aria-label={`${reels} more videos for ${price} coins`}
-              onClick={() => buy(reels)}
-              className="flex flex-col items-center gap-1 rounded-2xl bg-raised py-3 font-extrabold transition hover:bg-line disabled:opacity-45"
-            >
-              <span className="text-xl">+{reels}</span>
-              <span className="flex items-center gap-1 text-sm text-star">
-                <Coins aria-hidden="true" className="size-3.5" />
-                {price}
-              </span>
-            </button>
-          ))}
-        </div>
+      {shop.prices ? (
+        <>
+          <NumberStepper
+            label="How many more"
+            text={text}
+            min={1}
+            max={shop.mostAtOnce}
+            disabled={busy}
+            onChange={setText}
+            onLeave={(next) => Number(next) < 1 && setText('1')}
+          />
+          <div role="group" aria-label="Common numbers" className="grid grid-cols-3 gap-2">
+            {shop.packs.map(({ reels }) => (
+              <button
+                key={reels}
+                type="button"
+                aria-pressed={wanted === reels}
+                disabled={busy}
+                onClick={() => setText(String(reels))}
+                className={`min-h-10 rounded-full text-sm font-extrabold transition ${
+                  wanted === reels
+                    ? 'bg-star/15 text-star ring-1 ring-star/60'
+                    : 'bg-raised text-muted hover:text-paper'
+                }`}
+              >
+                {reels}
+              </button>
+            ))}
+          </div>
+          <Button disabled={busy || wanted < 1 || missing > 0} onClick={() => buy(wanted)}>
+            {wanted < 1
+              ? 'Choose a number'
+              : missing > 0
+                ? `${plural(missing, 'coin')} missing`
+                : `Get ${wanted} more for ${plural(price, 'coin')}`}
+          </Button>
+        </>
       ) : (
         <p className="font-bold text-muted">You need a connection to buy more.</p>
       )}

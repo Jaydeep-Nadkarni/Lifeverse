@@ -245,3 +245,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: server lint and 255 tests, client lint and 114 tests.
 - Blockers: None.
 - Next action: None.
+
+## 2027-01-01 22:10 — CLAUDE — REVIEW_REQUIRED
+- Task: Welcome pages with the creator's note, a floating plant instead of the mountain on the sign-in page, a new Google button, own dropdowns, calendar and time picker, a menu page on phones, inviting friends, weather on the home page, any number of Reels. App 1.3.0.
+- Files: `client/src/{welcome,fields,invites,today,reels,profile,components,scenes}/`, `client/src/lib/location.js`, `server/src/modules/{invites,weather,reels,users,habits}/`, `PhonePlace.kt`, `MainActivity.kt`.
+- Decisions: Nobody gets ready-made goals any more; goals that exist stay. Only the invited friend gets 100 coins, once. The weather follows the user's approximate location (about 10 km) or a chosen city, from Open-Meteo. The home page shows a bar for tasks instead of Wealth. Google's real button lies invisibly over ours. Older apps keep working and say that location needs the newest app.
+- Checks: server lint and 276 tests, client lint and 121 tests, `flutter analyze` and 38 tests. Pages opened at phone and desktop size in a browser with made-up data. On an emulator: sign-in page, home, menu, Reels page, and the weather from the phone's location.
+- Not tested: a real Google sign-in with the new button (it asks for Google's window, which the test browser blocks), and a real phone.
+- Blockers: None.
+- Next action: Merge to `main` with the user's OK, then install app 1.3.0 for the weather at the phone's location.

@@ -6,6 +6,8 @@ import { PhoneReminders } from '../reminders/PhoneReminders.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
 import { AccountData } from '../components/AccountData.jsx';
 import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from '../components/ui.jsx';
+import { BirthField, GenderField } from './AboutFields.jsx';
+import { Select } from '../fields/Select.jsx';
 import { Badges } from './Badges.jsx';
 import { HeightField } from './HeightField.jsx';
 import { LookSettings } from './LookSettings.jsx';
@@ -15,6 +17,8 @@ export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted
   const [displayName, setDisplayName] = useState(user.displayName);
   const [motto, setMotto] = useState(user.motto ?? '');
   const [heightCm, setHeightCm] = useState(user.heightCm ?? null);
+  const [birthDate, setBirthDate] = useState(user.birthDate ?? null);
+  const [gender, setGender] = useState(user.gender ?? null);
   const [timezone, setTimezone] = useState(user.timezone);
   const [save, setSave] = useState({ status: 'idle' });
 
@@ -26,20 +30,21 @@ export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted
     displayName.trim() === user.displayName &&
     motto.trim() === (user.motto ?? '') &&
     heightCm === (user.heightCm ?? null) &&
+    birthDate === (user.birthDate ?? null) &&
+    gender === (user.gender ?? null) &&
     timezone === user.timezone;
 
-  function edit(setter) {
-    return (event) => {
-      setter(event.target.value);
-      setSave({ status: 'idle' });
-    };
-  }
+  const change = (setter) => (value) => {
+    setter(value);
+    setSave({ status: 'idle' });
+  };
+  const edit = (setter) => (event) => change(setter)(event.target.value);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setSave({ status: 'saving' });
     try {
-      await onSave({ displayName, motto, heightCm, timezone });
+      await onSave({ displayName, motto, birthDate, gender, heightCm, timezone });
       setSave({ status: 'saved' });
     } catch (error) {
       setSave({ status: 'failed', message: error.message });
@@ -73,24 +78,23 @@ export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted
             className={FIELD}
           />
         </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <BirthField value={birthDate} onChange={change(setBirthDate)} />
+          <GenderField value={gender} onChange={change(setGender)} />
+        </div>
         <HeightField
           key={user.weightUnit}
           cm={heightCm}
           weightUnit={user.weightUnit}
-          onChange={(cm) => {
-            setHeightCm(cm);
-            setSave({ status: 'idle' });
-          }}
+          onChange={change(setHeightCm)}
         />
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>
-            Timezone
-            <select value={timezone} onChange={edit(setTimezone)} className={FIELD}>
-              {timezones.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Timezone"
+            options={timezones.map((name) => ({ value: name, label: name.replaceAll('_', ' ') }))}
+            value={timezone}
+            onChange={change(setTimezone)}
+          />
           <Hint>Decides when your day starts and ends.</Hint>
         </div>
         <div className="flex flex-wrap items-center gap-4">

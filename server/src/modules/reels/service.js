@@ -4,7 +4,7 @@ import { addDays } from '../../shared/local-date.js';
 import { getRewards, withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
 import { ReelsPurchase } from './model.js';
-import { PACKS } from './rules.js';
+import { MOST_AT_ONCE, PACKS, PRICES, priceOf } from './rules.js';
 
 // Everything bought for a day. The phone asks again each time, so a lost reply loses nothing.
 export async function getReelsShop(userId, localDate) {
@@ -13,7 +13,7 @@ export async function getReelsShop(userId, localDate) {
     getRewards(userId),
   ]);
   const bought = purchases.reduce((sum, { reels }) => sum + reels, 0);
-  return { localDate, bought, coins, packs: PACKS };
+  return { localDate, bought, coins, packs: PACKS, prices: PRICES, mostAtOnce: MOST_AT_ONCE };
 }
 
 /**
@@ -26,7 +26,7 @@ export async function buyReels(userId, { clientId, localDate, reels }) {
   if (localDate < addDays(today, -1) || localDate > addDays(today, 1)) {
     throw new AppError(409, ERROR_CODES.CONFLICT, 'Check the date on your phone.');
   }
-  const { price } = PACKS.find((pack) => pack.reels === reels);
+  const price = priceOf(reels);
   await withRewards(userId, async ({ session, requireCoins, setReward }) => {
     if (await ReelsPurchase.exists({ userId, clientId }).session(session)) return;
     await requireCoins(price);

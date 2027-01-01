@@ -1,7 +1,8 @@
 import { Smartphone, Sunrise } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Button, ErrorText, FIELD } from '../components/ui.jsx';
+import { Button, ErrorText } from '../components/ui.jsx';
+import { TimeField } from '../fields/TimeField.jsx';
 import { formatClock, formatMinutes, fromTimeText, minutesNow } from '../lib/time.js';
 import { useAction } from '../lib/use-action.js';
 import { callApp, inApp, onApp } from '../phone/bridge.js';
@@ -95,14 +96,12 @@ export function WakeControl({ goal, isToday, timezone, actions }) {
           }}
           className="mt-2 flex gap-2"
         >
-          <input
-            type="time"
-            required
-            min="03:00"
-            aria-label="When I got up"
+          <TimeField
+            hideLabel
+            label="When I got up"
             value={text}
-            onChange={(event) => setText(event.target.value)}
-            className={FIELD}
+            onChange={setText}
+            className="flex-1"
           />
           <Button type="submit" variant="secondary" disabled={busy || !text}>
             Save

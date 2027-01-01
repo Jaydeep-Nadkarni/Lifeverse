@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { setTime } from './fields.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GymScreen } from '../src/gym/GymScreen.jsx';
 import { GymControl } from '../src/today/GymControl.jsx';
@@ -137,7 +138,7 @@ it('compares with the plan without blame', () => {
   cleanup();
   wake(null, false);
   expect(screen.queryByRole('button', { name: 'I’m awake' })).toBeNull();
-  fireEvent.change(screen.getByLabelText('When I got up'), { target: { value: '09:05' } });
+  setTime('When I got up', { hour: 9, minute: 5, half: 'AM' });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(actions.save).toHaveBeenCalledWith('w', { value: 545 });
 });

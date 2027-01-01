@@ -1,7 +1,8 @@
 import { Dumbbell, History, House, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button, ErrorText, FIELD } from '../components/ui.jsx';
+import { Select } from '../fields/Select.jsx';
 import { ExerciseLine } from '../gym/ExerciseLine.jsx';
 import { useAction } from '../lib/use-action.js';
 
@@ -10,12 +11,15 @@ const PLACE =
   'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl bg-raised font-extrabold transition hover:bg-line disabled:opacity-60';
 
 function Exercises({ goal, save, busy }) {
-  const names = useId();
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('reps');
   const [notes, setNotes] = useState('');
   const { exercises } = goal.record;
+  const typed = name.trim().toLowerCase();
+  const matches = (goal.recent ?? [])
+    .filter((one) => typed && one.name.toLowerCase().includes(typed) && one.name !== name)
+    .slice(0, 5);
   const keep = (next) => save({ place: 'gym', exercises: next });
 
   async function add(event) {
@@ -59,7 +63,6 @@ function Exercises({ goal, save, busy }) {
         <input
           required
           maxLength={40}
-          list={names}
           autoComplete="off"
           aria-label="Exercise"
           placeholder="Exercise"
@@ -68,11 +71,20 @@ function Exercises({ goal, save, busy }) {
           className={`${FIELD} col-span-2`}
         />
         {/* Names from earlier days, offered only while typing. */}
-        <datalist id={names}>
-          {(goal.recent ?? []).map((one) => (
-            <option key={one.name} value={one.name} />
-          ))}
-        </datalist>
+        {matches.length > 0 && (
+          <div role="group" aria-label="From earlier" className="col-span-2 flex flex-wrap gap-2">
+            {matches.map((one) => (
+              <button
+                key={one.name}
+                type="button"
+                onClick={() => setName(one.name)}
+                className="min-h-9 rounded-full bg-raised px-3.5 text-sm font-bold text-muted transition hover:text-paper"
+              >
+                {one.name}
+              </button>
+            ))}
+          </div>
+        )}
         <input
           type="number"
           inputMode="decimal"
@@ -86,16 +98,13 @@ function Exercises({ goal, save, busy }) {
           onChange={(event) => setQuantity(event.target.value)}
           className={FIELD}
         />
-        <select
-          aria-label="Unit"
+        <Select
+          hideLabel
+          label="Unit"
+          options={UNITS.map((option) => ({ value: option, label: option }))}
           value={unit}
-          onChange={(event) => setUnit(event.target.value)}
-          className={FIELD}
-        >
-          {UNITS.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </select>
+          onChange={setUnit}
+        />
         <input
           maxLength={200}
           aria-label="Notes"

@@ -1,57 +1,21 @@
-import {
-  Bot,
-  Building2,
-  ChartColumn,
-  ClipboardList,
-  Clapperboard,
-  Coins,
-  Dumbbell,
-  Gift,
-  ListTodo,
-  LogOut,
-  Menu,
-  Sun,
-  Target,
-  Timer,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { Coins, LogOut, Menu } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { plural } from '../lib/options.js';
-import { inApp, useBackStep } from '../phone/bridge.js';
 import { Bone } from '../skeletons/parts.jsx';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { Logo } from './Logo.jsx';
-
-// On a phone the first group is always visible, and the second one opens from the menu.
-const MAIN = [
-  { to: '/', label: 'Today', icon: Sun },
-  { to: '/goals', label: 'Goals', icon: Target },
-  { to: '/focus', label: 'Timer', icon: Timer },
-  { to: '/coach', label: 'Coach', icon: Bot },
-];
-const MORE = [
-  { to: '/progress', label: 'Growth', icon: ChartColumn },
-  { to: '/report', label: 'Report', icon: ClipboardList },
-  { to: '/gym', label: 'Gym', icon: Dumbbell },
-  { to: '/tasks', label: 'Tasks', icon: ListTodo },
-  { to: '/city', label: 'City', icon: Building2 },
-  { to: '/rewards', label: 'Rewards', icon: Gift },
-  { to: '/profile', label: 'Profile', icon: UserRound },
-];
-// Only the Android app can count them.
-const REELS = { to: '/reels', label: 'Reels', icon: Clapperboard };
+import { MAIN, moreLinks } from './links.js';
 
 const ITEM =
   'flex items-center rounded-xl font-extrabold transition max-lg:min-w-16 max-lg:flex-col max-lg:gap-0.5 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs lg:gap-3 lg:px-4 lg:py-2.5';
 const linkClass = ({ isActive }) =>
   `${ITEM} ${isActive ? 'bg-star/12 text-star lg:shadow-[inset_3px_0_0_var(--color-star)]' : 'text-muted hover:bg-white/5 hover:text-paper'}`;
 
-function NavItem({ to, label, icon: Icon, onClick }) {
+function NavItem({ to, label, icon: Icon }) {
   return (
     <li>
-      <NavLink to={to} end className={linkClass} onClick={onClick}>
+      <NavLink to={to} end className={linkClass}>
         <Icon aria-hidden="true" className="size-5" strokeWidth={2.5} />
         {label}
       </NavLink>
@@ -96,10 +60,8 @@ function Purse({ wallet }) {
 export function AppLayout({ wallet, onSignOut, banner }) {
   const { pathname, key } = useLocation();
   const [firstKey] = useState(key);
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  const more = inApp() ? [REELS, ...MORE] : MORE;
-  useBackStep(open, close);
+  const more = moreLinks();
+  const isInMenu = pathname === '/menu' || more.some(({ to }) => to === pathname);
   // A new page starts at its top, not where the last one was.
   // Newer browsers return a promise here, which React would take for a clean-up function.
   useLayoutEffect(() => {
@@ -127,30 +89,22 @@ export function AppLayout({ wallet, onSignOut, banner }) {
           <div className="max-lg:flex max-lg:justify-around max-lg:p-1.5">
             <ul className="max-lg:contents lg:flex lg:flex-col lg:gap-1">
               {MAIN.map((link) => (
-                <NavItem key={link.to} {...link} onClick={close} />
+                <NavItem key={link.to} {...link} />
               ))}
             </ul>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls="more-links"
-              onClick={() => setOpen(!open)}
-              className={`${ITEM} text-muted hover:text-paper lg:hidden`}
+            <Link
+              to="/menu"
+              aria-current={pathname === '/menu' ? 'page' : undefined}
+              className={`${linkClass({ isActive: isInMenu })} lg:hidden`}
             >
-              {open ? (
-                <X aria-hidden="true" className="size-5" />
-              ) : (
-                <Menu aria-hidden="true" className="size-5" />
-              )}
+              <Menu aria-hidden="true" className="size-5" strokeWidth={2.5} />
               Menu
-            </button>
+            </Link>
           </div>
-          <ul
-            id="more-links"
-            className={`${open ? 'max-lg:grid' : 'max-lg:hidden'} max-lg:absolute max-lg:inset-x-0 max-lg:bottom-full max-lg:grid-cols-4 max-lg:gap-1 max-lg:rounded-t-2xl max-lg:border-t max-lg:border-line max-lg:bg-popup max-lg:p-3 lg:mt-1 lg:flex lg:flex-1 lg:flex-col lg:gap-1`}
-          >
+          {/* On a phone these are on the menu page. */}
+          <ul className="mt-1 flex flex-1 flex-col gap-1 max-lg:hidden">
             {more.map((link) => (
-              <NavItem key={link.to} {...link} onClick={close} />
+              <NavItem key={link.to} {...link} />
             ))}
             <li className="lg:mt-auto">
               <button

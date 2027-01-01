@@ -14,6 +14,7 @@ import { createCityRoutes } from './modules/city/routes.js';
 import { createFocusRoutes } from './modules/focus/routes.js';
 import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
+import { createInviteRoutes } from './modules/invites/routes.js';
 import { createJournalRoutes } from './modules/journal/routes.js';
 import { createLifeRoutes } from './modules/life/routes.js';
 import { createFitnessRoutes } from './modules/fitness/routes.js';
@@ -22,6 +23,8 @@ import { createReelsRoutes } from './modules/reels/routes.js';
 import { createRewardRoutes } from './modules/rewards/routes.js';
 import { createTaskRoutes } from './modules/tasks/routes.js';
 import { createUserRoutes } from './modules/users/routes.js';
+import { createWeather } from './modules/weather/open-meteo.js';
+import { createWeatherRoutes } from './modules/weather/routes.js';
 import { createWeightRoutes } from './modules/weight/routes.js';
 
 export function createApp({
@@ -30,6 +33,7 @@ export function createApp({
   corsOrigins,
   verifyGoogleCredential,
   coachModel,
+  weather = createWeather(),
   trustProxyHops = 0,
 }) {
   const app = express();
@@ -69,10 +73,16 @@ export function createApp({
   api.use(createFocusRoutes());
   api.use(createJournalRoutes());
   api.use(createRewardRoutes());
+  api.use(
+    createInviteRoutes({
+      link: corsOrigins.find((origin) => origin.startsWith('https://')) ?? corsOrigins[0] ?? null,
+    }),
+  );
   api.use(createAchievementRoutes());
   api.use(createCityRoutes());
   api.use(createReelsRoutes());
   api.use(createWeightRoutes());
+  api.use(createWeatherRoutes({ weather }));
   api.use(createFitnessRoutes({ model: coachModel }));
   api.use(createReportRoutes({ model: coachModel }));
   api.use(createCoachRoutes({ model: coachModel }));

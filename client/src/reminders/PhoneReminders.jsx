@@ -1,7 +1,8 @@
 import { BellRing } from 'lucide-react';
 import { useState } from 'react';
 import { Switch } from '../components/Switch.jsx';
-import { Button, Card, FIELD, Hint } from '../components/ui.jsx';
+import { Button, Card, Hint } from '../components/ui.jsx';
+import { TimeField } from '../fields/TimeField.jsx';
 import { fromTimeText } from '../lib/time.js';
 import { callApp, inApp } from '../phone/bridge.js';
 import { usePhoneReminders } from './use-phone-reminders.js';
@@ -40,15 +41,12 @@ export function PhoneReminders({ children }) {
             <div key={id} className="flex flex-col gap-2">
               <Switch label={label} hint={hint} checked={on} onChange={(next) => set(id, next)} />
               {on && hasTime && (
-                <input
-                  type="time"
-                  required
-                  aria-label={`${label}: time`}
-                  defaultValue={toTimeText(minutes)}
-                  onBlur={({ target: { value } }) =>
-                    value && value !== toTimeText(minutes) && set(id, true, fromTimeText(value))
-                  }
-                  className={`${FIELD} self-start`}
+                <TimeField
+                  hideLabel
+                  label={`${label}: time`}
+                  value={toTimeText(minutes)}
+                  onChange={(next) => set(id, true, fromTimeText(next))}
+                  className="w-44"
                 />
               )}
             </div>

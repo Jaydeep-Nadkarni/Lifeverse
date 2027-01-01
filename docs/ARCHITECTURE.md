@@ -151,7 +151,7 @@ While data is on its way, a page shows its own shape: `client/src/skeletons/page
 
 ## 3D scenes
 
-Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, City) and the building that rises during a session. `towers.js` makes the buildings for both. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
+Three.js draws the mountain (Today), the plant (sign-in and welcome pages), the four worlds (City), the focus city (Timer, City) and the building that rises during a session. `towers.js` makes the buildings for both. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
 
 ```text
 { update(data), dispose() }

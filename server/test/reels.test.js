@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { priceOf } from '../src/modules/reels/rules.js';
 import { withRewards } from '../src/modules/rewards/service.js';
 import { clearData, data, openTestApp } from './helpers.js';
 
@@ -38,7 +39,12 @@ it('takes the coins once, however often a request arrives', async () => {
   expect(await shop()).toMatchObject({ bought: 10, coins: 18 });
   expect((await data(buy({ reels: 5 }))).bought).toBe(15);
   const { entries } = await data(t.asAsha('get', '/rewards/history'));
-  expect(entries[0]).toMatchObject({ coins: -5, xp: 0, title: '5 more Reels', sourceType: 'reels' });
+  expect(entries[0]).toMatchObject({
+    coins: -5,
+    xp: 0,
+    title: '5 more Reels',
+    sourceType: 'reels',
+  });
 });
 
 it('never lets the coins go below zero', async () => {
@@ -57,10 +63,36 @@ it('counts for one day and one user', async () => {
   expect((await buy({ localDate: '2027-01-09' })).status).toBe(409);
 });
 
-it('needs sign-in and sells only what is on offer', async () => {
+it.each([
+  [1, 1],
+  [5, 5],
+  [7, 8],
+  [10, 12],
+  [13, 18],
+  [20, 30],
+  [100, 174],
+])('%i cost %i coins', (reels, price) => {
+  expect(priceOf(reels)).toBe(price);
+});
+
+it('sells any number', async () => {
+  await earn(30);
+  expect(await data(buy({ reels: 13 }))).toMatchObject({ bought: 13, coins: 12 });
+  expect((await buy({ reels: 11 })).status).toBe(409); // 14 coins, and only 12 are left.
+});
+
+it('needs sign-in and a whole number', async () => {
   expect((await t.anyone('get', `/reels?date=${TODAY}`)).status).toBe(401);
   expect((await buy({}, t.anyone)).status).toBe(401);
-  for (const bad of [{ reels: 1000 }, { price: 0 }, { clientId: 'x' }, { localDate: 'now' }]) {
+  for (const bad of [
+    { reels: 0 },
+    { reels: -5 },
+    { reels: 2.5 },
+    { reels: 10000 },
+    { price: 0 },
+    { clientId: 'x' },
+    { localDate: 'now' },
+  ]) {
     expect((await buy(bad)).status).toBe(400);
   }
 });

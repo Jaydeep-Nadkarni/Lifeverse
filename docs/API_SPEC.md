@@ -40,14 +40,13 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | GET | `/ready` | 200 `{ status: "ready", checks: { database: "up" } }`, or 503 `{ status: "not_ready", checks: { database: "down" } }`. Both inside `data`. |
 | POST | `/auth/google` | Body `credential` (Google ID token) and optional `timezone`, used only for a new profile. Returns `{ token, expiresAt, user }`. |
 | DELETE | `/auth/session` | Signs out the current session. 204. |
-| GET | `/me` | The profile: name, timezone, motto, picture, height, colours and hidden cards |
-| PATCH | `/me` | Any of `displayName` (1–80 characters), `timezone` (IANA name), `motto`, `avatar`, `accent`, `photo` (small JPEG as a data URL, or null), `heightCm`, `weightUnit` and `hiddenCards`. Returns the profile. |
+| GET | `/me` | The profile: name, timezone, motto, picture, date of birth, gender, height, colours, hidden cards, and `welcomed` |
+| PATCH | `/me` | Any of `displayName` (1–80 characters), `timezone` (IANA name), `motto`, `avatar`, `accent`, `photo` (small JPEG as a data URL, or null), `birthDate`, `gender`, `heightCm`, `weightUnit`, `place` (`name`, `latitude`, `longitude`, or null), `hiddenCards`, and `welcomed: true` once the welcome pages are done. Returns the profile. |
 | GET | `/me/stats` | Totals for the profile, with `bmi` (null without height and weight) |
 | GET | `/me/export` | Everything stored about the user |
 | DELETE | `/me` | Deletes the account and all its data for good |
 | GET | `/habits` | Active goals. `?includeArchived=true` adds archived ones. |
 | POST | `/habits` | `pillar`, `title`, `schedule`, optional `kind`, `exercise`, `target`, `grows`, `growthLimit`, `private`, `startDate` (default today). 409 above 100 active goals. |
-| POST | `/habits/starter` | Adds the first goals. Works once per user; later calls add nothing. |
 | PATCH | `/habits/:habitId` | Any of those fields except `kind` and `exercise`, or `archived` |
 | PUT | `/habits/:habitId/records/:localDate` | See "Goals" below. Replaces the day's record, so retries are safe. Future dates return 400. |
 | DELETE | `/habits/:habitId/records/:localDate` | Returns the day to "not recorded". 204 even if absent. |
@@ -67,8 +66,12 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/workouts/home` | Makes today's home workout. Returns the first one if there already is one. |
 | PUT, DELETE | `/workouts/home/:localDate` | `done`: how much was done of each exercise |
 | GET | `/workouts/gym` | `?skip=`. Gym history, newest first |
-| GET | `/reels` | `?date=`. `{ localDate, bought, coins, packs }` |
-| POST | `/reels/purchases` | `clientId` (UUID), `localDate`, `reels`. Spends coins. |
+| GET | `/reels` | `?date=`. `{ localDate, bought, coins, packs, prices, mostAtOnce }`. `prices`: tenths of a coin for each video up to a number |
+| POST | `/reels/purchases` | `clientId` (UUID), `localDate`, `reels` (any whole number from 1). Spends coins. |
+| GET | `/invites` | `{ code, friends, coins, hasRedeemed, link }`. The user's own code, and how many friends used it |
+| POST | `/invites/redeem` | `code`. Pays 100 coins, once for each account. 404 for an unknown code, 409 for the own one or a second time. |
+| GET | `/weather` | `{ place, now: { kind, celsius, isDay } }` for the place in the profile. Both null without one; 503 if the weather service is down. |
+| GET | `/weather/places` | `?name=`. Places to choose from |
 | GET | `/reports` | Weekly reports, and whether this week's is due |
 | POST | `/reports/questions` | Questions for this week, each with answers to choose from |
 | POST | `/reports` | The answers. Returns the finished report. |
@@ -124,7 +127,6 @@ The path says `habits`, people see "goals". The `kind` decides how a day is reco
     "localDate": "2027-01-04",
     "today": "2027-01-04",
     "timezone": "Asia/Kolkata",
-    "needsStarterGoals": false,
     "pillars": [
       {
         "pillar": "health",

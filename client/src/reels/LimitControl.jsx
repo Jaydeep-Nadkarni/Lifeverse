@@ -2,19 +2,23 @@ import { useState } from 'react';
 import { Switch } from '../components/Switch.jsx';
 import { Card, Hint } from '../components/ui.jsx';
 import { plural } from '../lib/options.js';
+import { NumberStepper } from './NumberStepper.jsx';
 
-const MOST = 100;
-const STEP = 5;
+const MOST = 9999;
 const describe = (perDay) =>
   perDay === 0 ? 'Always closed' : `After ${plural(perDay, 'video')} a day`;
 
 // `later` is an easier choice that waits for tomorrow, because today's number is already reached.
 export function LimitControl({ on, perDay, later, onChange }) {
   const saved = (later ?? { perDay }).perDay;
-  const [chosen, setChosen] = useState(saved);
-  const save = () => chosen !== saved && onChange({ on, perDay: chosen });
+  const [text, setText] = useState(String(saved));
+  const chosen = text === '' ? saved : Number(text);
+  const save = (next) => {
+    if (next === '') setText(String(saved));
+    else if (Number(next) !== saved) onChange({ on, perDay: Number(next) });
+  };
   const keep = () => {
-    setChosen(perDay);
+    setText(String(perDay));
     onChange({ on, perDay });
   };
   return (
@@ -26,22 +30,13 @@ export function LimitControl({ on, perDay, later, onChange }) {
         onChange={(next) => onChange({ on: next, perDay: chosen })}
       />
       {on && (
-        <input
-          type="range"
+        <NumberStepper
+          label="Videos a day"
+          text={text}
           min={0}
           max={MOST}
-          step={STEP}
-          value={chosen}
-          aria-label="Limit"
-          aria-valuetext={describe(chosen)}
-          onChange={(event) => setChosen(Number(event.target.value))}
-          onPointerUp={save}
-          // The finger only scrolled the page.
-          onPointerCancel={() => setChosen(saved)}
-          onKeyUp={save}
-          onBlur={save}
-          style={{ '--share': chosen / MOST }}
-          className="slider"
+          onChange={setText}
+          onLeave={save}
         />
       )}
       {later && (

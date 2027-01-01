@@ -1,5 +1,6 @@
 import { Card } from '../components/ui.jsx';
 import { plural } from '../lib/options.js';
+import { todayHere, yearsBetween } from '../lib/dates.js';
 import { formatMinutes } from '../lib/time.js';
 import { useResource } from '../lib/use-resource.js';
 import { Bone } from '../skeletons/parts.jsx';
@@ -20,6 +21,10 @@ export function ProfileCard({ user, request, onSave }) {
   const share = stats
     ? (stats.xp - stats.levelStartsAt) / (stats.nextLevelAt - stats.levelStartsAt)
     : 0;
+  const facts = [
+    user.birthDate && plural(yearsBetween(user.birthDate, todayHere()), 'year') + ' old',
+    user.heightCm && `${formatHeight(user.heightCm, user.weightUnit)} tall`,
+  ].filter(Boolean);
   return (
     <Card aria-label="About you" className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
@@ -27,11 +32,7 @@ export function ProfileCard({ user, request, onSave }) {
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-2xl font-extrabold">{user.displayName}</h2>
           {user.motto && <p className="font-semibold break-words text-muted">{user.motto}</p>}
-          {user.heightCm && (
-            <p className="text-sm text-muted">
-              {formatHeight(user.heightCm, user.weightUnit)} tall
-            </p>
-          )}
+          {facts.length > 0 && <p className="text-sm text-muted">{facts.join(' · ')}</p>}
           {stats && (
             <p className="mt-2 flex items-center gap-3 text-sm font-extrabold">
               Level {stats.level}

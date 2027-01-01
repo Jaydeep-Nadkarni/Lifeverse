@@ -3,13 +3,13 @@ import { FIELD } from '../components/ui.jsx';
 import { fromFeet, toFeet } from '../lib/height.js';
 
 const Part = ({ name, unit, ...input }) => (
-  <label className="relative block w-32">
+  <label className="relative block min-w-0 flex-1">
     <input
       type="number"
       inputMode="numeric"
       step={1}
       aria-label={name}
-      className={`${FIELD} w-full pr-12`}
+      className={`${FIELD} pr-12 text-base`}
       {...input}
     />
     <span aria-hidden="true" className="absolute inset-y-0 right-4 flex items-center text-muted">
@@ -37,16 +37,30 @@ export function HeightField({ cm, weightUnit, onChange }) {
     }
   };
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className="min-w-0">
       <legend className="mb-1.5 text-sm font-bold">Height</legend>
       <div className="flex gap-2">
         {inFeet ? (
           <>
             <Part name="Feet" unit="ft" min={2} max={8} value={text.feet} onChange={edit('feet')} />
-            <Part name="Inches" unit="in" min={0} max={11} value={text.inches} onChange={edit('inches')} />
+            <Part
+              name="Inches"
+              unit="in"
+              min={0}
+              max={11}
+              value={text.inches}
+              onChange={edit('inches')}
+            />
           </>
         ) : (
-          <Part name="Height in cm" unit="cm" min={50} max={260} value={text.cm} onChange={edit('cm')} />
+          <Part
+            name="Height in cm"
+            unit="cm"
+            min={50}
+            max={260}
+            value={text.cm}
+            onChange={edit('cm')}
+          />
         )}
       </div>
     </fieldset>

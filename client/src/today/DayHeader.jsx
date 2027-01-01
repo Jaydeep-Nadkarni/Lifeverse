@@ -2,10 +2,11 @@ import { ChevronLeft, ChevronRight, Hourglass } from 'lucide-react';
 import { Link } from 'react-router';
 import { Scene3D } from '../scenes/Scene3D.jsx';
 import { loadMountain } from '../scenes/load-mountain.js';
-import { addDays, formatDay } from '../lib/dates.js';
-import { PILLARS } from '../lib/options.js';
+import { addDays, describeDay } from '../lib/dates.js';
+import { DAY_BARS } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { MountainShape } from '../skeletons/scenes.jsx';
+import { Weather } from './Weather.jsx';
 
 const ARROW =
   'grid size-11 place-items-center rounded-xl border border-line/50 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
@@ -16,17 +17,32 @@ const shareOf = ({ scheduled, completed, partial }) => {
   return planned === 0 ? 0 : (completed + partial / 2) / planned;
 };
 
-function describe(pillars) {
-  const [planned, done] = [sum(pillars, 'scheduled'), sum(pillars, 'completed')];
-  if (planned === 0) return 'Nothing planned. Rest counts too.';
-  if (done === 0) return `${planned} goals. Start with the easiest one.`;
-  return done >= planned ? 'Everything done. Enjoy your day.' : `${done} of ${planned} goals done`;
+// How much of each bar is full. Tasks count what is due and what was done that day.
+function barsOf(pillars, { due, overdue, completed }) {
+  const open = due.length + overdue.length;
+  const areas = pillars.map(({ pillar, summary }) => [pillar, shareOf(summary)]);
+  return Object.fromEntries([
+    ...areas,
+    ['tasks', open + completed === 0 ? 0 : completed / (open + completed)],
+  ]);
 }
 
 // A climb: the more of the day is done, the higher the climber stands. Each area has a camp that
 // lights up. Pressing one jumps to its goals.
-export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick }) {
-  const { localDate, today, pillars, focus } = day;
+export function DayHeader({
+  name,
+  place,
+  day,
+  request,
+  onSave,
+  withPicture,
+  withTimer,
+  onGoTo,
+  onPick,
+}) {
+  const { localDate, today, pillars, tasks, focus } = day;
+  const { weekday, date } = describeDay(localDate);
+  const bars = barsOf(pillars, tasks);
   const isToday = localDate === today;
   const climb = {
     share: shareOf({
@@ -41,15 +57,12 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {isToday ? `Hello, ${name}` : formatDay(localDate)}
+            {isToday ? `Hello, ${name}` : weekday}
           </h1>
-          <p className="font-bold text-muted">
+          <div className="flex flex-wrap items-center gap-x-4 font-bold text-muted">
+            <p>{isToday ? `${weekday}, ${date}` : date}</p>
             {isToday ? (
-              <>
-                {formatDay(localDate)}
-                <span className="max-sm:hidden"> · </span>
-                <span className="max-sm:block">{describe(pillars)}</span>
-              </>
+              <Weather request={request} saved={place} onSave={onSave} />
             ) : (
               <button
                 type="button"
@@ -59,7 +72,7 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
                 Back to today
               </button>
             )}
-          </p>
+          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <button
@@ -91,8 +104,8 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
         />
       )}
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {PILLARS.map(({ id, name: area }) => {
-          const { summary } = pillars.find(({ pillar }) => pillar === id);
+        {DAY_BARS.map(({ id, name: bar }) => {
+          const percent = Math.round(bars[id] * 100);
           return (
             <li key={id}>
               <button
@@ -100,13 +113,9 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
                 onClick={() => onPick(id)}
                 className="card w-full rounded-2xl px-4 py-3 text-left transition hover:brightness-125"
               >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
-                    {area}
-                  </span>
-                  <span className="text-sm font-bold text-muted">
-                    {summary.completed} of {Math.max(summary.scheduled, summary.completed)}
-                  </span>
+                <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
+                  {bar}
+                  <span className="sr-only">, {percent} percent done</span>
                 </span>
                 <span
                   aria-hidden="true"
@@ -115,7 +124,7 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
                   <span
                     className="block h-full rounded-full transition-[width] duration-500"
                     style={{
-                      width: `${shareOf(summary) * 100}%`,
+                      width: `${percent}%`,
                       background: `var(--color-${id})`,
                     }}
                   />

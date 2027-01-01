@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setTime, shown } from './fields.js';
 import { App } from '../src/App.jsx';
 
 // The whole app takes longer to draw than one screen.
@@ -76,6 +77,7 @@ beforeEach(() => {
     request: ({ path }) => {
       if (path.startsWith('/dashboard')) return day;
       if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
+      if (path === '/weather') return { place: null, now: null };
       if (path.startsWith('/weight')) return { current: null, days: [] };
       if (['/me/stats', '/achievements'].includes(path))
         throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
@@ -126,7 +128,7 @@ it('signs in through the app and shows why it failed', async () => {
     throw { code: 'CANCELLED', message: 'Did not finish.' };
   };
   open();
-  fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
   expect((await screen.findByRole('alert')).textContent).toBe('Did not finish.');
   await event('session', { status: 'signedIn', user });
   expect(await screen.findByText('Hello, Asha')).toBeTruthy();
@@ -183,7 +185,7 @@ it('turns Reels on only after a clear yes, and says what is left to do', async (
   expect(named('reels').at(-1).input.action).toBe('openAccessibilitySettings');
 });
 
-it('shows the count, and saves the limit when the slider is let go', async () => {
+it('shows the count, and saves any limit once it is typed', async () => {
   const days = {
     '2027-01-03': { youtube: { reels: 1, ms: 20_000 } },
     '2027-01-04': {
@@ -205,16 +207,16 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
   expect(screen.getByText('1 video · under 1 min')).toBeTruthy();
   expect(screen.getAllByText('Not counted')).toHaveLength(5);
 
-  const slider = screen.getByRole('slider', { name: 'Limit' });
-  fireEvent.change(slider, { target: { value: '0' } });
-  expect(screen.getByText('Always closed')).toBeTruthy();
+  const limit = screen.getByLabelText('Videos a day');
   const choices = () => named('reels').filter(({ input }) => input.action === 'setLimit');
-  // The finger was only scrolling the page.
-  fireEvent.pointerCancel(slider);
-  expect(slider.value).toBe('20');
-  fireEvent.change(slider, { target: { value: '0' } });
+  // An empty field is not a choice.
+  fireEvent.change(limit, { target: { value: '' } });
+  fireEvent.blur(limit);
+  expect(limit.value).toBe('20');
+  fireEvent.change(limit, { target: { value: '0' } });
+  expect(screen.getByText('Always closed')).toBeTruthy();
   expect(choices()).toHaveLength(0);
-  fireEvent.pointerUp(slider);
+  fireEvent.blur(limit);
   expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, perDay: 0 }]);
 });
 
@@ -288,10 +290,14 @@ it('tells the app when a page breaks, because its version may be new', async () 
 
 it('sells more videos for coins, and tells the phone', async () => {
   let status = { ...noReels, agreed: true, running: true, blocking: true };
-  const packs = [
-    { reels: 5, price: 5 },
-    { reels: 10, price: 12 },
-  ];
+  const shop = {
+    prices: [
+      { upTo: 5, each: 10 },
+      { upTo: null, each: 12 },
+    ],
+    packs: [{ reels: 5 }, { reels: 10 }],
+    mostAtOnce: 9999,
+  };
   const bodies = [];
   answers.reels = ({ action, options }) => {
     if (action === 'setBought') status = { ...status, bought: options.reels };
@@ -299,19 +305,20 @@ it('sells more videos for coins, and tells the phone', async () => {
   };
   const all = answers.request;
   answers.request = (input) => {
-    if (input.path === '/reels?date=2027-01-04') return { bought: 0, coins: 8, packs };
+    if (input.path === '/reels?date=2027-01-04') return { bought: 0, coins: 9, ...shop };
     if (input.path !== '/reels/purchases') return all(input);
     bodies.push(input.body);
-    return { bought: 5, coins: 3, packs };
+    return { bought: 7, coins: 1, ...shop };
   };
   open('/reels');
-  const buy = await screen.findByRole('button', { name: '5 more videos for 5 coins' });
-  expect(screen.getByRole('button', { name: '10 more videos for 12 coins' }).disabled).toBe(true);
-  fireEvent.click(buy);
-  expect(await screen.findByText(/limit today: 25$/)).toBeTruthy();
-  expect(bodies).toMatchObject([{ localDate: '2027-01-04', reels: 5 }]);
-  expect(named('reels').at(-1).input.options).toEqual({ localDate: '2027-01-04', reels: 5 });
-  await waitFor(() => expect(buy.disabled).toBe(true)); // Only 3 coins are left.
+  expect(await screen.findByRole('button', { name: 'Get 5 more for 5 coins' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '10' }));
+  expect(screen.getByRole('button', { name: '2 coins missing' }).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('How many more'), { target: { value: '7' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Get 7 more for 8 coins' }));
+  expect(await screen.findByText(/limit today: 27$/)).toBeTruthy();
+  expect(bodies).toMatchObject([{ localDate: '2027-01-04', reels: 7 }]);
+  expect(named('reels').at(-1).input.options).toEqual({ localDate: '2027-01-04', reels: 7 });
 });
 
 it('says when an easier limit starts', async () => {
@@ -349,10 +356,9 @@ it('offers reminders once, and lets each be changed', async () => {
   cleanup();
 
   open('/profile');
-  const time = await screen.findByLabelText('How was your day: time');
-  expect(time.value).toBe('20:30');
-  fireEvent.change(time, { target: { value: '21:15' } });
-  fireEvent.blur(time);
+  await screen.findByText('How was your day');
+  expect(shown('How was your day: time')).toMatch(/^8:30.pm$/i);
+  setTime('How was your day: time', { hour: 9, minute: 15, half: 'PM' });
   await waitFor(() => expect(status.kinds.evening.minutes).toBe(1275));
   fireEvent.click(screen.getByRole('switch', { name: /Plan of the day/ }));
   await waitFor(() => expect(status.kinds.morning.on).toBe(false));
@@ -371,4 +377,22 @@ it('has the phone give the alert and save the file', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
   await waitFor(() => expect(named('saveFile')).toHaveLength(1));
   expect(named('saveFile')[0].input.name).toBe('lifeverse-2027-01-04.json');
+});
+
+it('asks the phone where it is, and says when the app is too old for that', async () => {
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Add your city' }));
+  answers.location = () => {
+    throw { code: 'NOT_FOUND', message: 'This app does not know "location".' };
+  };
+  const locate = screen.getByRole('button', { name: 'Use my location' });
+  fireEvent.click(locate);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/newest LIFEVERSE app/);
+
+  answers.location = () => ({ status: 'found', latitude: 18.5204, longitude: 73.8567 });
+  fireEvent.click(locate);
+  await waitFor(() => expect(named('updateProfile')).toHaveLength(1));
+  const place = { name: 'your area', latitude: 18.5, longitude: 73.9, live: true };
+  expect(named('updateProfile')[0].input).toEqual({ place });
+  expect(named('location').map(({ input }) => input)).toEqual([{ ask: true }, { ask: true }]);
 });

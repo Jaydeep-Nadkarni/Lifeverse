@@ -56,7 +56,10 @@ export function RichText({ text }) {
             ))}
           </Type>
         ) : (
-          <p key={index} className={`whitespace-pre-line ${Type === 'title' ? 'font-extrabold' : ''}`}>
+          <p
+            key={index}
+            className={`whitespace-pre-line ${Type === 'title' ? 'font-extrabold' : ''}`}
+          >
             <Inline text={lines.join('\n')} />
           </p>
         ),
