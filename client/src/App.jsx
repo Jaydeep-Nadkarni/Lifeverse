@@ -53,7 +53,8 @@ function SignedIn({ session, banner }) {
               <ProfileScreen
                 user={user}
                 onSave={session.updateProfile}
-                request={session.request}
+                request={request}
+                accountRequest={session.request}
                 onDeleted={session.forget}
               />
             }

@@ -1,25 +1,17 @@
-import { Award, Lock } from 'lucide-react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { AchievementsShape } from '../skeletons/pages.jsx';
+import { Medal } from './Medal.jsx';
 
 function Achievement({ achievement, isNew }) {
-  const { title, description, goal, progress, coins, earnedAt } = achievement;
-  const Icon = earnedAt ? Award : Lock;
+  const { code, title, description, goal, progress, coins, earnedAt } = achievement;
   return (
     <li
       className={`flex items-center gap-3 rounded-2xl p-3 ${earnedAt ? 'bg-raised ring-1 ring-star/25' : 'bg-raised/40'}`}
     >
-      <span
-        aria-hidden="true"
-        className={`grid size-12 shrink-0 place-items-center rounded-full ${
-          earnedAt ? 'bg-star text-ink' : 'bg-line/60 text-muted'
-        }`}
-      >
-        <Icon className="size-6" />
-      </span>
+      <Medal code={code} earned={Boolean(earnedAt)} className="size-14" />
       <div className="min-w-0 flex-1">
         <p className="font-extrabold">
           {title}

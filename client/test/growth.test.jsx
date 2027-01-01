@@ -4,6 +4,7 @@ import { HeatMap } from '../src/progress/HeatMap.jsx';
 import { WebGraph } from '../src/progress/WebGraph.jsx';
 import { WeightChart } from '../src/progress/WeightChart.jsx';
 import { buildHeat } from '../src/progress/heat.js';
+import { Badges } from '../src/profile/Badges.jsx';
 import { LookSettings } from '../src/profile/LookSettings.jsx';
 import { ReportScreen } from '../src/report/ReportScreen.jsx';
 import { WeightCard } from '../src/today/WeightCard.jsx';
@@ -25,7 +26,10 @@ describe('heat map', () => {
 
     const data = { from: '2026-12-28', to: '2027-01-05', days, runs: { current: 1, longest: 1 } };
     render(<HeatMap request={async () => data} />);
-    expect(await screen.findByText('50 points on 2 days in the last year')).toBeTruthy();
+    const card = await screen.findByRole('region', { name: 'Your year' });
+    expect(card.textContent).toContain('50 points on 2 days in the last year');
+    fireEvent.pointerEnter(card.querySelectorAll('svg rect')[1]);
+    expect(screen.getByRole('status').textContent).toMatch(/^10 pointsTuesday.*29/);
     expect(screen.getByText('1 day in a row now, 1 day at best')).toBeTruthy();
     expect(screen.getByRole('rowheader', { name: 'January 2027', hidden: true })).toBeTruthy();
   });
@@ -133,6 +137,38 @@ it('asks for the week, then shows the report and the earlier ones', async () => 
     body: { answers: { energy: '3' } },
   });
   expect(screen.getByRole('region', { name: 'Earlier reports' })).toBeTruthy();
+});
+
+it('shows the badges that are earned and the ones that are closest', async () => {
+  const badge = (code, progress, earnedAt = null) => ({
+    code,
+    title: code,
+    description: `About ${code}`,
+    goal: 10,
+    progress,
+    earnedAt,
+  });
+  const achievements = [
+    badge('regular', 2),
+    badge('tidy', 10, '2027-01-02T08:00:00Z'),
+    badge('solver', 9),
+    badge('strong', 0),
+    badge('summit', 1),
+  ];
+  render(
+    <MemoryRouter>
+      <Badges request={async () => ({ achievements, newlyEarned: [] })} />
+    </MemoryRouter>,
+  );
+  const names = (label) =>
+    within(screen.getByRole('list', { name: label }))
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+  expect(await screen.findByRole('link', { name: '1 of 5, see all' })).toBeTruthy();
+  expect(names('Earned')).toEqual(['tidy']);
+  expect(names('Coming up')).toEqual(['solver', 'regular', 'summit']);
+  fireEvent.click(screen.getByRole('button', { name: 'solver' }));
+  expect(screen.getByRole('status').textContent).toContain('9 of 10 so far.');
 });
 
 it('saves each choice of how LIFEVERSE looks', async () => {

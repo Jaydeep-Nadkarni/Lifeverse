@@ -26,7 +26,7 @@ export function AreaScores({ areas, disabled, onAsk }) {
             >
               <PillarIcon pillar={area.pillar} className="size-8 rounded-lg" />
               <span className="text-xs font-bold text-muted">{name}</span>
-              <span className="flex items-center gap-1 text-lg leading-none font-extrabold tabular-nums">
+              <span className="flex items-center gap-1 text-lg leading-none font-extrabold">
                 {score}
                 <Trend aria-hidden="true" className="size-3.5 text-muted" />
               </span>

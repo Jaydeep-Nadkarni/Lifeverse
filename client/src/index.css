@@ -1,10 +1,16 @@
 @import "tailwindcss";
-@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/mona-sans";
 @import "@fontsource-variable/bricolage-grotesque";
 
 @theme {
-  --font-sans: "Nunito Variable", ui-rounded, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Nunito Variable", system-ui, sans-serif;
+  /* A plain font for everything that is read, and one with more character for titles and large
+     numbers. Most text has a normal weight, so that the few bold words stand out. */
+  --font-sans: "Mona Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Mona Sans Variable", system-ui, sans-serif;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 450;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 650;
 
   /* One colour, the blue of an evening sky, from light to dark. Surfaces are lighter layers of it
      that let the sky through, so that everything on a page belongs together. */
@@ -53,6 +59,7 @@
     mask: linear-gradient(#000 60%, transparent);
   }
   html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; scrollbar-gutter: stable; }
+  body { word-spacing: 0.08em; }
   /* The sky, with a soft light from above and a sleeping city far away. */
   body::before {
     content: "";
@@ -65,6 +72,7 @@
       linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink));
   }
   h1, h2, h3 { font-family: var(--font-display); }
+  strong { font-weight: var(--font-weight-extrabold); }
   button, select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
   button:disabled { cursor: default; }
   progress {

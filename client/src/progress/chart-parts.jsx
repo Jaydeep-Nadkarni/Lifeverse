@@ -11,7 +11,7 @@ export const ChartTable = ({ head, rows }) => (
   <details>
     <summary className="text-sm font-bold text-muted">Show as a table</summary>
     <div className="mt-2 max-h-64 overflow-auto">
-      <table className="w-full text-left text-sm font-semibold tabular-nums">
+      <table className="w-full text-left text-sm font-semibold">
         <thead className="text-muted">
           <tr>
             {head.map((title) => (

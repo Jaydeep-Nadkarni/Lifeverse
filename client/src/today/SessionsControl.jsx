@@ -37,7 +37,7 @@ export function SessionsControl({ goal, pillar, actions }) {
                   : 'bg-raised text-paper hover:bg-line disabled:text-muted disabled:hover:bg-raised'
               }`}
             >
-              <span className="tabular-nums">
+              <span>
                 {part.from}–{part.to}
               </span>
               <span className="flex items-center gap-1">

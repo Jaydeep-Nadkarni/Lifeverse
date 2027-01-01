@@ -166,7 +166,7 @@ export function WebGraph({ progress, days }) {
               {axis.icon}
               <span className="font-extrabold">{axis.name}</span>
               <span className="ml-auto text-sm font-bold text-muted">{change(axis)}</span>
-              <span className="w-9 text-right text-lg font-extrabold tabular-nums">
+              <span className="w-9 text-right text-lg font-extrabold">
                 {axis.now ?? '–'}
               </span>
             </li>

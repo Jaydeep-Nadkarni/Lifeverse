@@ -34,7 +34,7 @@ export function WeightCard({ request, localDate, unit }) {
         </span>
         <h2 className="text-xl font-extrabold">Weight</h2>
         {shown && (
-          <p className="ml-auto text-xl font-extrabold tabular-nums">
+          <p className="ml-auto text-xl font-extrabold">
             {formatWeight(shown.kg, unit)}
           </p>
         )}

@@ -19,7 +19,7 @@ function Fact({ name, now, before, format = plain }) {
   return (
     <li className="rounded-2xl bg-raised px-4 py-3">
       <span className="block text-sm font-bold text-muted">{name}</span>
-      <span className="block text-xl font-extrabold tabular-nums">{format(now)}</span>
+      <span className="block text-xl font-extrabold">{format(now)}</span>
       {before !== null && before !== undefined && (
         <span className="text-sm font-semibold text-muted">
           {isSame ? 'as the week before' : `${format(before)} before`}

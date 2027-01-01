@@ -458,7 +458,7 @@ export const AchievementsShape = () => (
   <ul className="grid gap-3 sm:grid-cols-2">
     {times(ACHIEVEMENTS, (index) => (
       <li key={index} className="flex items-center gap-3 rounded-2xl bg-raised/40 p-3">
-        <Bone className="size-12" />
+        <Bone className="size-14" />
         <div className="min-w-0 flex-1">
           <Line className="w-32" />
           <Line size="sm" className="w-44" />

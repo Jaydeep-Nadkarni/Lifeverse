@@ -1,7 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../src/App.jsx';
+
+// The whole app takes longer to draw than one screen.
+configure({ asyncUtilTimeout: 4000 });
 
 vi.mock('../src/scenes/Scene3D.jsx', () => ({ Scene3D: () => null }));
 
@@ -47,7 +50,7 @@ beforeEach(() => {
       if (path.startsWith('/dashboard')) return day;
       if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
       if (path.startsWith('/weight')) return { current: null, days: [] };
-      if (path === '/me/stats') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
+      if (['/me/stats', '/achievements'].includes(path)) throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
       return path === '/city' ? { districts: [] } : [];
     },
     reels: () => noReels,

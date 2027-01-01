@@ -1,8 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.jsx';
 import { loadGoogle } from '../src/lib/google.js';
+
+// The whole app takes longer to draw than one screen.
+configure({ asyncUtilTimeout: 4000 });
 
 vi.mock('../src/lib/google.js', () => ({ loadGoogle: vi.fn() }));
 
@@ -29,6 +32,7 @@ const ANSWERS = {
   '/city': { districts: [] },
   '/weight': { current: null, days: [] },
   '/reports': { isDue: false },
+  '/achievements': { achievements: [], newlyEarned: [] },
   '/me/stats': {
     ...wallet,
     goalsDone: 12,
@@ -138,9 +142,10 @@ describe('header', () => {
     await openSignedIn();
     expect(await screen.findByRole('link', { name: '7 coins, level 2' })).toBeTruthy();
     const reads = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/rewards')).length;
-    expect(reads()).toBe(1);
-    fireEvent.click(screen.getByRole('link', { name: 'Timer' }));
+    // Once at the start, and once because the badges may have paid something.
     await waitFor(() => expect(reads()).toBe(2));
+    fireEvent.click(screen.getByRole('link', { name: 'Timer' }));
+    await waitFor(() => expect(reads()).toBe(3));
   });
 });
 

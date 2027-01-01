@@ -39,7 +39,7 @@ function LengthSlider({ minutes, onChange }) {
       />
       <div aria-hidden="true" className="slider-marks relative h-5 text-xs font-bold text-muted">
         {MARKS.map((mark) => (
-          <span key={mark} style={{ '--share': shareOf(mark) }} className="absolute tabular-nums">
+          <span key={mark} style={{ '--share': shareOf(mark) }} className="absolute">
             {mark}
           </span>
         ))}
@@ -69,7 +69,7 @@ export function StartForm({ labels, plot, onStart }) {
       >
         <div className="text-center">
           <p className="font-display leading-none font-extrabold tracking-tight">
-            <span className="text-8xl tabular-nums">{minutes}</span>
+            <span className="text-8xl">{minutes}</span>
             <span className="ml-2 text-3xl text-muted">min</span>
           </p>
           <p className="mt-2 font-bold text-balance text-muted">

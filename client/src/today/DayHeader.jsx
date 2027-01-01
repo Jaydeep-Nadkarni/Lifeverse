@@ -104,7 +104,7 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
                   <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
                     {area}
                   </span>
-                  <span className="text-sm font-bold text-muted tabular-nums">
+                  <span className="text-sm font-bold text-muted">
                     {summary.completed} of {Math.max(summary.scheduled, summary.completed)}
                   </span>
                 </span>

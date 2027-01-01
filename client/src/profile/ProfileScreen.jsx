@@ -4,10 +4,11 @@ import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
 import { AccountData } from '../components/AccountData.jsx';
 import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from '../components/ui.jsx';
+import { Badges } from './Badges.jsx';
 import { LookSettings } from './LookSettings.jsx';
 import { ProfileCard } from './ProfileCard.jsx';
 
-export function ProfileScreen({ user, onSave, request, onDeleted }) {
+export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted }) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [motto, setMotto] = useState(user.motto ?? '');
   const [timezone, setTimezone] = useState(user.timezone);
@@ -44,6 +45,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title="Profile" />
       <ProfileCard user={user} request={request} />
+      <Badges request={request} />
       <Card as="form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <label className={LABEL}>
           Display name
@@ -94,7 +96,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
       </Card>
       <LookSettings user={user} onSave={onSave} />
       {inApp() ? <FocusAlertSettings /> : <NotificationSettings />}
-      <AccountData request={request} onDeleted={onDeleted} />
+      <AccountData request={accountRequest} onDeleted={onDeleted} />
     </div>
   );
 }

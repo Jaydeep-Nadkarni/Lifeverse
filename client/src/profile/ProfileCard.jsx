@@ -7,7 +7,7 @@ import { AVATARS } from './looks.js';
 
 const Stat = ({ name, children }) => (
   <li className="rounded-2xl bg-raised px-4 py-3">
-    <span className="block text-xl font-extrabold tabular-nums">{children}</span>
+    <span className="block text-xl font-extrabold">{children}</span>
     <span className="text-sm font-bold text-muted">{name}</span>
   </li>
 );

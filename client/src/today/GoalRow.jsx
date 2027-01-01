@@ -44,7 +44,7 @@ export function GoalRow({ goal, pillar, isToday, timezone, actions }) {
       <div className="flex items-center gap-3">
         <GoalIcon kind={kind} pillar={pillar} done={reached} />
         <p className="min-w-0 flex-1 text-lg leading-tight font-extrabold break-words">{title}</p>
-        <p className="shrink-0 text-right text-sm font-bold text-muted tabular-nums">
+        <p className="shrink-0 text-right text-sm font-bold text-muted">
           {describe(goal)}
           {grows && (
             <span className="ml-2 inline-flex items-center gap-1 text-star">

@@ -53,7 +53,7 @@ function Exercises({ goal, save, busy }) {
               className="flex items-center gap-2 rounded-xl bg-raised py-1 pr-1 pl-4 font-bold"
             >
               <span className="min-w-0 flex-1 break-words">{exercise.name}</span>
-              <span className="text-muted tabular-nums">
+              <span className="text-muted">
                 {exercise.quantity.toLocaleString()} {exercise.unit}
               </span>
               <Button

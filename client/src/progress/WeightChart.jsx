@@ -48,10 +48,16 @@ function Line({ days, unit }) {
 
   return (
     <>
-      <p aria-live="polite" className="font-bold">
-        {mark === null || !days[mark]
-          ? describeChange(days, unit)
-          : `${formatDate(days[mark].localDate)}: ${formatWeight(days[mark].kg, unit)}${days[mark].measured ? '' : ', as last entered'}`}
+      <p aria-live="polite" className="text-muted">
+        {mark === null || !days[mark] ? (
+          describeChange(days, unit)
+        ) : (
+          <>
+            <strong className="text-paper">{formatWeight(days[mark].kg, unit)}</strong>{' '}
+            {formatDate(days[mark].localDate)}
+            {!days[mark].measured && ', as last entered'}
+          </>
+        )}
       </p>
       <svg
         role="img"

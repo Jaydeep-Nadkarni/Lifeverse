@@ -66,7 +66,7 @@ function Goal({ goal, color }) {
     <li className="flex flex-col gap-1.5">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-extrabold break-words">{title}</span>
-        <span className="text-sm font-bold text-muted tabular-nums">
+        <span className="text-sm font-bold text-muted">
           {kind === 'amount' ? `${formatAmount(sum, unit)} added` : counts}
         </span>
       </p>

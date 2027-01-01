@@ -33,7 +33,7 @@ function Today({ days, today }) {
         {APPS.map(({ id, name }) => (
           <div key={id} className="flex flex-col rounded-2xl bg-raised px-3 py-3">
             <dt className="text-xs font-bold text-muted">{name}</dt>
-            <dd className="mt-auto font-extrabold tabular-nums">{describe(days[today]?.[id])}</dd>
+            <dd className="mt-auto font-extrabold">{describe(days[today]?.[id])}</dd>
           </div>
         ))}
       </dl>
@@ -50,7 +50,7 @@ function Week({ days, today, onDelete }) {
         {lastDays(days, today).map(({ localDate, total }) => (
           <li key={localDate} className="flex justify-between gap-3 py-2.5 font-bold">
             {localDate === today ? 'Today' : formatDate(localDate)}
-            <span className="text-right text-muted tabular-nums">
+            <span className="text-right text-muted">
               {total ? describe(total) : 'Not counted'}
             </span>
           </li>

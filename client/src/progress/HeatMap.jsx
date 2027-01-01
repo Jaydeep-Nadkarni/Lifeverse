@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, Hint } from '../components/ui.jsx';
 import { formatDate } from '../lib/dates.js';
@@ -6,13 +6,14 @@ import { plural } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { HeatShape } from '../skeletons/pages.jsx';
-import { ChartTable, useMark } from './chart-parts.jsx';
+import { ChartTable } from './chart-parts.jsx';
 import { LEVELS, buildHeat, byMonth } from './heat.js';
 
 const CELL = 12;
 const STEP = 15;
 const LEFT = 30;
 const TOP = 18;
+const BUBBLE = 208; // As wide as w-52.
 const colorOf = (level) =>
   level === 0
     ? 'var(--color-raised)'
@@ -37,7 +38,8 @@ const monthLabels = (weeks) =>
 function Year({ data }) {
   const { days, runs } = data;
   const scroller = useRef(null);
-  const { mark, show, hide } = useMark();
+  const frame = useRef(null);
+  const [mark, setMark] = useState(null);
   const weeks = buildHeat(data);
   const total = days.reduce((sum, { points }) => sum + points, 0);
   const width = LEFT + weeks.length * STEP;
@@ -47,22 +49,43 @@ function Year({ data }) {
     scroller.current.scrollLeft = scroller.current.scrollWidth;
   }, []);
 
+  // The bubble stands above its square, and never past the edges.
+  function show(event, day) {
+    const square = event.currentTarget.getBoundingClientRect();
+    const around = frame.current.getBoundingClientRect();
+    const middle = square.left + square.width / 2 - around.left;
+    setMark({
+      ...day,
+      x: Math.min(Math.max(middle, BUBBLE / 2), around.width - BUBBLE / 2),
+      y: square.top - around.top - 6,
+    });
+  }
+
   return (
-    <>
-      <p aria-live="polite" className="font-bold">
-        {mark
-          ? `${formatDate(mark.localDate)}: ${plural(mark.points, 'point')}`
-          : `${plural(total, 'point')} on ${plural(days.length, 'day')} in the last year`}
+    <div ref={frame} className="relative flex flex-col gap-3">
+      <p>
+        <strong>{total.toLocaleString()}</strong> {total === 1 ? 'point' : 'points'} on{' '}
+        <strong>{days.length}</strong> {days.length === 1 ? 'day' : 'days'} in the last year
       </p>
-      <div ref={scroller} className="overflow-x-auto pb-2">
+      {mark && (
+        <p
+          role="status"
+          className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 -translate-y-full rounded-lg bg-ink px-3 py-1.5 text-center text-[13px] text-muted shadow-lg ring-1 ring-line"
+          style={{ left: mark.x, top: mark.y }}
+        >
+          <strong className="block text-sm text-paper">{plural(mark.points, 'point')}</strong>
+          {formatDate(mark.localDate)}
+        </p>
+      )}
+      <div ref={scroller} onScroll={() => setMark(null)} className="overflow-x-auto pb-2">
         <svg
           role="img"
           aria-label={`Points of each day in the last year: ${total} on ${plural(days.length, 'day')}`}
           viewBox={`0 0 ${width} ${TOP + 7 * STEP}`}
           className="w-full min-w-[46rem]"
-          onPointerLeave={hide}
+          onPointerLeave={() => setMark(null)}
         >
-          <g className="fill-muted text-[10px] font-bold">
+          <g className="fill-muted text-[10px]">
             {monthLabels(weeks).map(({ index, name }) => (
               <text key={index} x={LEFT + index * STEP} y={10}>
                 {name}
@@ -90,14 +113,14 @@ function Year({ data }) {
                 fill={colorOf(day.level)}
                 stroke={mark?.localDate === day.localDate ? 'var(--color-paper)' : 'none'}
                 strokeWidth={2}
-                onPointerEnter={() => show(day)}
-                onPointerDown={() => show(day)}
+                onPointerEnter={(event) => show(event, day)}
+                onPointerDown={(event) => show(event, day)}
               />
             )),
           )}
         </svg>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-bold text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
         <span>
           {plural(runs.current, 'day')} in a row now, {plural(runs.longest, 'day')} at best
         </span>
@@ -120,7 +143,7 @@ function Year({ data }) {
           points.toLocaleString(),
         ])}
       />
-    </>
+    </div>
   );
 }
 

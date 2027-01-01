@@ -93,7 +93,7 @@ export function DayBars({ title, unit, days }) {
             {days.map(({ localDate, value }) => (
               <tr key={localDate} className="border-t border-line">
                 <td className="py-1">{formatDate(localDate)}</td>
-                <td className="py-1 text-right tabular-nums">{value}</td>
+                <td className="py-1 text-right">{value}</td>
               </tr>
             ))}
           </tbody>
