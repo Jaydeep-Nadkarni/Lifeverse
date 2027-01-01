@@ -5,16 +5,16 @@ import { PILLARS } from '../lib/options.js';
 
 const loadWorlds = () => import('../scenes/worlds.js').then(({ createWorlds }) => createWorlds);
 const ARROW =
-  'grid size-11 place-items-center rounded-xl bg-panel/80 hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel/80';
+  'grid size-11 place-items-center rounded-xl border border-white/7 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
 
+const sum = (pillars, key) => pillars.reduce((total, { summary }) => total + summary[key], 0);
 const shareOf = ({ scheduled, completed, partial }) => {
   const planned = Math.max(scheduled, completed + partial);
   return planned === 0 ? 0 : (completed + partial / 2) / planned;
 };
 
 function describe(pillars) {
-  const total = (key) => pillars.reduce((sum, { summary }) => sum + summary[key], 0);
-  const [planned, done] = [total('scheduled'), total('completed')];
+  const [planned, done] = [sum(pillars, 'scheduled'), sum(pillars, 'completed')];
   if (planned === 0) return 'Nothing planned. Rest counts too.';
   if (done === 0) return `${planned} goals. Start with the easiest one.`;
   return done >= planned ? 'Everything done. Enjoy your day.' : `${done} of ${planned} goals done`;
@@ -80,21 +80,36 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
         onSelect={onPick}
         className="h-80 cursor-pointer sm:-mx-4 sm:h-72"
       />
-      <ul className="grid grid-cols-4 gap-2">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {PILLARS.map(({ id, name: area }) => {
           const { summary } = pillars.find(({ pillar }) => pillar === id);
           return (
-            <li key={id} className="text-center">
+            <li key={id}>
               <button
                 type="button"
                 onClick={() => onPick(id)}
-                className="w-full rounded-xl py-1.5 hover:bg-raised"
+                style={{ '--tint': `var(--color-${id})` }}
+                className="card w-full rounded-2xl px-4 py-3 text-left transition hover:brightness-125"
               >
-                <span className="block font-extrabold" style={{ color: `var(--color-${id})` }}>
-                  {area}
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
+                    {area}
+                  </span>
+                  <span className="text-sm font-bold text-muted tabular-nums">
+                    {summary.completed} of {Math.max(summary.scheduled, summary.completed)}
+                  </span>
                 </span>
-                <span className="text-sm font-bold text-muted tabular-nums">
-                  {summary.completed} of {Math.max(summary.scheduled, summary.completed)}
+                <span
+                  aria-hidden="true"
+                  className="mt-2 block h-1.5 overflow-hidden rounded-full bg-deep"
+                >
+                  <span
+                    className="block h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${shareOf(summary) * 100}%`,
+                      background: `var(--color-${id})`,
+                    }}
+                  />
                 </span>
               </button>
             </li>

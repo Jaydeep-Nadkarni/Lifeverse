@@ -7,7 +7,6 @@ import { notify } from '../reminders/notify.js';
 import { ActiveSession } from './ActiveSession.jsx';
 import { FocusHistory } from './FocusHistory.jsx';
 import { StartForm } from './StartForm.jsx';
-import { TimerScene } from './TimerScene.jsx';
 
 function describeResult({ minutes, coins, xp }) {
   const time = `${plural(minutes, 'minute')} done.`;
@@ -63,8 +62,7 @@ export function FocusScreen({ request }) {
       )}
       {minutesToday >= rewardLimitMinutes && (
         <p className="rounded-2xl bg-note px-5 py-3 font-bold">
-          You have reached today’s limit for coins and XP. Time to rest. More time is still
-          counted.
+          You have reached today’s limit for coins and XP. Time to rest. More time is still counted.
         </p>
       )}
       {active ? (
@@ -75,10 +73,7 @@ export function FocusScreen({ request }) {
           onFinished={timeIsUp}
         />
       ) : (
-        <div className="flex flex-col items-center">
-          <TimerScene progress={0} />
-          <StartForm onStart={start} />
-        </div>
+        <StartForm onStart={start} />
       )}
       {/* Read again after every session. */}
       <FocusHistory key={recent[0]?.id} request={request} />

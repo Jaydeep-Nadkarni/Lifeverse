@@ -25,16 +25,27 @@
   --color-career: #67b7ff;
   --color-wellness: #9fe0c4;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 40px -28px rgb(0 0 0 / 0.9);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 24px 48px -30px rgb(0 0 0 / 0.95);
   --animate-pop: pop 0.3s ease-out;
 
   @keyframes pop {
-    from { transform: translateY(6px); opacity: 0; }
+    from { transform: translateY(8px); opacity: 0; }
   }
 }
 
 @layer base {
   html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; }
+  /* A faint glow of the star and of far nebulas behind everything. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(50rem 34rem at 85% -8%, rgb(103 183 255 / 0.13), transparent 70%),
+      radial-gradient(44rem 32rem at 30% 108%, rgb(255 139 120 / 0.1), transparent 70%),
+      var(--color-ink);
+  }
   h1, h2, h3 { font-family: var(--font-display); }
   button, select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
   button:disabled { cursor: default; }
@@ -49,7 +60,91 @@
   progress::-webkit-progress-bar { background: var(--color-raised); }
   progress::-webkit-progress-value { border-radius: 999px; background: var(--bar); transition: width 0.5s; }
   progress::-moz-progress-bar { border-radius: 999px; background: var(--bar); }
+  input[type="checkbox"]:not(.sr-only) {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    border: 2px solid #5a668f;
+    border-radius: 7px;
+    background: var(--color-deep);
+    transition: background 0.15s, border-color 0.15s;
+    &:hover { border-color: var(--color-star); }
+    &:checked { border-color: var(--color-star); background: var(--color-star); }
+    &:checked::after {
+      content: "";
+      width: 5px;
+      height: 10px;
+      margin-top: -3px;
+      border: solid var(--color-ink);
+      border-width: 0 3px 3px 0;
+      rotate: 45deg;
+    }
+  }
   :focus-visible { outline: 3px solid var(--color-star); outline-offset: 2px; }
+}
+
+@layer components {
+  /* `--tint` gives a card the colour of its area. */
+  .card {
+    --tint: var(--color-career);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    background:
+      radial-gradient(28rem 14rem at 0 0, color-mix(in oklab, var(--tint) 13%, transparent), transparent 75%),
+      var(--color-panel);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* `--share` is where the handle stands, from 0 to 1. Its middle never leaves the track. */
+  .slider {
+    --thumb: 2.25rem;
+    --at: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--share));
+    display: block;
+    width: 100%;
+    height: 3rem;
+    appearance: none;
+    cursor: grab;
+    background: none;
+    border-radius: 999px;
+    touch-action: pan-y;
+    &:active { cursor: grabbing; }
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 1rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-star-deep), var(--color-star) var(--at), var(--color-deep) var(--at));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+  .slider::-moz-range-track {
+    height: 1rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-star-deep), var(--color-star) var(--at), var(--color-deep) var(--at));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+  .slider::-webkit-slider-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: -0.625rem;
+    appearance: none;
+    border: 0.5rem solid var(--color-paper);
+    border-radius: 999px;
+    background: var(--color-star-deep);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+    transition: scale 0.15s;
+  }
+  .slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0.5rem solid var(--color-paper);
+    border-radius: 999px;
+    background: var(--color-star-deep);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.6);
+  }
+  .slider:active::-webkit-slider-thumb { scale: 1.12; }
+  .slider-marks span {
+    left: calc(1.125rem + (100% - 2.25rem) * var(--share));
+    translate: -50%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

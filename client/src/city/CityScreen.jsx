@@ -32,7 +32,7 @@ export function CityScreen({ request }) {
         load={loadWorlds}
         data={{ worlds, focus: selected, explore: true }}
         onSelect={(district) => district && setSelected(district)}
-        className="h-[24rem] rounded-2xl bg-deep sm:h-[30rem]"
+        className="h-[24rem] rounded-3xl border border-white/7 bg-deep sm:h-[30rem]"
         fallback={
           <p role="status" className="rounded-2xl bg-note px-5 py-3 font-bold">
             This device cannot show the city in 3D. Your districts are below.

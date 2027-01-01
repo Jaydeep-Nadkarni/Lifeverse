@@ -22,7 +22,7 @@ function Switch({ label, hint, checked, onChange }) {
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-5 shrink-0 accent-star"
+        className="mt-0.5 size-5 shrink-0"
       />
       <span>
         <span className="font-extrabold">{label}</span>

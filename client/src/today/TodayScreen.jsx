@@ -82,6 +82,7 @@ export function TodayScreen({ request, user }) {
         {pillars.map(({ pillar, habits: goals }) => (
           <Card
             key={pillar}
+            pillar={pillar}
             id={areaId(pillar)}
             aria-label={pillarName(pillar)}
             className="scroll-mt-4"
@@ -98,7 +99,7 @@ export function TodayScreen({ request, user }) {
                 </Link>
               </p>
             ) : (
-              <ul className="-mb-4 divide-y divide-line/60">
+              <ul className="-mb-4 divide-y divide-white/8">
                 {goals.map((goal) => (
                   <GoalRow
                     key={`${localDate}-${goal.id}`}

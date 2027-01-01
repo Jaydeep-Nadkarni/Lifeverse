@@ -115,7 +115,12 @@ describe('TodayScreen', () => {
     const goal = { kind: 'amount', total: 2500, target: { value: 100_000, unit: '₹' } };
     await open(day({ goal, record: { status: 'completed', value: 500 } }));
     expect(screen.getByText('₹2,500 of ₹1,00,000')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Walk: add ₹'), { target: { value: '250.5' } });
+    const field = screen.getByLabelText('Walk: add ₹');
+    fireEvent.click(screen.getByRole('button', { name: '+1,000' }));
+    fireEvent.click(screen.getByRole('button', { name: '+500' }));
+    expect(field.value).toBe('1500');
+    expect(request).toHaveBeenCalledTimes(1);
+    fireEvent.change(field, { target: { value: '250.5' } });
     request.mockResolvedValueOnce({}).mockResolvedValueOnce(day({ goal }));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(3));

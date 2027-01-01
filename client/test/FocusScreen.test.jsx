@@ -34,6 +34,20 @@ async function open(first) {
 }
 
 describe('FocusScreen', () => {
+  it('sets the length with a slider, or with one press', async () => {
+    await open(focus());
+    const slider = screen.getByRole('slider', { name: 'Length' });
+    fireEvent.change(slider, { target: { value: '90' } });
+    expect(slider.getAttribute('aria-valuetext')).toBe('90 minutes');
+    click('45 min');
+    expect(slider.value).toBe('45');
+    fireEvent.change(slider, { target: { value: '70' } });
+    request.mockResolvedValueOnce({}).mockResolvedValueOnce(focus({ active: running }));
+    click('Start');
+    await screen.findByRole('timer');
+    expect(request.mock.calls[1][1].body).toEqual({ plannedMinutes: 70 });
+  });
+
   it('starts a session and shows the time left', async () => {
     await open(focus());
     click('45 min');

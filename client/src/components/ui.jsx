@@ -6,12 +6,13 @@ export const FIELD =
 export const LABEL = 'flex flex-col gap-1.5 text-sm font-bold text-paper';
 
 const BUTTONS = {
-  primary: 'bg-star text-ink hover:bg-[#ffe8c2] active:translate-y-px',
-  secondary: 'border border-line bg-raised text-paper hover:border-muted/60',
+  primary:
+    'bg-linear-to-b from-[#ffe7bf] to-[#f6c983] text-ink shadow-[0_10px_24px_-12px_rgb(255_200_120/0.7)] hover:brightness-107 active:translate-y-px',
+  secondary: 'border border-line bg-raised text-paper hover:border-star/60 active:translate-y-px',
   quiet: 'text-muted hover:bg-raised hover:text-paper',
   danger: 'text-alert hover:bg-alert/10',
 };
-const SIZES = { md: 'min-h-11 px-5 py-2', sm: 'min-h-9 px-3.5 py-1 text-sm' };
+const SIZES = { md: 'min-h-11 px-5 py-2', sm: 'min-h-9 px-3.5 py-1 text-sm', icon: 'size-10' };
 
 export function Button({ variant = 'primary', size = 'md', icon: Icon, className = '', children, ...rest }) {
   return (
@@ -26,8 +27,15 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, className
   );
 }
 
-export function Card({ as: Tag = 'section', className = '', ...rest }) {
-  return <Tag className={`rounded-2xl bg-panel p-5 shadow-card ${className}`} {...rest} />;
+// With `pillar` it takes on a hint of the colour of that area.
+export function Card({ as: Tag = 'section', pillar, className = '', ...rest }) {
+  return (
+    <Tag
+      className={`card rounded-3xl p-5 sm:p-6 ${className}`}
+      style={pillar && { '--tint': `var(--color-${pillar})` }}
+      {...rest}
+    />
+  );
 }
 
 export function PageHeader({ title, children }) {

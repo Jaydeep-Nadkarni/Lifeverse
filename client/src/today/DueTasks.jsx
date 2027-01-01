@@ -27,7 +27,7 @@ function DueTask({ task, overdue, onComplete }) {
           checked={busy}
           disabled={busy}
           onChange={complete}
-          className="mt-0.5 size-5 accent-star"
+          className="mt-0.5 size-5 shrink-0"
         />
         <span className="min-w-0 font-bold break-words">
           {task.title}
@@ -48,10 +48,10 @@ export function DueTasks({ tasks, onComplete }) {
   return (
     <Card aria-label="Tasks">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-2xl bg-raised text-muted">
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-raised text-muted">
           <ListTodo className="size-5" strokeWidth={2.5} />
         </span>
-        <h2 className="text-lg font-extrabold">Tasks</h2>
+        <h2 className="text-xl font-extrabold">Tasks</h2>
         {completed > 0 && (
           <p className="ml-auto text-sm font-bold text-muted">{completed} completed</p>
         )}

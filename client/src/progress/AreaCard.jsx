@@ -44,7 +44,7 @@ function Days({ days, color, label }) {
         <span
           key={localDate}
           title={`${formatDate(localDate)}: ${STATUS[status] ?? 'not recorded'}${value === null ? '' : `, ${formatNumber(value)}`}`}
-          className="h-6 min-w-0 flex-1 rounded-[4px] bg-raised"
+          className="h-7 min-w-0 flex-1 rounded-md bg-raised"
           style={
             status === 'completed'
               ? { background: color }
@@ -85,7 +85,7 @@ export function AreaCard({ area, minRecorded }) {
   const color = `var(--color-${pillar})`;
   const recorded = completed + partial + skipped;
   return (
-    <Card aria-label={`${pillarName(pillar)} score`} className="flex flex-col gap-5">
+    <Card pillar={pillar} aria-label={`${pillarName(pillar)} score`} className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         <Score value={score} color={color} />
         <div className="min-w-0">

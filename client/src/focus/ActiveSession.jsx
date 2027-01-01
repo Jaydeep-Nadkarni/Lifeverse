@@ -1,7 +1,8 @@
+import { Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, ErrorText, Hint } from '../components/ui.jsx';
 import { useAction } from '../lib/use-action.js';
-import { TimerScene } from './TimerScene.jsx';
+import { TimerPanel } from './TimerPanel.jsx';
 
 function formatTime(ms) {
   const seconds = Math.ceil(ms / 1000);
@@ -39,21 +40,27 @@ export function ActiveSession({ session, onStop, onFinished }) {
 
   const progress = Math.min(1, Math.max(0, 1 - left / (plannedMinutes * 60_000)));
   return (
-    <section aria-label="Current session" className="flex flex-col items-center gap-3 text-center">
-      <TimerScene progress={progress} running />
+    <TimerPanel aria-label="Current session" progress={progress} minutes={plannedMinutes} running>
       <p
         role="timer"
-        className="font-display text-7xl font-extrabold tracking-tight tabular-nums sm:text-8xl"
+        className="font-display text-8xl leading-none font-extrabold tracking-tight tabular-nums"
       >
         {time}
       </p>
+      <p className="font-bold text-muted">of {plannedMinutes} minutes</p>
       <Hint className="max-w-sm">
         You can close this page. The timer keeps running, and stopping early still counts.
       </Hint>
       <ErrorText>{error}</ErrorText>
-      <Button variant="secondary" disabled={busy || left === 0} onClick={() => run(() => onStop(id))}>
+      <Button
+        variant="secondary"
+        icon={Square}
+        disabled={busy || left === 0}
+        onClick={() => run(() => onStop(id))}
+        className="mt-2 min-h-13 w-full max-w-xs"
+      >
         {busy ? 'Stopping…' : 'Stop'}
       </Button>
-    </section>
+    </TimerPanel>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  BackSide,
   Color,
   Float32BufferAttribute,
   Group,
@@ -7,6 +8,7 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   Raycaster,
+  ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -38,8 +40,8 @@ export const WORLD_IDS = Object.keys(WORLDS);
 const edge = (width) => Math.min(0.375 * width, width / 2 - 3);
 const wide = (width) => [
   [-edge(width), -0.4, 0],
-  [-0.13 * width, 0.4, -1],
-  [0.13 * width, -0.4, -1],
+  [-edge(width) / 3, 0.4, -1],
+  [edge(width) / 3, -0.4, -1],
   [edge(width), 0.4, 0],
 ];
 const NARROW = [
@@ -89,6 +91,32 @@ function place(model, angle, turn) {
 const buildingPlace = (plot) => (plot === 0 ? [0, 0] : [0.5, (plot * Math.PI) / 4]);
 const decorationPlace = (index) => [0.95, (index * Math.PI) / 5 + 0.2];
 
+// Thin air that glows around the edge and fades out into space.
+function buildAir(color) {
+  const material = new ShaderMaterial({
+    uniforms: { color: { value: new Color(color) } },
+    vertexShader: `
+      varying float facing;
+      void main() {
+        vec4 place = modelViewMatrix * vec4(position, 1.0);
+        facing = -dot(normalize(normalMatrix * normal), normalize(-place.xyz));
+        gl_Position = projectionMatrix * place;
+      }`,
+    fragmentShader: `
+      uniform vec3 color;
+      varying float facing;
+      void main() {
+        float glow = pow(clamp(facing / 0.62, 0.0, 1.0), 2.2) * 0.5;
+        gl_FragColor = vec4(color, glow);
+        #include <colorspace_fragment>
+      }`,
+    side: BackSide,
+    transparent: true,
+    depthWrite: false,
+  });
+  return new Mesh(new SphereGeometry(RADIUS * 1.28, 48, 32), material);
+}
+
 function buildRing(color, share) {
   const ring = new Group();
   const faint = new MeshBasicMaterial({ color, transparent: true, opacity: 0.2 });
@@ -110,8 +138,18 @@ function buildWorld(id) {
   const tilt = new Group();
   tilt.rotation.x = 0.72;
   tilt.add(ground);
-  world.add(tilt);
-  return { id, world, ground, city: null, ring: null, moon: null, share: null, district: null };
+  world.add(tilt, buildAir(WORLDS[id].light));
+  return {
+    id,
+    world,
+    ground,
+    city: null,
+    ring: null,
+    moon: null,
+    share: null,
+    district: null,
+    joy: 0,
+  };
 }
 
 /**
@@ -132,7 +170,10 @@ export function createWorlds(container, { onSelect, reducedMotion }) {
     reducedMotion,
     onFrame(seconds, step) {
       if (!reducedMotion) {
-        worlds.forEach(({ world, ground, moon }, index) => {
+        worlds.forEach((item, index) => {
+          const { world, ground, moon } = item;
+          item.joy = Math.max(0, item.joy - step);
+          world.scale.setScalar(1 + Math.sin(item.joy * Math.PI) * 0.14);
           ground.rotation.y = seconds * 0.08 + index;
           world.position.y = world.userData.y + Math.sin(seconds * 0.5 + index * 1.7) * 0.12;
           if (moon) moon.rotation.y = seconds * 0.6 + index;
@@ -213,6 +254,8 @@ export function createWorlds(container, { onSelect, reducedMotion }) {
       item.district = district;
     }
     if (item.share !== share) {
+      // More was done today than before: a small jump for joy, one second long.
+      if (item.share !== null && share > item.share) item.joy = 1;
       if (item.ring) item.world.remove(item.ring);
       if (item.moon) item.world.remove(item.moon);
       const { light } = WORLDS[item.id];

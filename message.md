@@ -173,4 +173,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: Counting was not tried with a real person. Real Google sign-in was not repeated with the new screens. The Android app does not know the new kinds of goals.
 - Next action: The user tries the website and the camera, then the Android app gets the same goals.
 
+## 2027-01-01 14:23 — CLAUDE — DONE
+- Task: Timer length is set with a slider instead of a number field, and the website's look is polished.
+- Files: `client/src/{focus,today,goals,components,scenes,progress,rewards,city}/**`, `client/src/index.css`, two client tests.
+- Decisions: The slider goes from 5 to 120 minutes in steps of 5. Quick-add buttons only fill in the field; nothing is saved until "Add". No new dependency.
+- Checks: client lint, 57 tests and build. Seen in a browser at desktop and phone size; the slider was dragged and moved with the keyboard.
+- Blockers: None.
+- Next action: The user looks at it.
+
 <!-- HANDOFF_ENTRIES_END -->

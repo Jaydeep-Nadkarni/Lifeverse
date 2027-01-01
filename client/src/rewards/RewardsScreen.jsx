@@ -27,16 +27,16 @@ function Rewards({ request, achievements }) {
     <div className="flex flex-col gap-5">
       <PageHeader title="Rewards" />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Card aria-label="Coins">
+        <Card pillar="wealth" aria-label="Coins">
           <h2 className="font-extrabold text-muted">Coins</h2>
-          <p className="flex items-center gap-3 text-5xl font-extrabold">
+          <p className="flex items-center gap-3 font-display text-5xl font-extrabold">
             <Coins aria-hidden="true" className="size-9 text-star" />
             {coins}
           </p>
         </Card>
-        <Card aria-label="Level">
+        <Card pillar="wealth" aria-label="Level">
           <h2 className="font-extrabold text-muted">Level</h2>
-          <p className="flex items-center gap-3 text-5xl font-extrabold">
+          <p className="flex items-center gap-3 font-display text-5xl font-extrabold">
             <Orbit aria-hidden="true" className="size-9 text-star" />
             {level}
           </p>

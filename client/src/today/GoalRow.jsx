@@ -1,4 +1,5 @@
 import { TrendingUp } from 'lucide-react';
+import { GoalIcon } from '../components/GoalIcon.jsx';
 import { formatAmount } from '../lib/options.js';
 import { AmountControl, CountControl } from './AmountControls.jsx';
 import { CameraControl } from './CameraControl.jsx';
@@ -30,11 +31,13 @@ export function GoalRow({ goal, pillar, isToday, actions }) {
   const { title, kind, target, grows, record, total } = goal;
   const Control = CONTROLS[kind];
   const done = kind === 'amount' ? total : (record?.value ?? 0);
+  const reached = kind === 'amount' ? total >= target.value : record?.status === 'completed';
   return (
     <li className="flex flex-col gap-3 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <p className="min-w-0 text-lg font-extrabold break-words">{title}</p>
-        <p className="text-sm font-bold text-muted tabular-nums">
+      <div className="flex items-center gap-3">
+        <GoalIcon kind={kind} pillar={pillar} done={reached} />
+        <p className="min-w-0 flex-1 text-lg leading-tight font-extrabold break-words">{title}</p>
+        <p className="shrink-0 text-right text-sm font-bold text-muted tabular-nums">
           {describe(goal)}
           {grows && (
             <span className="ml-2 inline-flex items-center gap-1 text-star">
@@ -50,7 +53,7 @@ export function GoalRow({ goal, pillar, isToday, actions }) {
           value={Math.min(done, target.value)}
           max={target.value}
           style={{ '--bar': `var(--color-${pillar})` }}
-          className="h-2 w-full"
+          className="h-2.5 w-full"
         />
       )}
       <Control goal={goal} pillar={pillar} isToday={isToday} actions={actions} />

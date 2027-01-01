@@ -15,11 +15,18 @@ const BEADS = 60;
 const RING = 2.6;
 const LIT = new Color('#ffdca3');
 const DARK = new Color('#39415f');
+const CHOSEN = new Color('#a98a62');
+const LONGEST = 120;
 
-/** A crystal inside a ring of sixty lights. update() takes { progress, running }. */
+/**
+ * A crystal inside a ring of sixty lights. update() takes { progress, minutes, running }. Before the
+ * start, the crystal and the lit part of the ring show the chosen length. After it, progress.
+ */
 export function createTimer(container, { reducedMotion }) {
   let running = false;
   let turn = 0;
+  let size = 1;
+  let scale = null;
   const crystal = new Mesh(
     new IcosahedronGeometry(1.25, 0),
     new MeshStandardMaterial({ color: '#ffb58a', roughness: 0.35, metalness: 0.1, flatShading: true }),
@@ -41,11 +48,13 @@ export function createTimer(container, { reducedMotion }) {
   const stage = createStage(container, {
     reducedMotion,
     onFrame(seconds, step) {
+      // Grows softly to the chosen size.
+      scale = reducedMotion || scale === null ? size : scale + (size - scale) * Math.min(1, step * 8);
+      crystal.scale.setScalar(scale * (running ? 1 + Math.sin(seconds * 1.6) * 0.04 : 1));
       if (reducedMotion) return false;
       turn += step * (running ? 0.55 : 0.15);
       crystal.rotation.set(turn * 0.4, turn, 0);
       inner.rotation.set(-turn * 0.2, -turn * 0.5, 0);
-      crystal.scale.setScalar(running ? 1 + Math.sin(seconds * 1.6) * 0.04 : 1);
       return true;
     },
     onResize(aspect) {
@@ -57,11 +66,13 @@ export function createTimer(container, { reducedMotion }) {
   stage.scene.add(group);
 
   return {
-    update({ progress = 0, running: next = false }) {
+    update({ progress = 0, minutes = LONGEST, running: next = false }) {
       running = next;
-      const lit = Math.round(progress * BEADS);
+      size = 0.7 + (minutes / LONGEST) * 0.45;
+      const lit = Math.round((running ? progress : minutes / LONGEST) * BEADS);
+      const color = running ? LIT : CHOSEN;
       for (let index = 0; index < BEADS; index += 1) {
-        beads.setColorAt(index, index < lit ? LIT : DARK);
+        beads.setColorAt(index, index < lit ? color : DARK);
       }
       beads.instanceColor.needsUpdate = true;
       stage.schedule();

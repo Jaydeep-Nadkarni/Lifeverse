@@ -22,12 +22,12 @@ export function ProgressScreen({ request }) {
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <>
-          <div className="grid items-start gap-5 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {state.data.pillars.map((area) => (
               <AreaCard key={area.pillar} area={area} minRecorded={state.data.minRecorded} />
             ))}
           </div>
-          <details className="rounded-2xl bg-panel p-5">
+          <details className="card rounded-3xl p-5">
             <summary className="font-extrabold">How a score is worked out</summary>
             <Hint className="mt-2 max-w-2xl">
               The score of an area is the average of how much of each goal you reached on the days you
