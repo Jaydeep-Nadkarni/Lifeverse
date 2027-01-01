@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { PILLARS } from '../lib/options.js';
+import { Card, ErrorText, FIELD, FormActions, LABEL, PillarSelect } from '../components/ui.jsx';
 
-const FIELD = 'rounded-md border border-slate-300 bg-white px-3 py-2 font-normal';
-const LABEL = 'flex flex-col gap-1 text-sm font-medium';
-const NEW_TASK = { title: '', notes: '', pillar: null, dueDate: null };
+const NEW_TASK = { title: '', notes: '', pillar: null, dueDate: null, dueTime: null };
 
 export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
   const [pillar, setPillar] = useState(task.pillar ?? '');
   const [dueDate, setDueDate] = useState(task.dueDate ?? '');
+  const [dueTime, setDueTime] = useState(task.dueTime ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -18,7 +17,13 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
     setSaving(true);
     setError(null);
     try {
-      await onSubmit({ title, notes, pillar: pillar || null, dueDate: dueDate || null });
+      await onSubmit({
+        title,
+        notes,
+        pillar: pillar || null,
+        dueDate: dueDate || null,
+        dueTime: (dueDate && dueTime) || null,
+      });
     } catch (failure) {
       setError(failure.message);
       setSaving(false);
@@ -26,10 +31,7 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200 p-4"
-    >
+    <Card as="form" onSubmit={handleSubmit} className="flex animate-pop flex-col gap-4">
       <label className={LABEL}>
         Task
         <input
@@ -40,7 +42,7 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
           className={FIELD}
         />
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <label className={LABEL}>
           Due date
           <input
@@ -51,20 +53,16 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
           />
         </label>
         <label className={LABEL}>
-          Pillar
-          <select
-            value={pillar}
-            onChange={(event) => setPillar(event.target.value)}
-            className={FIELD}
-          >
-            <option value="">None</option>
-            {PILLARS.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+          Time
+          <input
+            type="time"
+            value={dueDate && dueTime}
+            disabled={!dueDate}
+            onChange={(event) => setDueTime(event.target.value)}
+            className={`${FIELD} disabled:opacity-50`}
+          />
         </label>
+        <PillarSelect optional value={pillar} onChange={setPillar} />
       </div>
       <label className={LABEL}>
         Notes
@@ -76,27 +74,13 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
           className={FIELD}
         />
       </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={saving || !title.trim()}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
-        >
-          {saving ? 'Saving…' : 'Save task'}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md px-4 py-2 text-sm font-medium hover:bg-slate-100"
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
+      <ErrorText>{error}</ErrorText>
+      <FormActions
+        saving={saving}
+        disabled={!title.trim()}
+        submitLabel="Save task"
+        onCancel={onCancel}
+      />
+    </Card>
   );
 }

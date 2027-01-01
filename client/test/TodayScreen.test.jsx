@@ -3,15 +3,21 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TodayScreen } from '../src/today/TodayScreen.jsx';
 
-const walk = { id: 'h1', title: 'Walk', target: { value: 30, unit: 'minutes' }, record: null };
+const walk = {
+  id: 'h1',
+  title: 'Walk',
+  kind: 'check',
+  target: { value: 30, unit: 'minutes' },
+  record: null,
+};
 const none = { scheduled: 0, completed: 0, partial: 0, skipped: 0, notRecorded: 0 };
 
-function day({ localDate = '2027-01-04', record = null, tasks } = {}) {
+function day({ localDate = '2027-01-04', record = null, tasks, goal } = {}) {
   return {
     localDate,
     today: '2027-01-04',
     pillars: [
-      { pillar: 'health', habits: [{ ...walk, record }], summary: { ...none, scheduled: 1 } },
+      { pillar: 'health', habits: [{ ...walk, record, ...goal }], summary: { ...none, scheduled: 1 } },
       { pillar: 'wealth', habits: [], summary: none },
       { pillar: 'career', habits: [], summary: none },
       { pillar: 'wellness', habits: [], summary: none },
@@ -20,9 +26,13 @@ function day({ localDate = '2027-01-04', record = null, tasks } = {}) {
   };
 }
 let request;
+let send;
 
 beforeEach(() => {
   request = vi.fn();
+  // The worlds above the goals are only decoration.
+  send = (path, options) =>
+    path === '/city' ? Promise.reject(new Error('Not needed')) : request(path, options);
 });
 afterEach(cleanup);
 
@@ -30,7 +40,7 @@ async function open(first = day()) {
   request.mockResolvedValueOnce(first);
   render(
     <MemoryRouter>
-      <TodayScreen request={request} />
+      <TodayScreen request={send} user={{ displayName: 'Asha' }} />
     </MemoryRouter>,
   );
   await screen.findByText('Walk');
@@ -39,7 +49,7 @@ const choice = (name) => within(screen.getByRole('group', { name: 'Walk' })).get
 const pressed = (name) => choice(name).getAttribute('aria-pressed');
 
 describe('TodayScreen', () => {
-  it('shows all pillars and an unrecorded habit with nothing selected', async () => {
+  it('shows all areas and an unrecorded goal with nothing selected', async () => {
     await open();
     for (const name of ['Health', 'Wealth', 'Career', 'Wellness']) {
       expect(screen.getByRole('region', { name })).toBeTruthy();
@@ -47,7 +57,7 @@ describe('TodayScreen', () => {
     expect(['Done', 'Partly', 'Skipped'].map(pressed)).toEqual(['false', 'false', 'false']);
   });
 
-  it('records a habit, then clears it when pressed again', async () => {
+  it('records a goal, then clears it when pressed again', async () => {
     await open();
     request.mockResolvedValueOnce({}).mockResolvedValueOnce(day({ record: { status: 'completed' } }));
     fireEvent.click(choice('Done'));
@@ -78,7 +88,7 @@ describe('TodayScreen', () => {
     request.mockResolvedValueOnce(day({ localDate: '2027-01-03' }));
     fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
     expect(await screen.findByText('Back to today')).toBeTruthy();
-    expect(request).toHaveBeenLastCalledWith('/dashboard?date=2027-01-03');
+    expect(request).toHaveBeenLastCalledWith('/dashboard?date=2027-01-03', undefined);
     expect(screen.getByRole('button', { name: 'Next day' }).disabled).toBe(false);
   });
 
@@ -89,5 +99,70 @@ describe('TodayScreen', () => {
     fireEvent.click(screen.getByLabelText('Pay rent'));
     expect(await screen.findByText('1 completed')).toBeTruthy();
     expect(screen.queryByText('Pay rent')).toBeNull();
+  });
+
+  it('gives a new user the first goals before showing the day', async () => {
+    request.mockResolvedValueOnce({ ...day(), needsStarterGoals: true }).mockResolvedValueOnce([]);
+    await open();
+    expect(request.mock.calls.map(([path]) => path)).toEqual([
+      '/dashboard',
+      '/habits/starter',
+      '/dashboard',
+    ]);
+  });
+
+  it('adds money on top of what is there', async () => {
+    const goal = { kind: 'amount', total: 2500, target: { value: 100_000, unit: '₹' } };
+    await open(day({ goal, record: { status: 'completed', value: 500 } }));
+    expect(screen.getByText('₹2,500 of ₹1,00,000')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Walk: add ₹'), { target: { value: '250.5' } });
+    request.mockResolvedValueOnce({}).mockResolvedValueOnce(day({ goal }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+    expect(request.mock.calls[1][1].body).toEqual({ value: 750.5 });
+  });
+
+  it('has three check-ins a day, none before its time, and nothing to skip', async () => {
+    const sessions = [
+      { from: '00:00', to: '08:00', checked: true, open: true },
+      { from: '08:00', to: '16:00', checked: false, open: true },
+      { from: '16:00', to: '24:00', checked: false, open: false },
+    ];
+    await open(day({ goal: { kind: 'sessions', sessions, target: { value: 3, unit: 'x' } } }));
+    expect(screen.queryByText('Skipped')).toBeNull();
+    const parts = within(screen.getByRole('group', { name: 'Walk' })).getAllByRole('button');
+    expect(parts.map((part) => part.disabled)).toEqual([false, false, true]);
+    request.mockResolvedValueOnce({}).mockResolvedValueOnce(day());
+    fireEvent.click(parts[1]);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+    expect(request.mock.calls[1][1].body).toEqual({ sessions: [0, 1] });
+  });
+
+  it('says why proof was not counted, and keeps the link', async () => {
+    await open(day({ goal: { kind: 'proof', proofs: [], target: { value: 1, unit: 'problems' } } }));
+    const field = screen.getByLabelText('Walk: GitHub link');
+    const url = 'https://github.com/asha/code/blob/main/a.py';
+    fireEvent.change(field, { target: { value: url } });
+    const verdict = { accepted: false, problem: 'Two Sum', comment: 'The loop is missing.' };
+    const goal = { kind: 'proof', proofs: [], target: { value: 1, unit: 'problems' } };
+    request.mockResolvedValueOnce(verdict).mockResolvedValueOnce(day({ goal }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText('The loop is missing.')).toBeTruthy();
+    expect(field.value).toBe(url);
+  });
+
+  it('asks before it uses the camera, and explains when it is blocked', async () => {
+    const goal = { kind: 'camera', exercise: 'squat', target: { value: 10, unit: 'squats' } };
+    const getUserMedia = vi.fn().mockRejectedValue(
+      Object.assign(new Error('no'), { name: 'NotAllowedError' }),
+    );
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } });
+    await open(day({ goal }));
+    fireEvent.click(screen.getByRole('button', { name: 'Walk: start the camera' }));
+    expect(screen.getByText(/never recorded, stored or sent/)).toBeTruthy();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Turn on the camera'));
+    expect(await screen.findByText(/The camera is blocked/)).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });

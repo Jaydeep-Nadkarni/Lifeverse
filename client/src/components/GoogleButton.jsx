@@ -14,7 +14,7 @@ export function GoogleButton({ clientId, onCredential }) {
           client_id: clientId,
           callback: ({ credential }) => onCredential(credential),
         });
-        google.renderButton(container.current, { theme: 'outline', size: 'large', width: 280 });
+        google.renderButton(container.current, { theme: 'outline', size: 'large', shape: 'pill', width: 280 });
       })
       .catch(() => current && setFailed(true));
     return () => {
@@ -24,7 +24,7 @@ export function GoogleButton({ clientId, onCredential }) {
 
   if (failed) {
     return (
-      <p role="alert" className="text-red-700">
+      <p role="alert" className="font-bold text-alert">
         Google sign-in could not load. Check your connection or ad blocker, then reload the page.
       </p>
     );

@@ -1,13 +1,15 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
+import { Button, Card, ErrorText, Loading, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 import { TaskForm } from './TaskForm.jsx';
 import { TaskItem } from './TaskItem.jsx';
+import { removeTask, replaceTask } from './tree.js';
 
 const TABS = [
-  { status: 'open', label: 'To do', empty: 'Nothing to do.' },
-  { status: 'completed', label: 'Completed', empty: 'No completed tasks yet.' },
+  { value: 'open', label: 'To do', empty: 'Nothing to do.' },
+  { value: 'completed', label: 'Completed', empty: 'No completed tasks yet.' },
 ];
 
 export function TasksScreen({ request }) {
@@ -20,7 +22,6 @@ export function TasksScreen({ request }) {
   const { state, retry, setData } = useResource(request, path);
 
   const changeTasks = (change) => setData((page) => ({ ...page, tasks: change(page.tasks) }));
-  const without = (id) => (tasks) => tasks.filter((task) => task.id !== id);
 
   async function create(input) {
     const created = await request('/tasks', {
@@ -28,22 +29,33 @@ export function TasksScreen({ request }) {
       body: { ...input, clientId: draftId },
     });
     setDraftId(null);
-    changeTasks((tasks) => [created, ...without(created.id)(tasks)]);
+    changeTasks((tasks) => [created, ...removeTask(tasks, created.id)]);
   }
 
-  async function update(id, changes) {
-    const updated = await request(`/tasks/${id}`, { method: 'PATCH', body: changes });
-    changeTasks((tasks) =>
-      updated.status === status
-        ? tasks.map((task) => (task.id === id ? updated : task))
-        : without(id)(tasks),
-    );
-  }
-
-  async function remove(id) {
-    await request(`/tasks/${id}`, { method: 'DELETE' });
-    changeTasks(without(id));
-  }
+  const actions = {
+    async update(id, changes) {
+      const updated = await request(`/tasks/${id}`, { method: 'PATCH', body: changes });
+      changeTasks((tasks) =>
+        // Subtasks stay with their task, whatever their own status.
+        updated.parentId || updated.status === status
+          ? replaceTask(tasks, id, () => updated)
+          : removeTask(tasks, id),
+      );
+    },
+    async remove(id) {
+      await request(`/tasks/${id}`, { method: 'DELETE' });
+      changeTasks((tasks) => removeTask(tasks, id));
+    },
+    async addSubtask(parentId, input) {
+      const created = await request('/tasks', { method: 'POST', body: { ...input, parentId } });
+      changeTasks((tasks) =>
+        replaceTask(removeTask(tasks, created.id), parentId, (task) => ({
+          ...task,
+          subtasks: [...task.subtasks, created],
+        })),
+      );
+    },
+  };
 
   async function loadMore() {
     setLoadingMore(true);
@@ -57,70 +69,58 @@ export function TasksScreen({ request }) {
     setLoadingMore(false);
   }
 
-  const { empty } = TABS.find((tab) => tab.status === status);
+  const { empty } = TABS.find((tab) => tab.value === status);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Tasks">
         {status === 'open' && state.status === 'ready' && !draftId && (
-          <button
-            type="button"
-            onClick={() => setDraftId(crypto.randomUUID())}
-            className="flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
-          >
-            <Plus aria-hidden="true" className="size-4" />
+          <Button icon={Plus} onClick={() => setDraftId(crypto.randomUUID())}>
             Add task
-          </button>
+          </Button>
         )}
+      </PageHeader>
+      <div>
+        <Segments
+          label="Show"
+          options={TABS}
+          value={status}
+          disabled={loadingMore}
+          onChange={(next) => {
+            setStatus(next);
+            setDraftId(null);
+            setMoreError(null);
+          }}
+        />
       </div>
-      <div role="group" aria-label="Show" className="flex gap-2">
-        {TABS.map((tab) => (
-          <button
-            key={tab.status}
-            type="button"
-            aria-pressed={status === tab.status}
-            disabled={loadingMore}
-            onClick={() => {
-              setStatus(tab.status);
-              setDraftId(null);
-              setMoreError(null);
-            }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              status === tab.status ? 'bg-slate-200' : 'hover:bg-slate-100'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      {state.status === 'loading' && <p role="status">Loading your tasks…</p>}
+      {state.status === 'loading' && <Loading>Loading your tasks…</Loading>}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <>
           {draftId && <TaskForm onSubmit={create} onCancel={() => setDraftId(null)} />}
           {state.data.tasks.length === 0 ? (
-            <p className="text-sm text-slate-600">{empty}</p>
+            <Card className="py-12 text-center">
+              <p className="font-extrabold text-paper">{empty}</p>
+            </Card>
           ) : (
-            <ul className="divide-y divide-slate-100">
-              {state.data.tasks.map((task) => (
-                <TaskItem key={task.id} task={task} onUpdate={update} onDelete={remove} />
-              ))}
-            </ul>
+            <Card>
+              <ul className="divide-y divide-line">
+                {state.data.tasks.map((task) => (
+                  <TaskItem key={task.id} task={task} actions={actions} />
+                ))}
+              </ul>
+            </Card>
           )}
-          {moreError && (
-            <p role="alert" className="text-sm text-red-700">
-              {moreError}
-            </p>
-          )}
+          <ErrorText>{moreError}</ErrorText>
           {state.data.nextCursor && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={loadingMore}
               onClick={loadMore}
-              className="self-start rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+              className="self-start"
             >
               {loadingMore ? 'Loading…' : 'Load more'}
-            </button>
+            </Button>
           )}
         </>
       )}
