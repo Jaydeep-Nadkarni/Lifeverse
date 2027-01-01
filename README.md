@@ -54,8 +54,10 @@ To use the app on a real phone, set `API_URL` in `app/.env` to this computer's a
 To make a file you can install, connected to the hosted server:
 
 ```powershell
-cd app; flutter build apk --release --dart-define-from-file=.env --dart-define=API_URL=https://lifeverse-glfv.onrender.com
+cd app; flutter build apk --release --dart-define-from-file=.env --dart-define=API_URL=https://lifeverse-glfv.onrender.com --dart-define=WEB_URL=https://lifeverse-web.onrender.com
 ```
+
+With `WEB_URL`, the app gets new screens by itself after each deployment of the website. A new file is needed only for changes in `app/`, and then the version in `app/pubspec.yaml` goes up.
 
 The result is `app/build/app/outputs/flutter-apk/app-release.apk`. It is signed with this computer's debug key, so Google sign-in works only if that key's SHA-1 is registered (see above).
 
@@ -81,7 +83,7 @@ Deploy the server first, because the client needs its address when it is built.
 5. Serve the client over `https`. Browsers allow the camera and notifications only there (and on `localhost`).
 6. Open `/api/v1/ready` on the server. It says `ready` once MongoDB is connected.
 
-For the Android app, set `API_URL` in `app/.env` to the hosted server and run `flutter build appbundle --dart-define-from-file=.env`. A Play Store release also needs your own signing key, which is not set up yet.
+For the Android app, set `API_URL` and `WEB_URL` in `app/.env` to the hosted server and website and run `flutter build appbundle --dart-define-from-file=.env`. A Play Store release also needs your own signing key, which is not set up yet.
 
 Real `.env` files are ignored by git. Values in the client and app are public once shipped, so secrets belong only in the server.
 

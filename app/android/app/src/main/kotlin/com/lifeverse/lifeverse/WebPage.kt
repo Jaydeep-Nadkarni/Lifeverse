@@ -30,10 +30,19 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 private const val ORIGIN = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}"
 private const val FILES = "web"
+
+/** The list of the screens inside the app. `app/lib/screens/screens.dart` compares it. */
+fun packedScreens(context: Context): String? = try {
+    context.assets.open("$FILES/update.json").bufferedReader().use { it.readText() }
+} catch (_: IOException) {
+    null
+}
 
 // What the page's styles need.
 private const val OLDEST_CHROME = 111
@@ -42,7 +51,7 @@ private const val TOO_OLD = "<body style='background:#152357;color:#f7f3e6;font:
     "it in the Play Store, then open LIFEVERSE again."
 
 /**
- * Shows the website, whose files are inside the app. They are served under an https address of
+ * Shows the website, whose files are inside the app or in a downloaded folder. They are served under an https address of
  * their own, which the camera needs, and no other page can open here.
  *
  * What the page asks for goes to Dart, `app/lib/web/web_bridge.dart`, and the answer back.
@@ -57,12 +66,16 @@ class WebPageFactory(private val activity: MainActivity, messenger: BinaryMessen
     }
 
     override fun create(context: Context?, viewId: Int, args: Any?): PlatformView =
-        WebPage(activity, channel).also { page = it }
+        WebPage(activity, channel, args as String?).also { page = it }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "send" -> {
                 page?.send(call.arguments as String)
+                result.success(null)
+            }
+            "show" -> {
+                page?.show(call.arguments as String?)
                 result.success(null)
             }
             "saveFile" ->
@@ -73,9 +86,13 @@ class WebPageFactory(private val activity: MainActivity, messenger: BinaryMessen
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private class WebPage(private val activity: MainActivity, private val channel: MethodChannel) :
-    PlatformView {
+private class WebPage(
+    private val activity: MainActivity,
+    private val channel: MethodChannel,
+    folder: String?,
+) : PlatformView {
     private val web = WebView(activity)
+    private val client = PageClient(activity, folder?.let(::File))
     private var reply: JavaScriptReplyProxy? = null
 
     init {
@@ -90,7 +107,7 @@ private class WebPage(private val activity: MainActivity, private val channel: M
             allowFileAccess = false
             allowContentAccess = false
         }
-        web.webViewClient = PageClient(activity)
+        web.webViewClient = client
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) =
                 activity.allowCamera(request, "$ORIGIN/")
@@ -137,6 +154,13 @@ private class WebPage(private val activity: MainActivity, private val channel: M
         reply?.postMessage(text)
     }
 
+    /** Starts again with the files of another folder, or with those inside the app. */
+    fun show(folder: String?) {
+        client.folder = folder?.let(::File)
+        reply = null
+        web.loadUrl("$ORIGIN/")
+    }
+
     override fun getView(): View = web
 
     override fun dispose() {
@@ -145,7 +169,8 @@ private class WebPage(private val activity: MainActivity, private val channel: M
     }
 }
 
-private class PageClient(private val activity: MainActivity) : WebViewClient() {
+private class PageClient(private val activity: MainActivity, @Volatile var folder: File?) :
+    WebViewClient() {
     private val files = WebViewAssetLoader.Builder()
         .addPathHandler("/", PathHandler(::open))
         .build()
@@ -154,10 +179,17 @@ private class PageClient(private val activity: MainActivity) : WebViewClient() {
     private fun open(path: String): WebResourceResponse? {
         val name = if (path.substringAfterLast('/').contains('.')) path else "index.html"
         return try {
-            WebResourceResponse(mimeType(name), "utf-8", activity.assets.open("$FILES/$name"))
+            WebResourceResponse(mimeType(name), "utf-8", read(name))
         } catch (_: IOException) {
             null
         }
+    }
+
+    /** A downloaded folder has only the files that differ from those inside the app. */
+    private fun read(name: String): InputStream {
+        val file = folder?.let { File(it, name) }
+        val isInside = file != null && file.canonicalFile.startsWith(folder!!.canonicalFile)
+        return if (isInside && file.isFile) file.inputStream() else activity.assets.open("$FILES/$name")
     }
 
     // The browser runs scripts and WebAssembly only with exactly these types.

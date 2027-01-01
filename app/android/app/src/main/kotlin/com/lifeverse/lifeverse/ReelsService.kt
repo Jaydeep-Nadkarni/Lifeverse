@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 
 /**
  * Notices when Instagram Reels or YouTube Shorts are on screen, counts them, and leaves them when
@@ -42,7 +43,7 @@ class ReelsService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private val counters = ReelsApp.entries.associateWith { ReelsCounter() }
     private val log by lazy { ReelsLog.of(this) }
-    private val overlay by lazy { ReelsOverlay(this) }
+    private val overlay by lazy { ReelsOverlay(this, log.counter, ::closeCounter) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
 
     private var watching: ReelsApp? = null
@@ -72,6 +73,8 @@ class ReelsService : AccessibilityService() {
 
     /** Runs once a second while a viewer is open, and otherwise only after something changed. */
     private fun look() {
+        // Otherwise the counter could go away under the finger.
+        if (overlay.isHeld) return lookIn(LOOK_MS)
         val open = if (log.agreed) openViewer() else null
         val now = SystemClock.elapsedRealtime()
         if (open != watching) {
@@ -89,7 +92,17 @@ class ReelsService : AccessibilityService() {
         lookIn(LOOK_MS)
     }
 
-    private fun showCount() = overlay.count(log.watchedToday, isLast = !log.hasRoomFor(1))
+    private fun showCount() {
+        if (!log.isCounterShown) return overlay.hideCount()
+        overlay.count(log.watchedToday, log.allowedToday, isLast = !log.hasRoomFor(1))
+    }
+
+    /** Only the counter goes away. Counting, and the user's own limit, go on. */
+    private fun closeCounter() {
+        log.hideCounterToday()
+        overlay.hideCount()
+        Toast.makeText(this, R.string.reels_counter_closed, Toast.LENGTH_LONG).show()
+    }
 
     /** Counts what came on screen. If there is no room for it, leaves and returns false. */
     private fun countOrLeave(app: ReelsApp, more: Int): Boolean {

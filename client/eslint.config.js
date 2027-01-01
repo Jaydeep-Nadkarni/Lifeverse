@@ -5,7 +5,7 @@ import globals from 'globals';
 export default [
   { ignores: ['dist/**', 'coverage/**'] },
   js.configs.recommended,
-  { files: ['*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['*.config.js', 'scripts/**'], languageOptions: { globals: globals.node } },
   {
     ...reactHooks.configs.flat.recommended,
     files: ['{src,test}/**/*.{js,jsx}'],

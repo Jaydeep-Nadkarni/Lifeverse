@@ -22,6 +22,7 @@ class ReelsChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             }
             "setLimit" ->
                 log.setLimit(ReelsChoice(call.argument("on")!!, call.argument("perDay")!!))
+            "setCounter" -> log.counter.set(call.arguments()!!)
             "setBought" -> log.setBought(call.argument("localDate")!!, call.argument("reels")!!)
             "deleteHistory" -> log.deleteHistory()
             "openAccessibilitySettings" ->

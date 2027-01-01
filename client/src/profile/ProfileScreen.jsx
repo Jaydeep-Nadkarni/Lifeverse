@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { inApp } from '../phone/bridge.js';
+import { AppVersion } from '../phone/AppVersion.jsx';
 import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
 import { PhoneReminders } from '../reminders/PhoneReminders.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
@@ -115,6 +116,7 @@ export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted
       ) : (
         <NotificationSettings />
       )}
+      {inApp() && <AppVersion />}
       <AccountData request={accountRequest} onDeleted={onDeleted} />
     </div>
   );

@@ -25,6 +25,10 @@ client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <
 - The page asks by name (`request`, `signIn`, `alert`, `reminders`, `reels`, `wake` and a few more) and Dart decides. The session token never reaches the page.
 - The app tells the page about the session, the connection, the edges of the screen and the back button. In a browser `window.lifeverseApp` does not exist, and the website works as usual.
 - Gradle runs `npm run build:app` in `client/` before each build, if something changed there.
+- The screens update themselves. `npm run build` also puts them in `dist/app` of the hosted website, with `update.json`: a version, when the code was last changed, and a SHA-256 for each file. `app/lib/screens/screens.dart` looks there at each start and when the user comes back after half an hour. It downloads only changed files, checks them, and shows them at the next start or when the user asks.
+- A new version is on trial for its first session. If it does not start twice, or any page breaks, the app returns to the version before and does not take that one again. An older version is never taken, so undo a change with a new commit and not by deploying an old one.
+- Whoever can change the hosted website can change these screens. They can only ask for what the bridge offers, and never see the token.
+- When screens need something new from the phone, raise `NEEDS` in `client/scripts/list-files.js` and `phoneVersion` in `screens.dart` together. Older apps then keep their screens and ask for the new app.
 - An installed app can be older than the server. A kind of goal it does not know gets a hint to update, and `ErrorBoundary.jsx` keeps an error to one page.
 - It needs Android System WebView 111 or newer (2023), which the Play Store keeps up to date. An older one gets a message.
 
@@ -34,7 +38,7 @@ client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <
 |---|---|---|
 | `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `GROQ_API_KEY`, `GROQ_MODEL`, `OPENROUTER_API_KEY`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
 | `client/` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` | At build; the build fails without the first |
-| `app/` | `API_URL` | At build, through `--dart-define-from-file=.env` |
+| `app/` | `API_URL`, `WEB_URL`, `GOOGLE_CLIENT_ID` | At build, through `--dart-define-from-file=.env` |
 
 Client and app values are public. Secrets exist only in the server's environment. Hosting steps are in `README.md`.
 
@@ -137,6 +141,7 @@ With "Usage access", which only the user can give, `WakeTime.kt` looks for the l
 - It starts only after a clear yes in the app and a switch in the phone's settings. It reads no text and does not know which videos are shown.
 - `ReelsLimit.kt` holds the rules. A stricter number counts at once. Once today's number is reached, an easier one counts from tomorrow. Switching the whole feature off always works at once.
 - More videos for one day cost coins (`/reels/purchases`). The server takes the coins, and the page tells the phone the sum. The Coach cannot buy any.
+- The counter can be dragged, restyled or switched off, and closed for the day. Its planet gets sleepy towards the user's number. Counting and the limit go on without it. `CounterChoice.kt` keeps these choices on the phone.
 - Only totals per day and app are kept, for 30 days, on the phone. They are never sent, and the Coach cannot see or change anything here. The server knows only how many were bought.
 - The count is an estimate. An update of Instagram or YouTube can rename the parts, and then counting and closing stop until `ReelsApp` in `ReelsLog.kt` is corrected.
 
@@ -181,8 +186,8 @@ Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, Ci
 | HTTP | Vitest + Supertest | Validation, error shape, auth, ownership |
 | Persistence | Vitest + real MongoDB | Unique indexes, idempotency, transactions (from M1) |
 | Web components | Vitest + Testing Library | Loading, empty, error and success states |
-| Flutter | `flutter analyze` and `flutter test` | Session, offline queue, and what the page may ask for |
-| Kotlin | `gradlew :app:testDebugUnitTest` in `app/android/` | Counting Reels and the limit, when reminders come, finding the end of the night |
+| Flutter | `flutter analyze` and `flutter test` | Session, offline queue, updating the screens, and what the page may ask for |
+| Kotlin | `gradlew :app:testDebugUnitTest` in `app/android/` | Counting Reels and the limit, the planet's mood, when reminders come, finding the end of the night |
 | Native | Physical device, recorded results | Permissions, background behaviour, camera |
 
 - Run `npm run check` in `server/` (lint, tests) and `client/` (lint, tests, build), and `flutter analyze` and `flutter test` in `app/`. All must pass before a handoff.
