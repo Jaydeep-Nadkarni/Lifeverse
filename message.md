@@ -181,4 +181,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: None.
 - Next action: The user looks at it.
 
+## 2027-01-01 14:56 — CLAUDE — DONE
+- Task: One matching colour palette, total focused time, a futuristic city that grows with focus, and new timer and mood features.
+- Files: `server/src/modules/{focus,journal,life}/**`, `client/src/{focus,scenes,today,progress,city,components,lib}/**`, `client/src/index.css`, tests, docs.
+- Decisions: Colours follow one rule: every surface is a layer of the same blue, one yellow accent for what can be pressed, one colour per area (checked for colour blindness). The focus city is worked out from sessions and never loses anything. It belongs to no area. Sounds are made on the device. Mood and notes never reach the Coach. No new dependency.
+- Checks: server lint and 209 tests; client lint, 65 tests and build. Seen in a browser at desktop and phone size on made-up data, also with 260 buildings (about 10 ms per picture).
+- Blockers: The preview browser refuses real full screen, so only the page-filling view was seen. Sounds were measured, not heard. Android does not show labels, the city or mood yet.
+- Next action: The user looks at it.
+
 <!-- HANDOFF_ENTRIES_END -->

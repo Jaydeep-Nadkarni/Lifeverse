@@ -104,7 +104,7 @@ Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE`
 
 ## 3D scenes (web)
 
-Three.js draws the four worlds (Today, City, sign-in) and the timer. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
+Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, City) and the building that rises during a session. `towers.js` makes the buildings for both. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
 
 ```text
 { update(data), dispose() }

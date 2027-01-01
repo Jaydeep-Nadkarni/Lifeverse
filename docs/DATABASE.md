@@ -99,10 +99,18 @@ Indexes:
 
 ### focussessions
 
-`plannedMinutes`, optional `pillar` (the website does not send one), `startedAt`, `endsAt`, `status` (active, completed, ended), then on finishing `finishedAt`, `localDate`, `minutes`, `coins`, `xp`. Times come only from the server's clock.
+`plannedMinutes`, optional `label` (the user's own words) and `pillar` (the website does not send one), `startedAt`, `endsAt`, `status` (active, completed, ended), then on finishing `finishedAt`, `localDate`, `minutes`, `coins`, `xp`. Times come only from the server's clock.
 
 - Unique partial `{ userId: 1 }` where `status` is `active`: one running session per user
 - `{ userId: 1, localDate: 1 }` and `{ userId: 1, finishedAt: -1 }`
+
+The focus city is not stored. It is worked out from the sessions: one building each, and landmarks at 1, 5, 10, 25, 50 and 100 hours in total (`server/src/modules/focus/city.js`).
+
+### journalentries
+
+`localDate`, `mood` (1 to 5), `note`. Private: no coins, no score, and never given to the Coach.
+
+- Unique `{ userId: 1, localDate: 1 }`
 
 ### rewardentries (the ledger)
 
