@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Fragment, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
@@ -31,21 +31,36 @@ function goToArea(pillar) {
   document.getElementById(areaId(pillar))?.scrollIntoView({ behavior, block: 'start' });
 }
 
-export function TodayScreen({ request, user }) {
+// A new user starts without goals, and chooses their own.
+const NoGoals = ({ isToday }) => (
+  <Card aria-label="Goals" className="flex flex-col items-start gap-4">
+    <div>
+      <h2 className="text-xl font-extrabold">
+        {isToday ? 'No goals yet' : 'No goals on this day'}
+      </h2>
+      {isToday && (
+        <p className="mt-1 font-medium text-muted">
+          Choose what you want to do every day. You can also ask the Coach for ideas.
+        </p>
+      )}
+    </div>
+    {isToday && (
+      <Link
+        to="/goals"
+        className="inline-flex min-h-11 items-center rounded-xl bg-star px-5 font-extrabold text-ink transition hover:brightness-106"
+      >
+        Add your first goal
+      </Link>
+    )}
+  </Card>
+);
+
+export function TodayScreen({ request, user, onSave }) {
+  const navigate = useNavigate();
   // null means today, whatever day that is for the user when the page loads.
   const [date, setDate] = useState(null);
-  // New users get a first set of goals before their day is shown.
-  const load = useCallback(
-    async (path) => {
-      const day = await request(path);
-      if (!day.needsStarterGoals) return day;
-      await request('/habits/starter', { method: 'POST' });
-      return request(path);
-    },
-    [request],
-  );
   const { state, reload, retry } = useResource(
-    load,
+    request,
     date ? `/dashboard?date=${date}` : '/dashboard',
   );
   const localDate = state.data?.localDate;
@@ -84,21 +99,26 @@ export function TodayScreen({ request, user }) {
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { today, timezone, pillars, tasks, journal } = state.data;
+  const hasGoals = pillars.some(({ habits }) => habits.length > 0);
   const isShown = (card) => !user.hiddenCards?.includes(card);
   return (
     <div className="flex flex-col gap-5">
       <DayHeader
-        name={user.displayName}
+        name={user.displayName.trim().split(/\s+/)[0]}
+        place={user.place}
         day={state.data}
+        request={request}
+        onSave={onSave}
         withPicture={isShown('picture')}
         withTimer={isShown('timer')}
         onGoTo={(next) => setDate(next === today ? null : next)}
-        onPick={goToArea}
+        onPick={(id) => (id === 'tasks' && !isShown('tasks') ? navigate('/tasks') : goToArea(id))}
       />
       <RemindersInvite />
       {localDate === today && <ReportInvite request={request} today={today} />}
       <div className="gap-5 *:mb-5 *:break-inside-avoid md:columns-2">
-        {pillars.map(({ pillar, habits: goals }) => (
+        {!hasGoals && <NoGoals isToday={localDate === today} />}
+        {(hasGoals ? pillars : []).map(({ pillar, habits: goals }) => (
           <Card
             key={pillar}
             id={areaId(pillar)}
@@ -140,7 +160,9 @@ export function TodayScreen({ request, user }) {
             )}
           </Card>
         ))}
-        {isShown('tasks') && <DueTasks tasks={tasks} onComplete={actions.completeTask} />}
+        {isShown('tasks') && (
+          <DueTasks id={areaId('tasks')} tasks={tasks} onComplete={actions.completeTask} />
+        )}
         {isShown('weight') && (
           <WeightCard request={request} localDate={localDate} unit={user.weightUnit ?? 'kg'} />
         )}

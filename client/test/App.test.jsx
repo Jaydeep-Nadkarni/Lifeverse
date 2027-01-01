@@ -25,6 +25,7 @@ const emptyDay = {
 };
 const wallet = { coins: 7, xp: 150, level: 2, levelStartsAt: 100, nextLevelAt: 300 };
 const ANSWERS = {
+  '/weather': { place: null, now: null },
   '/rewards': wallet,
   '/focus': { active: null, minutesToday: 0, rewardLimitMinutes: 240, recent: [] },
   '/tasks/reminders': [],

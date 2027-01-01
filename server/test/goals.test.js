@@ -65,38 +65,10 @@ describe('rules', () => {
   });
 });
 
-describe('starter goals', () => {
-  it('are given once, also when asked at once, and hold what was asked for', async () => {
-    expect((await data(t.asBen('get', '/dashboard'))).needsStarterGoals).toBe(true);
-    await Promise.all([1, 2, 3].map(() => t.asBen('post', '/habits/starter')));
-    const goals = await data(t.asBen('get', '/habits'));
-    expect(goals.map(({ title, kind }) => `${title}: ${kind}`)).toEqual([
-      'Wake up: wake',
-      'Workout: gym',
-      'Push-ups: camera',
-      'Squats: camera',
-      'Earn ₹1,00,000: amount',
-      'Solve LeetCode: proof',
-      'No porn: sessions',
-      'Read a book: count',
-      'Skin care: check',
-    ]);
-    expect(goals.at(-1).schedule.timesPerWeek).toBe(3);
-    expect(goals.filter((goal) => goal.private).map(({ title }) => title)).toEqual(['No porn']);
-    expect((await data(t.asBen('get', '/dashboard'))).needsStarterGoals).toBe(false);
-    expect((await t.anyone('post', '/habits/starter')).status).toBe(401);
-  });
-
-  it('bring only the new ones to someone who had the first version', async () => {
-    const { User } = mongoose.models;
-    await User.updateOne(
-      { _id: t.ben.user.id },
-      { $set: { starterGoalsAt: new Date() }, $unset: { starterVersion: 1 } },
-    );
-    expect((await data(t.asBen('get', '/dashboard'))).needsStarterGoals).toBe(true);
-    const goals = await data(t.asBen('post', '/habits/starter'));
-    expect(goals.map(({ title }) => title)).toEqual(['Wake up', 'Workout']);
-  });
+it('leaves the goals of a new user empty', async () => {
+  expect(await data(t.asBen('get', '/habits'))).toEqual([]);
+  const { pillars } = await data(t.asBen('get', '/dashboard'));
+  expect(pillars.flatMap(({ habits }) => habits)).toEqual([]);
 });
 
 describe('a workout', () => {
@@ -301,7 +273,9 @@ describe('proof', () => {
   const verdict = { problem: '1. Two Sum', isCodingProblem: true, solves: true, comment: 'Nice.' };
   const answer = (changes) =>
     model.complete.mockResolvedValue({
-      toolCalls: [{ id: '1', name: 'report', arguments: JSON.stringify({ ...verdict, ...changes }) }],
+      toolCalls: [
+        { id: '1', name: 'report', arguments: JSON.stringify({ ...verdict, ...changes }) },
+      ],
     });
   const github = (text = 'def two_sum(): return []', status = 200) => {
     const fetched = vi.fn(async () => new Response(text, { status }));
@@ -381,7 +355,9 @@ describe('proof', () => {
       vi.setSystemTime(Date.now() + 10_000);
     }
     expect(fetched).not.toHaveBeenCalled();
-    expect(parseGithubUrl('https://github.com/a/b/commit/abc123')).toMatchObject({ type: 'commit' });
+    expect(parseGithubUrl('https://github.com/a/b/commit/abc123')).toMatchObject({
+      type: 'commit',
+    });
   });
 
   it('belongs to the owner of the goal', async () => {

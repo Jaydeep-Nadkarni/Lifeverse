@@ -36,6 +36,9 @@
   --color-career: #66a0ee;
   --color-wellness: #81eccc;
 
+  /* Tasks belong to no area. */
+  --color-tasks: #c2a8ff;
+
   --shadow-card: 0 18px 40px -28px rgb(5 12 38 / 0.9);
   --animate-pop: pop 0.3s ease-out;
 
@@ -58,8 +61,22 @@
     backdrop-filter: blur(12px);
     mask: linear-gradient(#000 60%, transparent);
   }
-  html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; scrollbar-gutter: stable; }
+  :root { --sky: linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink)); }
+  html { background: var(--sky) fixed; color: var(--color-paper); color-scheme: dark; scrollbar-gutter: stable; }
   body { word-spacing: 0.08em; }
+  /* Slim bars without arrows, on the same sky as the page. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  html::-webkit-scrollbar { background: var(--sky); }
+  ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: rgb(165 188 249 / 0.3) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--color-star); }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgb(165 188 249 / 0.3) transparent; }
+  }
   /* The sky, with a soft light from above and a sleeping city far away. */
   body::before {
     content: "";
@@ -69,7 +86,7 @@
     background:
       url("./assets/skyline.svg") bottom / 820px 150px repeat-x,
       radial-gradient(60rem 36rem at 78% -12%, rgb(165 188 249 / 0.34), transparent 70%),
-      linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink));
+      var(--sky);
   }
   h1, h2, h3 { font-family: var(--font-display); }
   strong { font-weight: var(--font-weight-extrabold); }
@@ -106,6 +123,10 @@
       rotate: 45deg;
     }
   }
+  /* No tiny arrows in number fields. */
+  input[type="number"] { appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
   :focus-visible { outline: 3px solid var(--color-star); outline-offset: 2px; }
 }
 

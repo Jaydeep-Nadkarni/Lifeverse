@@ -1,11 +1,22 @@
 import { useState } from 'react';
-import { Card, ErrorText, FIELD, FormActions, LABEL, PillarSelect } from '../components/ui.jsx';
+import { Card, ErrorText, FIELD, FormActions, LABEL } from '../components/ui.jsx';
+import { PillarSelect } from '../fields/PillarSelect.jsx';
+import { Select } from '../fields/Select.jsx';
+import { TimeField } from '../fields/TimeField.jsx';
 import { DAYS } from '../lib/options.js';
 import { fromTimeText, toTimeText } from '../lib/time.js';
 import { useAction } from '../lib/use-action.js';
 import { EXERCISES, GROWING, KINDS } from './kinds.js';
 
 const EARLIEST = 6 * 60;
+const HOW_OFTEN = [
+  { value: '', label: 'On these days' },
+  ...[1, 2, 3, 4, 5, 6].map((times) => ({
+    value: String(times),
+    label: times === 1 ? 'Once a week, any day' : `${times} times a week, any days`,
+  })),
+];
+const asOptions = (list) => list.map(({ id, name }) => ({ value: id, label: name }));
 const NEW_GOAL = {
   pillar: 'health',
   title: '',
@@ -39,17 +50,7 @@ function Schedule({ days, often, onDays, onOften }) {
     onDays(days.includes(id) ? days.filter((day) => day !== id) : [...days, id]);
   return (
     <div className="flex flex-col gap-3">
-      <label className={LABEL}>
-        How often
-        <select value={often} onChange={(event) => onOften(event.target.value)} className={FIELD}>
-          <option value="">On these days</option>
-          {[1, 2, 3, 4, 5, 6].map((times) => (
-            <option key={times} value={times}>
-              {times === 1 ? 'Once a week, any day' : `${times} times a week, any days`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="How often" options={HOW_OFTEN} value={String(often)} onChange={onOften} />
       {!often && (
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">Days</legend>
@@ -132,62 +133,40 @@ export function GoalForm({ goal, onSubmit, onCancel }) {
       </div>
       {!goal && (
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>
-            How it is measured
-            <select value={kind} onChange={(event) => chooseKind(event.target.value)} className={FIELD}>
-              {KINDS.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="How it is measured"
+            options={asOptions(KINDS)}
+            value={kind}
+            onChange={chooseKind}
+          />
           <p className="text-sm font-semibold text-muted">
             {KINDS.find(({ id }) => id === kind).hint}
           </p>
         </div>
       )}
       {!goal && kind === 'camera' && (
-        <label className={LABEL}>
-          Exercise
-          <select
-            value={exercise}
-            onChange={(event) => {
-              setExercise(event.target.value);
-              setUnit(EXERCISES.find(({ id }) => id === event.target.value).unit);
-            }}
-            className={FIELD}
-          >
-            {EXERCISES.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Exercise"
+          options={asOptions(EXERCISES)}
+          value={exercise}
+          onChange={(next) => {
+            setExercise(next);
+            setUnit(EXERCISES.find(({ id }) => id === next).unit);
+          }}
+        />
       )}
       {kind === 'wake' && (
         <div className="grid grid-cols-2 gap-4">
-          <label className={LABEL}>
-            Start with
-            <input
-              type="time"
-              required
-              value={toTimeText(Number(value))}
-              onChange={({ target }) => target.value && setValue(String(fromTimeText(target.value)))}
-              className={FIELD}
-            />
-          </label>
-          <label className={LABEL}>
-            Never earlier than
-            <input
-              type="time"
-              required
-              value={toTimeText(earliest)}
-              onChange={({ target }) => target.value && setEarliest(fromTimeText(target.value))}
-              className={FIELD}
-            />
-          </label>
+          <TimeField
+            label="Start with"
+            value={toTimeText(Number(value))}
+            onChange={(next) => setValue(String(fromTimeText(next)))}
+          />
+          <TimeField
+            label="Never earlier than"
+            value={toTimeText(earliest)}
+            onChange={(next) => setEarliest(fromTimeText(next))}
+          />
         </div>
       )}
       {!['sessions', 'gym', 'wake'].includes(kind) && (

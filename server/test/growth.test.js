@@ -269,4 +269,32 @@ describe('the profile', () => {
     const cleared = await data(t.asAsha('patch', '/me', { photo: null, heightCm: null }));
     expect(cleared).toMatchObject({ photo: null, heightCm: null });
   });
+
+  it('asks who someone is once, and accepts no answer', async () => {
+    const before = await data(t.asAsha('get', '/me'));
+    expect(before).toMatchObject({ birthDate: null, gender: null, welcomed: false });
+
+    const about = { birthDate: '2000-02-29', gender: 'female' };
+    expect(await data(t.asAsha('patch', '/me', about))).toMatchObject({
+      ...about,
+      welcomed: false,
+    });
+    const after = await data(t.asAsha('patch', '/me', { welcomed: true }));
+    expect(after).toMatchObject({ ...about, welcomed: true });
+    expect((await data(t.asBen('get', '/me'))).welcomed).toBe(false);
+
+    for (const wrong of [
+      { birthDate: '2001-02-29' },
+      { birthDate: '1899-12-31' },
+      { birthDate: '2999-01-01' },
+      { birthDate: '29-02-2000' },
+      { gender: 'x' },
+      { welcomed: false },
+      { welcomedAt: '2027-01-01' },
+    ]) {
+      expect((await t.asAsha('patch', '/me', wrong)).status).toBe(400);
+    }
+    const cleared = await data(t.asAsha('patch', '/me', { birthDate: null, gender: null }));
+    expect(cleared).toMatchObject({ birthDate: null, gender: null, welcomed: true });
+  });
 });

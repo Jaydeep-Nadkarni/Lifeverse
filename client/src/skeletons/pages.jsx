@@ -1,5 +1,5 @@
 import { Card, PageHeader, PillarIcon } from '../components/ui.jsx';
-import { PILLARS } from '../lib/options.js';
+import { DAY_BARS, PILLARS } from '../lib/options.js';
 import { Bone, Line, Skeleton, times } from './parts.jsx';
 import { CityShape, MountainShape, TowerShape, WorldsShape } from './scenes.jsx';
 
@@ -40,8 +40,8 @@ export const TodayShape = () => (
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <Bone className="my-1 h-7 w-48 sm:h-8" />
-          <Line className="w-36 sm:w-60" />
-          <Line className="w-40 sm:hidden" />
+          <Line className="w-48 sm:w-60" />
+          <Line className="w-14 sm:hidden" />
         </div>
         <div className="flex shrink-0 gap-2">
           <Bone className="size-11 rounded-xl" />
@@ -52,13 +52,10 @@ export const TodayShape = () => (
         <MountainShape />
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {PILLARS.map(({ id, name }) => (
+        {DAY_BARS.map(({ id, name }) => (
           <li key={id} className="card rounded-2xl px-4 py-3">
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
-                {name}
-              </span>
-              <Bone className="h-3 w-10" />
+            <span className="font-extrabold" style={{ color: `var(--color-${id})` }}>
+              {name}
             </span>
             <Bone className="mt-2 h-1.5" />
           </li>
@@ -622,6 +619,26 @@ export const ReelsShape = () => (
   </div>
 );
 
+const MenuShape = () => (
+  <div className="flex flex-col gap-5">
+    <PageHeader title="Menu" />
+    <Bone className="h-24 rounded-3xl" />
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {times(8, (index) => (
+        <Bone key={index} className="h-32 rounded-3xl" />
+      ))}
+    </div>
+  </div>
+);
+
+export const InviteShape = () => (
+  <div className="flex max-w-2xl flex-col gap-5">
+    <PageHeader title="Invite friends" />
+    <Bone className="h-72 rounded-3xl" />
+    <Bone className="h-44 rounded-3xl" />
+  </div>
+);
+
 const PAGES = {
   '/': <TodayShape />,
   '/goals': <GoalsShape />,
@@ -648,6 +665,8 @@ const PAGES = {
       <FocusCityShape />
     </Titled>
   ),
+  '/menu': <MenuShape />,
+  '/invite': <InviteShape />,
   '/rewards': <RewardsShape />,
   '/reels': <ReelsShape />,
   '/profile': <ProfileShape />,

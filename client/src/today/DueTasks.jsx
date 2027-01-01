@@ -47,12 +47,15 @@ function DueTask({ task, overdue, onComplete }) {
   );
 }
 
-export function DueTasks({ tasks, onComplete }) {
+export function DueTasks({ id, tasks, onComplete }) {
   const { due, overdue, completed } = tasks;
   return (
-    <Card aria-label="Tasks">
+    <Card id={id} aria-label="Tasks" className="scroll-mt-4">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-raised text-muted">
+        <span
+          aria-hidden="true"
+          className="grid size-10 place-items-center rounded-xl bg-raised text-muted"
+        >
           <ListTodo className="size-5" strokeWidth={2.5} />
         </span>
         <h2 className="text-xl font-extrabold">Tasks</h2>

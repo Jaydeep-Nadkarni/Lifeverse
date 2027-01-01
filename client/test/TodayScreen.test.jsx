@@ -34,7 +34,7 @@ beforeEach(() => {
   request = vi.fn();
   // Cards that load by themselves.
   send = (path, options) =>
-    /^\/(reports|weight)/.test(path) ? Promise.reject(new Error('Not needed')) : request(path, options);
+    /^\/(reports|weight|weather)/.test(path) ? Promise.reject(new Error('Not needed')) : request(path, options);
 });
 afterEach(cleanup);
 
@@ -131,16 +131,6 @@ describe('TodayScreen', () => {
     fireEvent.click(screen.getByLabelText('Pay rent'));
     expect(await screen.findByText('1 completed')).toBeTruthy();
     expect(screen.queryByText('Pay rent')).toBeNull();
-  });
-
-  it('gives a new user the first goals before showing the day', async () => {
-    request.mockResolvedValueOnce({ ...day(), needsStarterGoals: true }).mockResolvedValueOnce([]);
-    await open();
-    expect(request.mock.calls.map(([path]) => path)).toEqual([
-      '/dashboard',
-      '/habits/starter',
-      '/dashboard',
-    ]);
   });
 
   it('adds money on top of what is there', async () => {

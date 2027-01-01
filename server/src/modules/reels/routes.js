@@ -3,14 +3,14 @@ import { z } from 'zod';
 import { validate } from '../../http/validate.js';
 import { localDateSchema } from '../../shared/schemas.js';
 import { requireAuth } from '../auth/middleware.js';
-import { PACKS } from './rules.js';
+import { MOST_AT_ONCE } from './rules.js';
 import { buyReels, getReelsShop } from './service.js';
 
 const shopSchema = z.strictObject({ date: localDateSchema });
 const buySchema = z.strictObject({
   clientId: z.uuid(),
   localDate: localDateSchema,
-  reels: z.literal(PACKS.map(({ reels }) => reels)),
+  reels: z.number().int().min(1).max(MOST_AT_ONCE),
 });
 
 export function createReelsRoutes() {

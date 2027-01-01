@@ -13,9 +13,13 @@ The collections under "Later outlines" do not exist yet.
 | googleSub | String | required, unique; Google's stable account ID |
 | displayName | String | 1–80 characters |
 | timezone | String | valid IANA name, default `UTC` until the client sends one |
-| starterGoalsAt, starterVersion | Date, Number | when the first goals were added and which ones; null before |
 | motto, avatar, accent, photo, weightUnit, hiddenCards | | how the profile looks; `photo` is a small JPEG as a data URL |
 | heightCm | Number | 50–260 or null |
+| birthDate | String | `YYYY-MM-DD` or null |
+| gender | String | `male`, `female`, `other`, `unsaid` or null |
+| place | Object | `name`, `latitude`, `longitude` of the place for the weather, or null. `live` ones follow where the user is, rounded to about 10 km |
+| inviteCode, invitedBy | String, ObjectId | the own code (unique), and whose code was redeemed; null before |
+| welcomedAt | Date | when the welcome pages were finished; null shows them |
 
 Email is not stored until a feature needs it.
 
@@ -133,7 +137,7 @@ One report per calendar week (`week` is its Monday): the answers, the numbers of
 
 ### rewardentries (the ledger)
 
-`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task, achievement, city, reels, workout), `sourceId`, `pillar` (null if none), `title`.
+`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task, achievement, city, reels, workout, invite), `sourceId`, `pillar` (null if none), `title`.
 
 - Unique `{ userId: 1, sequence: -1 }`; `{ userId: 1, sourceType: 1, sourceId: 1 }`
 - Entries are never edited or deleted. A correction is a new entry with the opposite amounts.
@@ -156,6 +160,7 @@ Set in `server/src/modules/rewards/rules.js`.
 | Daily goal reached | 2 | 10 |
 | Daily goal partly reached | 1 | 5 |
 | Task completed: easy or not rated, medium, hard (its steps earn nothing themselves) | 2, 4, 8 | 5, 10, 20 |
+| A friend's invite code, once | 100 | — |
 
 The bonus depends on the length: 1.2 above 25 minutes, 1.5 from 45, 2 from 60, 2.5 from 75, 3 from 90, 3.5 from 100 and 5 for 120. The user asked that no screen mentions it.
 

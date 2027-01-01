@@ -22,7 +22,7 @@ const rewardEntrySchema = new mongoose.Schema(
     sourceType: {
       type: String,
       required: true,
-      enum: ['focus', 'habit', 'task', 'achievement', 'city', 'reels', 'workout'],
+      enum: ['focus', 'habit', 'task', 'achievement', 'city', 'reels', 'workout', 'invite'],
     },
     sourceId: { type: String, required: true },
     // Null for anything that belongs to no pillar.

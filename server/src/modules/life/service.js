@@ -6,8 +6,7 @@ import { getHabitTotals, getHabitsForDate, listHabitDays, listHabits } from '../
 import { getEntry } from '../journal/service.js';
 import { getPointsByDay, getRewards } from '../rewards/service.js';
 import { countDueTasks, getTaskTotal, getTasksForDate } from '../tasks/service.js';
-import { STARTER_VERSION } from '../habits/rules.js';
-import { getToday, hasStarterGoals } from '../users/service.js';
+import { getToday } from '../users/service.js';
 import { readBmi } from '../weight/service.js';
 import { MIN_RECORDED, pillarScore } from './score.js';
 
@@ -25,10 +24,9 @@ function summarise(habits) {
 export async function getDashboard(userId, requestedDate) {
   const { today, timezone } = await getToday(userId);
   const localDate = requestedDate ?? today;
-  const [habits, tasks, hasStarter, focus, journal, homeWorkout] = await Promise.all([
+  const [habits, tasks, focus, journal, homeWorkout] = await Promise.all([
     getHabitsForDate(userId, localDate, timezone),
     getTasksForDate(userId, localDate),
-    hasStarterGoals(userId, STARTER_VERSION),
     getFocusOn(userId, localDate),
     getEntry(userId, localDate),
     getHomeWorkout(userId, localDate),
@@ -38,7 +36,6 @@ export async function getDashboard(userId, requestedDate) {
     localDate,
     today,
     timezone,
-    needsStarterGoals: !hasStarter,
     pillars: PILLARS.map((pillar) => {
       const own = habits.filter((habit) => habit.pillar === pillar);
       return { pillar, habits: own, summary: summarise(own) };

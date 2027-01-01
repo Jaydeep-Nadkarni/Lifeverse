@@ -8,6 +8,11 @@ export const PILLARS = [
   { id: 'wellness', name: 'Wellness', icon: Flower2 },
 ];
 
+// The bars on the Today page. The user wants tasks there instead of wealth.
+export const DAY_BARS = ['health', 'tasks', 'career', 'wellness'].map(
+  (id) => PILLARS.find((pillar) => pillar.id === id) ?? { id: 'tasks', name: 'Tasks' },
+);
+
 export const DAYS = [
   { id: 1, short: 'Mon', name: 'Monday' },
   { id: 2, short: 'Tue', name: 'Tuesday' },
@@ -31,7 +36,9 @@ export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'
 
 // Rupees are grouped the way they are written in India: 1,00,000.
 export const formatNumber = (value, unit) =>
-  new Intl.NumberFormat(unit === '₹' ? 'en-IN' : undefined, { maximumFractionDigits: 2 }).format(value);
+  new Intl.NumberFormat(unit === '₹' ? 'en-IN' : undefined, { maximumFractionDigits: 2 }).format(
+    value,
+  );
 const SINGULAR = { times: 'time', problems: 'problem', pages: 'page', minutes: 'minute' };
 // A sign for money goes in front, and a word goes behind.
 export function formatAmount(value, unit) {

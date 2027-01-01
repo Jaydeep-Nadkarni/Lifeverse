@@ -2,14 +2,7 @@ import { Router } from 'express';
 import { validate } from '../../http/validate.js';
 import { requireAuth } from '../auth/middleware.js';
 import { localDateSchema } from '../../shared/schemas.js';
-import {
-  addStarterGoals,
-  clearRecord,
-  createHabit,
-  listHabits,
-  saveRecord,
-  updateHabit,
-} from './service.js';
+import { clearRecord, createHabit, listHabits, saveRecord, updateHabit } from './service.js';
 import {
   createHabitSchema,
   listHabitsSchema,
@@ -31,10 +24,6 @@ export function createHabitRoutes() {
   router.post('/habits', requireAuth, async (req, res) => {
     const input = validate(createHabitSchema, req.body);
     res.status(201).json({ data: await createHabit(req.auth.userId, input) });
-  });
-
-  router.post('/habits/starter', requireAuth, async (req, res) => {
-    res.json({ data: await addStarterGoals(req.auth.userId) });
   });
 
   router.patch('/habits/:habitId', requireAuth, async (req, res) => {

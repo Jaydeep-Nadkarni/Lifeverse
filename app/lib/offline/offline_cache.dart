@@ -84,7 +84,6 @@ class OfflineCache {
     _dashboards[today] = <String, dynamic>{
       'localDate': today,
       'today': today,
-      'needsStarterGoals': false,
       'pillars': [
         for (final pillar in _pillars)
           _summarised({

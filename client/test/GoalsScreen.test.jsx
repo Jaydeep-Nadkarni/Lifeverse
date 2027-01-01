@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
+import { choose } from './fields.js';
 import { GoalsScreen } from '../src/goals/GoalsScreen.jsx';
 
 const walk = {
@@ -57,7 +58,7 @@ describe('GoalsScreen', () => {
     await open([]);
     fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     fireEvent.change(screen.getByLabelText('Goal'), { target: { value: 'Read' } });
-    fireEvent.change(screen.getByLabelText('Area'), { target: { value: 'career' } });
+    choose('Area', 'Career');
     fireEvent.click(screen.getByLabelText('Sunday'));
     request.mockImplementationOnce(async (_, { body }) => ({ ...body, id: 'h2', archived: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }));
@@ -81,9 +82,9 @@ describe('GoalsScreen', () => {
     await open([]);
     fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     fireEvent.change(screen.getByLabelText('Goal'), { target: { value: 'Legs' } });
-    fireEvent.change(screen.getByLabelText('How it is measured'), { target: { value: 'camera' } });
-    fireEvent.change(screen.getByLabelText('Exercise'), { target: { value: 'squat' } });
-    fireEvent.change(screen.getByLabelText('How often'), { target: { value: '3' } });
+    choose('How it is measured', 'Counted by the camera');
+    choose('Exercise', 'Squats');
+    choose('How often', /^3 times/);
     fireEvent.click(screen.getByLabelText(/Grow by 1%/));
     request.mockImplementationOnce(async (_, { body }) => ({ ...body, id: 'h3', archived: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }));

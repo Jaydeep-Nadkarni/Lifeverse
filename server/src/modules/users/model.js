@@ -17,6 +17,7 @@ export const AVATARS = Object.freeze([
 ]);
 export const ACCENTS = Object.freeze(['gold', 'rose', 'mint', 'sky', 'violet']);
 export const WEIGHT_UNITS = Object.freeze(['kg', 'lb']);
+export const GENDERS = Object.freeze(['male', 'female', 'other', 'unsaid']);
 export const HEIGHT_CM = Object.freeze({ min: 50, max: 260 });
 export const CARDS = Object.freeze(['picture', 'timer', 'tasks', 'mood', 'weight']);
 
@@ -32,20 +33,34 @@ const userSchema = new mongoose.Schema(
       maxlength: 80,
     },
     timezone: { type: String, required: true, default: 'UTC' },
-    // When the first goals were added. Null for users who were not given any yet.
-    starterGoalsAt: { type: Date, default: null },
-    // Which version of the first goals they got. Missing for users from before there were versions.
-    starterVersion: { type: Number },
     motto: { type: String, default: '', maxlength: 100 },
     avatar: { type: String, enum: AVATARS, default: 'planet' },
     accent: { type: String, enum: ACCENTS, default: 'gold' },
     // A small square JPEG as a data URL. The website makes it from what the user chose.
     photo: { type: String, default: null },
+    // A calendar day such as 2000-01-31, so that no timezone can shift it.
+    birthDate: { type: String, default: null },
+    gender: { type: String, enum: [...GENDERS, null], default: null },
+    // Made when the user first opens the invitations.
+    inviteCode: { type: String, default: null },
+    // Whose code this user redeemed. It can be done once.
+    invitedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // When the user finished the welcome pages. Null shows them.
+    welcomedAt: { type: Date, default: null },
     heightCm: {
       type: Number,
       default: null,
       min: HEIGHT_CM.min,
       max: HEIGHT_CM.max,
+    },
+    // Where the weather on the Today page is from. Chosen by the user, never looked up by itself.
+    place: {
+      type: new mongoose.Schema(
+        // `live` places follow where the user is.
+        { name: String, latitude: Number, longitude: Number, live: Boolean },
+        { _id: false },
+      ),
+      default: null,
     },
     weightUnit: { type: String, enum: WEIGHT_UNITS, default: 'kg' },
     // Cards of the Today page that are switched off.
@@ -53,5 +68,11 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+userSchema.index(
+  { inviteCode: 1 },
+  { unique: true, partialFilterExpression: { inviteCode: { $type: 'string' } } },
+);
+userSchema.index({ invitedBy: 1 }, { sparse: true });
 
 export const User = mongoose.model('User', userSchema);

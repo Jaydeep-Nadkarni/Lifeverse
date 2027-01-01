@@ -2,7 +2,7 @@ import { Loader } from 'lucide-react';
 import { PILLARS } from '../lib/options.js';
 
 export const FIELD =
-  'w-full rounded-xl border border-line bg-deep/55 px-4 py-2.5 font-semibold text-paper [&>option]:bg-popup placeholder:text-muted/70 hover:border-muted/60 focus:border-star focus:outline-none';
+  'w-full rounded-xl border border-line bg-deep/55 px-4 py-2.5 font-semibold text-paper placeholder:text-muted/70 hover:border-muted/60 focus:border-star focus:outline-none';
 export const LABEL = 'flex flex-col gap-1.5 text-sm font-bold text-paper';
 
 const BUTTONS = {
@@ -14,7 +14,14 @@ const BUTTONS = {
 };
 const SIZES = { md: 'min-h-11 px-5 py-2', sm: 'min-h-9 px-3.5 py-1 text-sm', icon: 'size-10' };
 
-export function Button({ variant = 'primary', size = 'md', icon: Icon, className = '', children, ...rest }) {
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  icon: Icon,
+  className = '',
+  children,
+  ...rest
+}) {
   return (
     <button
       type="button"
@@ -28,9 +35,7 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, className
 }
 
 export function Card({ as: Tag = 'section', className = '', ...rest }) {
-  return (
-    <Tag className={`card rounded-3xl p-5 sm:p-6 ${className}`} {...rest} />
-  );
+  return <Tag className={`card rounded-3xl p-5 sm:p-6 ${className}`} {...rest} />;
 }
 
 export function PageHeader({ title, children }) {
@@ -67,7 +72,11 @@ export const Hint = ({ className = '', ...rest }) => (
 // A row of choices of which one is selected.
 export function Segments({ label, options, value, onChange, disabled }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 self-start rounded-xl bg-raised p-1">
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex flex-wrap gap-1 self-start rounded-xl bg-raised p-1"
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -96,25 +105,12 @@ const AREA_BOX = {
 export function PillarIcon({ pillar, className = 'size-10 rounded-xl' }) {
   const { icon: Icon } = PILLARS.find(({ id }) => id === pillar);
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center ${AREA_BOX[pillar]} ${className}`}>
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center ${AREA_BOX[pillar]} ${className}`}
+    >
       <Icon className="size-1/2" strokeWidth={2.5} />
     </span>
-  );
-}
-
-export function PillarSelect({ value, onChange, optional = false }) {
-  return (
-    <label className={LABEL}>
-      Area
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={FIELD}>
-        {optional && <option value="">None</option>}
-        {PILLARS.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { DateField } from '../components/DateField.jsx';
-import { Card, ErrorText, FIELD, FormActions, LABEL, PillarSelect } from '../components/ui.jsx';
+import { Card, ErrorText, FIELD, FormActions, LABEL } from '../components/ui.jsx';
+import { DateField } from '../fields/DateField.jsx';
+import { PillarSelect } from '../fields/PillarSelect.jsx';
+import { TimeField } from '../fields/TimeField.jsx';
 
 const NEW_TASK = { title: '', notes: '', pillar: null, dueDate: null, dueTime: null };
 
@@ -44,20 +46,14 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-3">
-        <label className={LABEL}>
-          Due date
-          <DateField value={dueDate} onChange={setDueDate} />
-        </label>
-        <label className={LABEL}>
-          Time
-          <input
-            type="time"
-            value={dueDate && dueTime}
-            disabled={!dueDate}
-            onChange={(event) => setDueTime(event.target.value)}
-            className={`${FIELD} disabled:opacity-50`}
-          />
-        </label>
+        <DateField label="Due date" value={dueDate} onChange={setDueDate} />
+        <TimeField
+          optional
+          label="Time"
+          value={dueDate && dueTime}
+          disabled={!dueDate}
+          onChange={setDueTime}
+        />
         <PillarSelect optional value={pillar} onChange={setPillar} />
       </div>
       <label className={LABEL}>
