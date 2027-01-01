@@ -8,17 +8,6 @@ import '../offline/offline_sync.dart';
 import 'google_auth.dart';
 import 'token_store.dart';
 
-class User {
-  const User({required this.displayName, required this.timezone});
-
-  User.fromJson(Json json)
-    : displayName = json['displayName'] as String,
-      timezone = json['timezone'] as String;
-
-  final String displayName;
-  final String timezone;
-}
-
 sealed class SessionState {
   const SessionState();
 }
@@ -33,7 +22,9 @@ class SignedOut extends SessionState {
 
 class SignedIn extends SessionState {
   const SignedIn(this.user);
-  final User user;
+
+  /// As the server describes them.
+  final Json user;
 }
 
 class SessionFailed extends SessionState {
@@ -73,7 +64,7 @@ class Session extends ValueNotifier<SessionState> {
     }
     // Start at once with the saved user, and check with the server meanwhile.
     await offline.load();
-    if (offline.user case final user?) value = SignedIn(User.fromJson(user));
+    if (offline.user case final user?) value = SignedIn(user);
     try {
       await _enter(await request('GET', '/me'));
     } on ApiException catch (error) {
@@ -96,7 +87,7 @@ class Session extends ValueNotifier<SessionState> {
   Future<void> _enter(Json user) async {
     await offline.setUser(user);
     // The user may have signed out while this was on its way.
-    if (_token != null) value = SignedIn(User.fromJson(user));
+    if (_token != null) value = SignedIn(user);
   }
 
   Future<dynamic> request(String method, String path, [Json? body]) async {
@@ -116,15 +107,20 @@ class Session extends ValueNotifier<SessionState> {
 
   Future<void> signOut() async {
     final token = _token;
-    await _forget();
-    await offline.clear();
-    await _google.signOut();
+    await forget();
     // This phone is signed out either way. If this fails, the session expires by itself.
     try {
       await _api.send('DELETE', '/auth/session', token: token);
     } on ApiException catch (error) {
       debugPrint('Sign-out: $error');
     }
+  }
+
+  /// Removes everything of this user from the phone, also when the account itself is gone.
+  Future<void> forget() async {
+    await _forget();
+    await offline.clear();
+    await _google.signOut();
   }
 
   Future<void> _forget() async {

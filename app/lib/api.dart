@@ -44,7 +44,8 @@ class ApiClient {
       response = await _http
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 15));
+          // A free server that fell asleep needs about a minute.
+          .timeout(const Duration(seconds: 90));
     } on Exception {
       throw const ApiException('UNREACHABLE', 'Cannot reach LIFEVERSE. Check your connection.');
     }

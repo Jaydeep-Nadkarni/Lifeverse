@@ -1,6 +1,7 @@
 import { Maximize, Minimize } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui.jsx';
+import { useBackStep } from '../phone/bridge.js';
 import { SoundPicker } from './SoundPicker.jsx';
 
 const ignore = () => {};
@@ -8,6 +9,7 @@ const ignore = () => {};
 // Holds the timer before, during and after a session, so that sound and full screen carry on.
 export function FocusFrame({ children }) {
   const [full, setFull] = useState(false);
+  useBackStep(full, () => setFull(false));
 
   // The timer fills the page. The browser also hides itself where that is allowed, which it is not
   // on every phone.

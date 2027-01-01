@@ -1,16 +1,21 @@
 import { Download, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { callApp, inApp } from '../phone/bridge.js';
 import { Button, Card, ErrorText, FIELD, Hint, LABEL } from './ui.jsx';
 
 const CONFIRMATION = 'DELETE';
 
-function save(data) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-  );
+async function save(data) {
+  const name = `lifeverse-${data.exportedAt.slice(0, 10)}.json`;
+  const text = JSON.stringify(data, null, 2);
+  if (inApp()) {
+    await callApp('saveFile', { name, text });
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `lifeverse-${data.exportedAt.slice(0, 10)}.json`;
+  link.download = name;
   link.click();
   URL.revokeObjectURL(url);
 }

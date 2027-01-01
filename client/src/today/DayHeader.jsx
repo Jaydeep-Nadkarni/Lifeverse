@@ -38,14 +38,18 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
   );
   return (
     <header>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             {isToday ? `Hello, ${name}` : formatDate(localDate)}
           </h1>
           <p className="font-bold text-muted">
             {isToday ? (
-              `${formatDate(localDate)} · ${describe(pillars)}`
+              <>
+                {formatDate(localDate)}
+                <span className="max-sm:hidden"> · </span>
+                <span className="max-sm:block">{describe(pillars)}</span>
+              </>
             ) : (
               <button
                 type="button"
@@ -57,7 +61,7 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
             )}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
             aria-label="Previous day"

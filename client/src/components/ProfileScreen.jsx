@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { inApp } from '../phone/bridge.js';
+import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
 import { AccountData } from './AccountData.jsx';
 import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from './ui.jsx';
@@ -73,7 +75,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
           <ErrorText>{save.status === 'failed' && save.message}</ErrorText>
         </div>
       </Card>
-      <NotificationSettings />
+      {inApp() ? <FocusAlertSettings /> : <NotificationSettings />}
       <AccountData request={request} onDeleted={onDeleted} />
     </div>
   );

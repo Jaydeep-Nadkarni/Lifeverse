@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:lifeverse/api.dart';
-import 'package:lifeverse/app.dart';
 import 'package:lifeverse/session/session.dart';
 
 import 'fakes.dart';
@@ -30,7 +29,7 @@ void main() {
     expect(sent.url.toString(), 'https://api.test/api/v1/auth/google');
     expect(jsonDecode(sent.body), {'credential': 'google-token', 'timezone': 'Asia/Kolkata'});
     expect(store.token, 'abc');
-    expect((session.value as SignedIn).user.displayName, 'Asha');
+    expect((session.value as SignedIn).user['displayName'], 'Asha');
   });
 
   test('continues a saved session', () async {
@@ -77,38 +76,11 @@ void main() {
     await check(rejected, 'UNAUTHENTICATED');
   });
 
-  testWidgets('shows a message when Google sign-in is cancelled, then works', (tester) async {
+  test('a cancelled Google sign-in changes nothing', () async {
     final google = FakeGoogle()..cancels = true;
-    final session = sessionWith(
-      (request) async => reply(200, {
-        'data': request.method == 'POST'
-            ? {'token': 'abc', 'user': user}
-            : {
-                'localDate': '2027-01-04',
-                'today': '2027-01-04',
-                'pillars': <Object>[],
-                'tasks': {'due': <Object>[], 'overdue': <Object>[], 'completed': 0},
-              },
-      }),
-      FakeStore(),
-      google: google,
-    );
+    final session = sessionWith((_) async => rejected, FakeStore(), google: google);
     await session.restore();
-    await tester.pumpWidget(LifeverseApp(session: session));
-    await tester.tap(find.text('Sign in with Google'));
-    await tester.pumpAndSettle();
-    expect(find.text('Did not finish.'), findsOneWidget);
-
-    google.cancels = false;
-    await tester.tap(find.text('Sign in with Google'));
-    await tester.pumpAndSettle();
-    expect(find.text('Monday, January 4, 2027'), findsOneWidget);
-
-    // Losing the session closes open pages too.
-    await tester.tap(find.byTooltip('Profile'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in with Google'), findsOneWidget);
+    await expectLater(session.signIn(), failsWith('GOOGLE_SIGN_IN'));
+    expect(session.value, isA<SignedOut>());
   });
 }

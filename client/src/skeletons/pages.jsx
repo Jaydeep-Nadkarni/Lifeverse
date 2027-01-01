@@ -37,12 +37,13 @@ const TodayGoal = () => (
 export const TodayShape = () => (
   <div className="flex flex-col gap-5">
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <Bone className="my-1 h-7 w-48 sm:h-8" />
-          <Line className="w-60" />
+          <Line className="w-36 sm:w-60" />
+          <Line className="w-40 sm:hidden" />
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Bone className="size-11 rounded-xl" />
           <Bone className="size-11 rounded-xl" />
         </div>
@@ -458,6 +459,44 @@ const Titled = ({ title, children }) => (
   </div>
 );
 
+export const ReelsShape = () => (
+  <div className="flex flex-col gap-5">
+    <PageHeader title="Reels and Shorts" />
+    <Card className="flex flex-col gap-5">
+      <div className="flex items-center gap-4">
+        <Bone className="size-14 rounded-2xl" />
+        <div>
+          <Line className="w-24" />
+          <Bone className="my-1 h-9 w-36" />
+          <Line className="w-16" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Bone className="h-[4.25rem] rounded-2xl" />
+        <Bone className="h-[4.25rem] rounded-2xl" />
+      </div>
+    </Card>
+    <Card className="flex items-center justify-between gap-4">
+      <div>
+        <Line className="w-44" />
+        <Line size="sm" className="w-36" />
+      </div>
+      <Bone className="h-8 w-14" />
+    </Card>
+    <Card className="flex flex-col gap-3">
+      <h2 className={TITLE}>Last 7 days</h2>
+      <ul className="divide-y divide-line/60">
+        {times(7, (index) => (
+          <li key={index} className="flex justify-between gap-3 py-2.5">
+            <Line className="w-32" />
+            <Line className="w-24" />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  </div>
+);
+
 const PAGES = {
   '/': <TodayShape />,
   '/goals': <GoalsShape />,
@@ -482,6 +521,7 @@ const PAGES = {
     </Titled>
   ),
   '/rewards': <RewardsShape />,
+  '/reels': <ReelsShape />,
   '/profile': <ProfileShape />,
 };
 

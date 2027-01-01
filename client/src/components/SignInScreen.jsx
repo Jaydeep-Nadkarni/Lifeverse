@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { inApp } from '../phone/bridge.js';
+import { PhoneSignIn } from '../phone/PhoneSignIn.jsx';
 import { Scene3D } from '../scenes/Scene3D.jsx';
 import { GoogleButton } from './GoogleButton.jsx';
 import { ErrorText } from './ui.jsx';
@@ -47,7 +49,9 @@ export function SignInScreen({ onSignIn }) {
           </p>
         </div>
         <div className="flex flex-col items-center gap-3">
-          {CLIENT_ID ? (
+          {inApp() ? (
+            <PhoneSignIn busy={busy} onPress={() => handleCredential()} />
+          ) : CLIENT_ID ? (
             <GoogleButton clientId={CLIENT_ID} onCredential={handleCredential} />
           ) : (
             <p role="alert" className="font-bold text-star">

@@ -12,7 +12,7 @@ Each folder stands alone, with its own dependencies. Product and engineering doc
 
 ## Run locally
 
-Needs Node.js 22.22 or newer, and Flutter for the app. In each folder, first copy `.env.example` to `.env`.
+Needs Node.js 22.22 or newer, and Flutter for the app. The app shows the website, so run `npm install` in `client/` before building it. In each folder, first copy `.env.example` to `.env`.
 
 ```sh
 cd server && npm install && npm run dev                      # http://localhost:4000
@@ -48,6 +48,14 @@ The free plan allows only a few requests a minute and a limited number a day, fo
 ## Use the app on a phone
 
 To use the app on a real phone, set `API_URL` in `app/.env` to this computer's address on your Wi-Fi, such as `http://192.168.1.20:4000`.
+
+To make a file you can install, connected to the hosted server:
+
+```powershell
+cd app; flutter build apk --release --dart-define-from-file=.env --dart-define=API_URL=https://lifeverse-glfv.onrender.com
+```
+
+The result is `app/build/app/outputs/flutter-apk/app-release.apk`. It is signed with this computer's debug key, so Google sign-in works only if that key's SHA-1 is registered (see above).
 
 Before a handoff, run `npm run check` in `server/` and `client/`, and `flutter analyze` and `flutter test` in `app/`.
 

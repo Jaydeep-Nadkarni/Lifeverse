@@ -4,7 +4,7 @@ export function Reminders({ due, onDismiss }) {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 top-4 z-30 flex flex-col items-end gap-2 sm:left-auto sm:w-80"
+      className="fixed inset-x-4 top-[calc(1rem+var(--space-top))] z-30 flex flex-col items-end gap-2 sm:left-auto sm:w-80"
     >
       {due.map(({ id, title, dueTime }) => (
         <div

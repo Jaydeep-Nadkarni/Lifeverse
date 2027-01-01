@@ -1,0 +1,196 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { App } from '../src/App.jsx';
+
+vi.mock('../src/scenes/Scene3D.jsx', () => ({ Scene3D: () => null }));
+
+const user = { id: 'u1', displayName: 'Asha', timezone: 'Asia/Kolkata' };
+const day = {
+  localDate: '2027-01-04',
+  today: '2027-01-04',
+  pillars: ['health', 'wealth', 'career', 'wellness'].map((pillar) => ({
+    pillar,
+    habits: [],
+    summary: { scheduled: 0, completed: 0, partial: 0, skipped: 0 },
+  })),
+  tasks: { due: [], overdue: [], completed: 0 },
+  focus: { minutes: 0, totalMinutes: 0 },
+  journal: null,
+};
+const off = { agreed: false, running: false, mayBeRestricted: true, blocking: false };
+const noReels = { ...off, limitMinutes: 15, today: '2027-01-04', days: '{}' };
+
+// Stands in for the Android app.
+let calls;
+let now;
+let answers;
+const event = (name, data) =>
+  act(async () => {
+    window.lifeverseApp.onmessage({ data: JSON.stringify({ event: name, data }) });
+  });
+const named = (name) => calls.filter((call) => call.name === name);
+
+beforeEach(() => {
+  // As in newer browsers, where it returns a promise.
+  window.scrollTo = async () => {};
+  calls = [];
+  now = {
+    session: { status: 'signedIn', user },
+    connection: { isOffline: false, isSlow: false, waiting: 0 },
+    space: { top: 30, bottom: 20, keyboard: false },
+    path: null,
+  };
+  answers = {
+    start: () => now,
+    request: ({ path }) => {
+      if (path.startsWith('/dashboard')) return day;
+      if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
+      return path === '/city' ? { districts: [] } : [];
+    },
+    reels: () => noReels,
+  };
+  window.lifeverseApp = {
+    async postMessage(text) {
+      const { id, name, input } = JSON.parse(text);
+      calls.push({ name, input });
+      let answer;
+      try {
+        answer = { id, data: (await answers[name]?.(input)) ?? null };
+      } catch (error) {
+        answer = { id, error };
+      }
+      this.onmessage({ data: JSON.stringify(answer) });
+    },
+  };
+});
+afterEach(() => {
+  cleanup();
+  delete window.lifeverseApp;
+});
+
+const open = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+
+it('shows the same screens, and leaves the session and the network to the app', async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  open();
+  expect(await screen.findByText('Hello, Asha')).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(named('request').map(({ input }) => input.path)).toContain('/dashboard');
+  expect(document.documentElement.style.getPropertyValue('--space-top')).toBe('30px');
+  expect(screen.getByRole('link', { name: 'Reels' })).toBeTruthy();
+});
+
+it('signs in through the app and shows why it failed', async () => {
+  now.session = { status: 'signedOut' };
+  answers.signIn = () => {
+    throw { code: 'CANCELLED', message: 'Did not finish.' };
+  };
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Did not finish.');
+  await event('session', { status: 'signedIn', user });
+  expect(await screen.findByText('Hello, Asha')).toBeTruthy();
+});
+
+it('says when it is offline, and asks before signing out loses changes', async () => {
+  open();
+  await screen.findByText('Hello, Asha');
+  await event('connection', { isOffline: true, isSlow: false, waiting: 2 });
+  expect(screen.getByText('You are offline. 2 changes saved on this phone.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+  await waitFor(() => expect(named('sync')).toHaveLength(1));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(named('signOut')).toHaveLength(0);
+  await event('back');
+  expect(screen.queryByRole('button', { name: 'Stay' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }));
+  expect(named('signOut')).toHaveLength(1);
+});
+
+it('goes back to Today first, and only then leaves the app', async () => {
+  open('/reels');
+  await screen.findByRole('button', { name: 'Turn on' });
+  await event('back');
+  expect(await screen.findByText('Hello, Asha')).toBeTruthy();
+  expect(named('exit')).toHaveLength(0);
+  await event('back');
+  expect(named('exit')).toHaveLength(1);
+});
+
+it('reads again when the user comes back or a slow server has answered', async () => {
+  open();
+  await screen.findByText('Hello, Asha');
+  const days = () => named('request').filter(({ input }) => input.path === '/dashboard').length;
+  const before = days();
+  await event('fresh');
+  await waitFor(() => expect(days()).toBe(before + 1));
+});
+
+it('turns Reels on only after a clear yes, and says what is left to do', async () => {
+  answers.reels = ({ action }) => ({ ...noReels, agreed: action === 'agree' });
+  open('/reels');
+  fireEvent.click(await screen.findByRole('button', { name: 'Turn on' }));
+  expect(screen.getByText(/Nothing is sent to LIFEVERSE/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+  expect(named('reels').map(({ input }) => input.action)).not.toContain('agree');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+  fireEvent.click(screen.getByRole('button', { name: 'I agree' }));
+  expect(await screen.findByText(/One step left/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Open accessibility settings' }));
+  expect(named('reels').at(-1).input.action).toBe('openAccessibilitySettings');
+});
+
+it('shows the count, and saves the limit when the slider is let go', async () => {
+  const days = {
+    '2027-01-03': { youtube: { reels: 1, ms: 20_000 } },
+    '2027-01-04': {
+      instagram: { reels: 10, ms: 240_000 },
+      youtube: { reels: 2, ms: 61_000 },
+    },
+  };
+  answers.reels = () => ({
+    ...noReels,
+    agreed: true,
+    running: true,
+    blocking: true,
+    days: JSON.stringify(days),
+  });
+  open('/reels');
+  expect(await screen.findByText('12 videos')).toBeTruthy();
+  expect(screen.getAllByText('12 videos · 5 min')).toHaveLength(1);
+  expect(screen.getByText('1 video · under 1 min')).toBeTruthy();
+  expect(screen.getAllByText('Not counted')).toHaveLength(5);
+
+  const slider = screen.getByRole('slider', { name: 'Limit' });
+  fireEvent.change(slider, { target: { value: '0' } });
+  expect(screen.getByText('Always closed')).toBeTruthy();
+  const choices = () => named('reels').filter(({ input }) => input.action === 'setBlocking');
+  expect(choices()).toHaveLength(0);
+  fireEvent.pointerUp(slider);
+  expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, minutes: 0 }]);
+});
+
+it('has the phone give the alert and save the file', async () => {
+  answers.alert = () => ({ enabled: true, allowed: true, exact: false });
+  const all = answers.request;
+  answers.request = (input) =>
+    input.path === '/me/export' ? { exportedAt: '2027-01-04T10:00:00Z' } : all(input);
+  open('/profile');
+  expect(await screen.findByText(/may come late/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('switch', { name: /Alert me/ }));
+  await waitFor(() => expect(named('alert').at(-1).input.action).toBe('turnOff'));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
+  await waitFor(() => expect(named('saveFile')).toHaveLength(1));
+  expect(named('saveFile')[0].input.name).toBe('lifeverse-2027-01-04.json');
+});

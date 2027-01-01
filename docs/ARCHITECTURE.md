@@ -2,7 +2,7 @@
 
 ## Repository layout
 
-Three self-contained folders. Each has its own dependencies, lockfile, env file and deployment, and none imports code from another.
+Three self-contained folders. Each has its own dependencies, lockfile, env file and deployment, and none imports code from another. One thing crosses over: building the app also builds the website, which it shows.
 
 ```text
 server/   Express modular monolith
@@ -13,7 +13,19 @@ docs/
 
 The HTTP API in `API_SPEC.md` is the only contract between them. Where the client or app needs a fixed value such as a pillar ID, it defines its own copy.
 
-In `app/`, Flutter talks to Kotlin through platform channels: Kotlin does the native work and sends small results to Dart.
+## The website inside the app (Android)
+
+The app shows the website's own screens, so both always look the same and every feature, including the 3D scenes and the camera, is built once. Its files are packed into the app, so it opens without a connection. What only a phone can do stays native.
+
+```text
+client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <->  session, offline, alert, Reels
+```
+
+- `WebPage.kt` serves the files under `https://appassets.androidplatform.net`, which Android reserves for this. Only this address can open there and only it can talk to the app. Links go to the user's browser.
+- The page asks by name (`request`, `signIn`, `alert`, `reels` and a few more) and Dart decides. The session token never reaches the page.
+- The app tells the page about the session, the connection, the edges of the screen and the back button. In a browser `window.lifeverseApp` does not exist, and the website works as usual.
+- Gradle runs `npm run build:app` in `client/` before each build, if something changed there.
+- It needs Android System WebView 111 or newer (2023), which the Play Store keeps up to date. An older one gets a message.
 
 ## Configuration
 
@@ -83,10 +95,10 @@ The Google verifier is injected into `createApp`. Tests use a fake one; there is
 The server is the source of truth. `app/lib/offline/` sits between the screens and the API:
 
 - `OfflineCache` keeps the last answers for the dashboard (7 days), habits and tasks, and shows them with the phone's own changes added. A new day that was never loaded is worked out from the saved habits and open tasks.
-- `OfflineSync` saves a change on the phone before sending it, then sends changes one at a time, oldest first. It tries again on the next request, when the app returns to the front, and every 30 seconds while the app is open. Nothing is sent while the app is closed.
+- `OfflineSync` saves a change on the phone before sending it, then sends changes one at a time, oldest first. If the server takes longer than four seconds, for example because a free host put it to sleep, the saved data is shown and read again once it answers. It tries again on the next request, when the app returns to the front, and every 30 seconds while the app is open. Nothing is sent while the app is closed.
 - `OfflineStore` keeps all of this in one private file, for one user. Signing out deletes it, after a warning if changes are waiting. An expired session keeps it for the next sign-in, and another user's sign-in drops it.
 
-Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE` for a day) and tasks (`clientId` on creation). Creating or editing habits, focus sessions, rewards and the profile need a connection.
+Only changes that are safe to send twice may wait: goal records (`PUT`/`DELETE` for a day, of every kind) and tasks with their steps (`clientId` on creation). Everything else needs a connection, such as editing goals, the timer, GitHub proof, mood, the Coach and the city.
 
 - The last write the server receives wins.
 - A refused change is dropped and the user is told. It never blocks the ones behind it. Outages and server errors are retried.
@@ -95,18 +107,26 @@ Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE`
 
 ## Focus alert (Android)
 
-`FocusAlert.kt` sets one Android alarm for the end of the running session, so it comes with the screen off or the app closed. The switch on the Focus screen is off until the user turns it on.
+`FocusAlert.kt` sets one Android alarm for the end of the running session, so it comes with the screen off or the app closed. The switch in Profile is off until the user turns it on.
 
-- The app passes on what `GET /focus` says each time the Focus screen loads. A session started or stopped on the web is therefore unknown to the phone until then.
+- The app passes on what `GET /focus` says each time the Timer page loads. A session started or stopped on the web is therefore unknown to the phone until then.
 - The end time is saved on the phone, and the alarm is set again after a restart, an app update, or when exact alarms are allowed.
 - Whoever notices the end first, the alarm or the open app, alerts. It never alerts twice for one session.
 - Stopping the session or signing out cancels it.
 
-## Loading states (web)
+## Reels and Shorts (Android)
+
+`ReelsService.kt` is an accessibility service that Android wakes only for Instagram and YouTube. It looks for the named parts of the Reels or Shorts player, counts the stops of its pager and the time it is visible, and presses "back" for the user once their own limit is reached.
+
+- It starts only after a clear yes in the app and a switch in the phone's settings. It reads no text and does not know which videos are shown.
+- Only totals per day and app are kept, for 30 days, on the phone. They are never sent, and the Coach cannot see or change anything here.
+- The count is an estimate. An update of Instagram or YouTube can rename the parts, and then counting and closing stop until `ReelsApp` in `ReelsLog.kt` is corrected.
+
+## Loading states
 
 While data is on its way, a page shows its own shape: `client/src/skeletons/pages.jsx` has one per page and per part that loads by itself. They copy the layout of the real page, so change both together. A screen reader hears one sentence instead. `App.jsx` shows the same shape before the user is known, and `Scene3D` shows a flat outline until the scene is drawn.
 
-## 3D scenes (web)
+## 3D scenes
 
 Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, City) and the building that rises during a session. `towers.js` makes the buildings for both. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
 
@@ -116,9 +136,9 @@ Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, Ci
 
 - `Scene3D.jsx` is the only component that touches it. It loads Three.js only when needed and shows a plain fallback if WebGL is missing.
 - Everything a scene shows is also on the page as text or buttons, so the page works without it. With "reduced motion" the scenes stand still.
-- The renderer for Android is still open. See spike S4 in `ROADMAP.md`.
+- The app shows the same scenes. See spike S4 in `ROADMAP.md`.
 
-## Counting exercise (web)
+## Counting exercise
 
 `client/src/exercise/` counts push-ups and squats. MediaPipe finds the body in the camera picture inside the browser, and `reps.js` counts from the joint angles. Pictures are never stored or sent; the server receives only the number.
 
@@ -143,7 +163,8 @@ Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, Ci
 | HTTP | Vitest + Supertest | Validation, error shape, auth, ownership |
 | Persistence | Vitest + real MongoDB | Unique indexes, idempotency, transactions (from M1) |
 | Web components | Vitest + Testing Library | Loading, empty, error and success states |
-| Flutter | `flutter analyze` and `flutter test` | Dart logic, widget states, offline queue (M2) |
+| Flutter | `flutter analyze` and `flutter test` | Session, offline queue, and what the page may ask for |
+| Kotlin | `gradlew :app:testDebugUnitTest` in `app/android/` | Counting Reels |
 | Native | Physical device, recorded results | Permissions, background behaviour, camera |
 
 - Run `npm run check` in `server/` (lint, tests) and `client/` (lint, tests, build), and `flutter analyze` and `flutter test` in `app/`. All must pass before a handoff.

@@ -39,6 +39,19 @@
 }
 
 @layer base {
+  /* What the phone covers at the edges of the screen. In the Android app, the app sets these. */
+  :root { --space-top: 0px; --space-bottom: env(safe-area-inset-bottom); }
+  /* Keeps the phone's clock readable above a page that scrolls. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    height: var(--space-top);
+    pointer-events: none;
+    backdrop-filter: blur(12px);
+    mask: linear-gradient(#000 60%, transparent);
+  }
   html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; scrollbar-gutter: stable; }
   /* The sky, with a soft light from above and a sleeping city far away. */
   body::before {
@@ -162,9 +175,12 @@
     flex-direction: column;
     justify-content: safe center;
     overflow: auto;
+    border: solid transparent;
+    border-width: var(--space-top) 0 var(--space-bottom);
     background:
       radial-gradient(60rem 36rem at 50% -12%, rgb(165 188 249 / 0.34), transparent 70%),
       linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink));
+    background-origin: border-box;
   }
   .focus-full > * { width: 100%; max-width: 70rem; margin-inline: auto; }
 }
