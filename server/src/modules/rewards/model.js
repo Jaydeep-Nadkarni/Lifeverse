@@ -1,7 +1,16 @@
 import mongoose from 'mongoose';
+import { PILLARS } from '../../constants.js';
 
-const userId = { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true };
-const wholeNumber = { type: Number, required: true, validate: Number.isInteger };
+const userId = {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'User',
+  required: true,
+};
+const wholeNumber = {
+  type: Number,
+  required: true,
+  validate: Number.isInteger,
+};
 
 // Append-only. Corrections are new entries with opposite amounts.
 const rewardEntrySchema = new mongoose.Schema(
@@ -10,8 +19,14 @@ const rewardEntrySchema = new mongoose.Schema(
     sequence: wholeNumber,
     coins: wholeNumber,
     xp: wholeNumber,
-    sourceType: { type: String, required: true, enum: ['focus', 'habit', 'task'] },
+    sourceType: {
+      type: String,
+      required: true,
+      enum: ['focus', 'habit', 'task', 'achievement', 'city'],
+    },
     sourceId: { type: String, required: true },
+    // Null for anything that belongs to no pillar.
+    pillar: { type: String, enum: [...PILLARS, null], default: null },
     // What the reward was for, kept so history still reads well after a rename or deletion.
     title: { type: String, required: true },
   },

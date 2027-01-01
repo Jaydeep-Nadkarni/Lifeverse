@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
-import { toLocalDate } from '../../shared/local-date.js';
+import { addDays, listDays, toLocalDate } from '../../shared/local-date.js';
 import { FOCUS_REWARD_LIMIT_MINUTES, focusReward } from '../rewards/rules.js';
 import { withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
@@ -38,7 +38,10 @@ async function minutesOn(userId, localDate, session = null) {
 async function finish(userId, sessionId) {
   const { timezone } = await getToday(userId);
   return withRewards(userId, async ({ session, setReward }) => {
-    const focus = await FocusSession.findOne({ _id: sessionId, userId }).session(session);
+    const focus = await FocusSession.findOne({
+      _id: sessionId,
+      userId,
+    }).session(session);
     if (!focus) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Focus session not found.');
     if (focus.status !== 'active') return focus;
 
@@ -61,6 +64,7 @@ async function finish(userId, sessionId) {
       sourceType: 'focus',
       sourceId: focus.id,
       title: `${minutes} minutes of focus`,
+      pillar: focus.pillar,
       ...reward,
     });
     return focus;
@@ -116,4 +120,58 @@ export async function finishFocus(userId, sessionId) {
     throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Focus session not found.');
   }
   return toSession(await finish(userId, sessionId));
+}
+
+// Minutes and sessions on each of the last days, today included.
+export async function getFocusHistory(userId, days) {
+  await findActive(userId);
+  const { today } = await getToday(userId);
+  const from = addDays(today, 1 - days);
+  const groups = await FocusSession.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(userId),
+        status: { $ne: 'active' },
+        localDate: { $gte: from, $lte: today },
+        minutes: { $gte: 1 },
+      },
+    },
+    {
+      $group: {
+        _id: '$localDate',
+        minutes: { $sum: '$minutes' },
+        sessions: { $sum: 1 },
+      },
+    },
+  ]);
+  const found = new Map(groups.map(({ _id, minutes, sessions }) => [_id, { minutes, sessions }]));
+  return listDays(from, today).map((localDate) => ({
+    localDate,
+    ...(found.get(localDate) ?? { minutes: 0, sessions: 0 }),
+  }));
+}
+
+// For achievements: totals over the whole history.
+export async function getFocusTotals(userId) {
+  const [totals] = await FocusSession.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(userId),
+        status: { $ne: 'active' },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        minutes: { $sum: '$minutes' },
+        fullSessions: {
+          $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] },
+        },
+      },
+    },
+  ]);
+  return {
+    minutes: totals?.minutes ?? 0,
+    fullSessions: totals?.fullSessions ?? 0,
+  };
 }

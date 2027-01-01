@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { PILLARS } from '../../constants.js';
-import { localDateSchema } from '../../shared/schemas.js';
+import { localDateSchema, timeSchema } from '../../shared/schemas.js';
 
 const fields = {
   title: z.string().trim().min(1).max(200),
   notes: z.string().max(5000),
   pillar: z.enum(PILLARS).nullable(),
   dueDate: localDateSchema.nullable(),
+  dueTime: timeSchema.nullable(),
 };
 
 export const createTaskSchema = z.strictObject({
@@ -14,6 +15,11 @@ export const createTaskSchema = z.strictObject({
   notes: fields.notes.optional(),
   pillar: fields.pillar.optional(),
   dueDate: fields.dueDate.optional(),
+  dueTime: fields.dueTime.optional(),
+  parentId: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/, 'Must be the ID of a task.')
+    .optional(),
   clientId: z.uuid().optional(),
 });
 

@@ -52,7 +52,12 @@ describe('habits', () => {
     expect(res.body.data).toEqual({
       ...walk,
       id: expect.any(String),
-      schedule: { daysOfWeek: [1, 3, 5] },
+      kind: 'check',
+      exercise: null,
+      schedule: { daysOfWeek: [1, 3, 5], timesPerWeek: null },
+      grows: false,
+      growthLimit: null,
+      private: false,
       archived: false,
     });
     expect((await as(asha, 'get', '/habits')).body.data).toEqual([res.body.data]);

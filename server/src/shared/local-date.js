@@ -24,7 +24,9 @@ export function isValidLocalDate(value) {
   const day = Number(dayText);
   const date = new Date(Date.UTC(year, month - 1, day));
 
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 function assertLocalDate(value) {
@@ -53,6 +55,36 @@ export function addDays(localDate, days) {
   const [year, month, day] = localDate.split('-').map(Number);
   const result = new Date(Date.UTC(year, month - 1, day + days));
   return `${String(result.getUTCFullYear()).padStart(4, '0')}-${String(result.getUTCMonth() + 1).padStart(2, '0')}-${String(result.getUTCDate()).padStart(2, '0')}`;
+}
+
+// The instant at which clocks in the timezone show that day and time ("09:30").
+export function toInstant(localDate, time, timezone) {
+  assertLocalDate(localDate);
+  const wanted = Date.parse(`${localDate}T${time}:00Z`);
+  const shownAt = (instant) => {
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: timezone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(new Date(instant));
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(values.year, values.month - 1, values.day, values.hour, values.minute);
+  };
+  // The second step corrects the first when the clocks change in between.
+  let instant = wanted;
+  for (let step = 0; step < 2; step += 1) instant += wanted - shownAt(instant);
+  return new Date(instant);
+}
+
+// Every day from the first to the last, both included.
+export function listDays(from, to) {
+  const days = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) days.push(day);
+  return days;
 }
 
 export function isoWeekday(localDate) {

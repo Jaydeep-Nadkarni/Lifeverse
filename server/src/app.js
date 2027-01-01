@@ -6,7 +6,11 @@ import { pinoHttp } from 'pino-http';
 import { API_BASE_PATH, ERROR_CODES } from './constants.js';
 import { AppError, errorHandler, notFoundHandler } from './http/errors.js';
 import { createRateLimit } from './http/rate-limit.js';
+import { createAccountRoutes } from './modules/account/routes.js';
+import { createAchievementRoutes } from './modules/achievements/routes.js';
+import { createCoachRoutes } from './modules/ai/routes.js';
 import { createAuthRoutes } from './modules/auth/routes.js';
+import { createCityRoutes } from './modules/city/routes.js';
 import { createFocusRoutes } from './modules/focus/routes.js';
 import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
@@ -20,6 +24,7 @@ export function createApp({
   isDatabaseReady,
   corsOrigins,
   verifyGoogleCredential,
+  coachModel,
   trustProxyHops = 0,
 }) {
   const app = express();
@@ -58,6 +63,10 @@ export function createApp({
   api.use(createLifeRoutes());
   api.use(createFocusRoutes());
   api.use(createRewardRoutes());
+  api.use(createAchievementRoutes());
+  api.use(createCityRoutes());
+  api.use(createCoachRoutes({ model: coachModel }));
+  api.use(createAccountRoutes());
   app.use(API_BASE_PATH, api);
 
   app.use(notFoundHandler);
