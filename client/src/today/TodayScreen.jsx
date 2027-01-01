@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, PillarIcon } from '../components/ui.jsx';
@@ -10,9 +10,16 @@ import { TodayShape } from '../skeletons/pages.jsx';
 import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
 import { GoalRow } from './GoalRow.jsx';
+import { HomeWorkout } from './HomeWorkout.jsx';
 import { MoodCard } from './MoodCard.jsx';
 import { ReportInvite } from './ReportInvite.jsx';
 import { WeightCard } from './WeightCard.jsx';
+
+// On a day at home, the workout comes right below the push-ups and squats.
+function findHomeWorkoutPlace(goals) {
+  const gym = goals.find(({ kind, record }) => kind === 'gym' && record?.status === 'replaced');
+  return gym && (goals.findLast(({ kind }) => kind === 'camera') ?? gym).id;
+}
 
 const areaId = (pillar) => `area-${pillar}`;
 
@@ -36,7 +43,10 @@ export function TodayScreen({ request, user }) {
     },
     [request],
   );
-  const { state, reload, retry } = useResource(load, date ? `/dashboard?date=${date}` : '/dashboard');
+  const { state, reload, retry } = useResource(
+    load,
+    date ? `/dashboard?date=${date}` : '/dashboard',
+  );
   const localDate = state.data?.localDate;
   const dayTasks = state.data?.tasks;
   useRatings(request, dayTasks ? [...dayTasks.due, ...dayTasks.overdue] : [], reload);
@@ -52,6 +62,10 @@ export function TodayScreen({ request, user }) {
       clear: (id) => change(`/habits/${id}/records/${localDate}`, { method: 'DELETE' }),
       submitProof: (id, url) => change(`/habits/${id}/proofs`, { method: 'POST', body: { url } }),
       removeProof: (id, proofId) => change(`/habits/${id}/proofs/${proofId}`, { method: 'DELETE' }),
+      planWorkout: () => change('/workouts/home', { method: 'POST' }),
+      saveWorkout: (done) =>
+        change(`/workouts/home/${localDate}`, { method: 'PUT', body: { done } }),
+      removeWorkout: () => change(`/workouts/home/${localDate}`, { method: 'DELETE' }),
       saveMood: (body) => change(`/journal/${localDate}`, { method: 'PUT', body }),
       clearMood: () => change(`/journal/${localDate}`, { method: 'DELETE' }),
       completeTask: (id) =>
@@ -103,14 +117,22 @@ export function TodayScreen({ request, user }) {
             ) : (
               <ul className="-mb-4 divide-y divide-line/60">
                 {goals.map((goal) => (
-                  <GoalRow
-                    key={`${localDate}-${goal.id}`}
-                    goal={goal}
-                    pillar={pillar}
-                    isToday={localDate === today}
-                    timezone={timezone}
-                    actions={actions}
-                  />
+                  <Fragment key={`${localDate}-${goal.id}`}>
+                    <GoalRow
+                      goal={goal}
+                      pillar={pillar}
+                      isToday={localDate === today}
+                      timezone={timezone}
+                      actions={actions}
+                    />
+                    {goal.id === findHomeWorkoutPlace(goals) && (
+                      <HomeWorkout
+                        workout={state.data.homeWorkout}
+                        isToday={localDate === today}
+                        actions={actions}
+                      />
+                    )}
+                  </Fragment>
                 ))}
               </ul>
             )}

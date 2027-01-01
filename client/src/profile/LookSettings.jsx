@@ -5,8 +5,8 @@ import { useAction } from '../lib/use-action.js';
 import { ACCENTS, AVATARS, CARDS } from './looks.js';
 
 const UNITS = [
-  { value: 'kg', label: 'Kilograms' },
-  { value: 'lb', label: 'Pounds' },
+  { value: 'kg', label: 'Kilograms, centimetres' },
+  { value: 'lb', label: 'Pounds, feet' },
 ];
 const TITLE = 'font-extrabold';
 
@@ -23,8 +23,9 @@ export function LookSettings({ user, onSave }) {
         <Hint>Saved as soon as you choose, and the same on all your devices.</Hint>
       </div>
       <div className="flex flex-col gap-2">
-        <h3 className={TITLE}>Picture</h3>
-        <div role="group" aria-label="Picture" className="grid w-fit grid-cols-6 gap-2">
+        <h3 className={TITLE}>Sign</h3>
+        {user.photo && <Hint>Shown again when you remove your picture.</Hint>}
+        <div role="group" aria-label="Sign" className="grid w-fit grid-cols-6 gap-2">
           {Object.entries(AVATARS).map(([id, Icon]) => (
             <button
               key={id}
@@ -69,9 +70,9 @@ export function LookSettings({ user, onSave }) {
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <h3 className={TITLE}>Weight in</h3>
+        <h3 className={TITLE}>Units</h3>
         <Segments
-          label="Weight in"
+          label="Units"
           options={UNITS}
           value={user.weightUnit}
           disabled={busy}

@@ -44,13 +44,15 @@ function place(index, count, value) {
   return [MIDDLE + Math.cos(angle) * distance, MIDDLE + Math.sin(angle) * distance];
 }
 
+// A score that is low or not known yet stays close to the middle, but never in it. So the web always
+// has all its corners and can be filled.
+const CORE = 7;
+
 function Shape({ axes, period, ...rest }) {
-  const points = axes.flatMap((axis, index) =>
-    axis[period] === null ? [] : [place(index, axes.length, axis[period])],
+  const corners = axes.map((axis, index) =>
+    place(index, axes.length, Math.max(CORE, axis[period] ?? 0)).join(','),
   );
-  // Two points are only a line, and that says nothing.
-  if (points.length < 3) return null;
-  return <polygon points={points.map((point) => point.join(',')).join(' ')} {...rest} />;
+  return <polygon points={corners.join(' ')} strokeLinejoin="round" {...rest} />;
 }
 
 function change({ now, before }) {
@@ -70,9 +72,9 @@ export function WebGraph({ progress, days }) {
       <div>
         <h2 className="text-xl font-extrabold">Your balance</h2>
         <Hint>
-          {known.length < 3
-            ? 'The web appears as soon as three of these are known. Record a few more days.'
-            : 'The further out, the better. The bigger the web gets, the more you improved.'}
+          The further out, the better. The bigger the web gets, the more you improved.
+          {known.length < axes.length &&
+            ' Areas with too few days recorded stay in the middle for now.'}
         </Hint>
       </div>
       <div className="grid items-center gap-6 md:grid-cols-2">
@@ -91,10 +93,11 @@ export function WebGraph({ progress, days }) {
                 stroke="var(--color-line)"
               />
             ))}
-            {axes.map(({ id, name }, index) => {
+            {axes.map(({ id, name, now }, index) => {
               const [x, y] = place(index, axes.length, 100);
               const [textX, textY] = place(index, axes.length, 118);
-              const side = Math.abs(textX - MIDDLE) < 5 ? 'middle' : textX > MIDDLE ? 'start' : 'end';
+              const side =
+                Math.abs(textX - MIDDLE) < 5 ? 'middle' : textX > MIDDLE ? 'start' : 'end';
               return (
                 <g key={id}>
                   <line x1={MIDDLE} y1={MIDDLE} x2={x} y2={y} stroke="var(--color-line)" />
@@ -102,7 +105,7 @@ export function WebGraph({ progress, days }) {
                     x={side === 'middle' ? textX : textX - (textX - x) / 2}
                     y={textY + 4}
                     textAnchor={side}
-                    className="fill-paper text-[13px] font-extrabold"
+                    className={`text-[13px] ${now === null ? 'fill-muted' : 'fill-paper font-extrabold'}`}
                   >
                     {name}
                   </text>
@@ -117,21 +120,21 @@ export function WebGraph({ progress, days }) {
                 stroke="var(--color-muted)"
                 strokeWidth={2}
                 strokeDasharray="5 5"
-                strokeLinejoin="round"
               />
             )}
-            <Shape
-              axes={axes}
-              period="now"
-              fill="var(--color-star)"
-              fillOpacity={0.25}
-              stroke="var(--color-star)"
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-            />
+            {known.length > 0 && (
+              <Shape
+                axes={axes}
+                period="now"
+                fill="var(--color-star)"
+                fillOpacity={0.35}
+                stroke="var(--color-star)"
+                strokeWidth={2.5}
+              />
+            )}
             {axes.map(({ id, name, now }, index) => {
               if (now === null) return null;
-              const [cx, cy] = place(index, axes.length, now);
+              const [cx, cy] = place(index, axes.length, Math.max(CORE, now));
               return (
                 <circle
                   key={id}
@@ -166,9 +169,7 @@ export function WebGraph({ progress, days }) {
               {axis.icon}
               <span className="font-extrabold">{axis.name}</span>
               <span className="ml-auto text-sm font-bold text-muted">{change(axis)}</span>
-              <span className="w-9 text-right text-lg font-extrabold">
-                {axis.now ?? '–'}
-              </span>
+              <span className="w-9 text-right text-lg font-extrabold">{axis.now ?? '–'}</span>
             </li>
           ))}
         </ul>

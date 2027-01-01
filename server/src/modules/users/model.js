@@ -17,6 +17,7 @@ export const AVATARS = Object.freeze([
 ]);
 export const ACCENTS = Object.freeze(['gold', 'rose', 'mint', 'sky', 'violet']);
 export const WEIGHT_UNITS = Object.freeze(['kg', 'lb']);
+export const HEIGHT_CM = Object.freeze({ min: 50, max: 260 });
 export const CARDS = Object.freeze(['picture', 'timer', 'tasks', 'mood', 'weight']);
 
 const userSchema = new mongoose.Schema(
@@ -38,6 +39,14 @@ const userSchema = new mongoose.Schema(
     motto: { type: String, default: '', maxlength: 100 },
     avatar: { type: String, enum: AVATARS, default: 'planet' },
     accent: { type: String, enum: ACCENTS, default: 'gold' },
+    // A small square JPEG as a data URL. The website makes it from what the user chose.
+    photo: { type: String, default: null },
+    heightCm: {
+      type: Number,
+      default: null,
+      min: HEIGHT_CM.min,
+      max: HEIGHT_CM.max,
+    },
     weightUnit: { type: String, enum: WEIGHT_UNITS, default: 'kg' },
     // Cards of the Today page that are switched off.
     hiddenCards: { type: [{ type: String, enum: CARDS }], default: [] },

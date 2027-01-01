@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { RichText } from '../components/RichText.jsx';
-import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader, Segments } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Hint, PageHeader } from '../components/ui.jsx';
 import { formatDate } from '../lib/dates.js';
 import { PILLARS } from '../lib/options.js';
 import { formatClock, formatMinutes } from '../lib/time.js';
@@ -9,7 +9,7 @@ import { useAction } from '../lib/use-action.js';
 import { useResource } from '../lib/use-resource.js';
 import { formatWeight } from '../lib/weight.js';
 import { Skeleton } from '../skeletons/parts.jsx';
-import { ReportShape } from '../skeletons/pages.jsx';
+import { QuestionsShape, ReportShape } from '../skeletons/pages.jsx';
 
 const plain = (value) => value.toLocaleString();
 
@@ -57,9 +57,7 @@ function Report({ report, unit }) {
           {answers.map(({ id, question, answer }) => (
             <div key={id}>
               <dt className="text-sm font-bold text-muted">{question}</dt>
-              <dd className="font-semibold break-words whitespace-pre-wrap">
-                {id === 'energy' ? `${answer} of 5` : answer}
-              </dd>
+              <dd className="font-semibold break-words whitespace-pre-wrap">{answer}</dd>
             </div>
           ))}
         </dl>
@@ -69,63 +67,111 @@ function Report({ report, unit }) {
   );
 }
 
-function Questions({ data, onMake }) {
+function Choices({ id, number, question, options, value, onChange }) {
+  return (
+    <fieldset>
+      <legend className="mb-2.5 flex gap-3">
+        <span
+          aria-hidden="true"
+          className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-extrabold transition ${
+            value ? 'bg-star text-ink' : 'bg-raised text-muted'
+          }`}
+        >
+          {number}
+        </span>
+        <span className="pt-0.5 font-bold">{question}</span>
+      </legend>
+      <div className="flex flex-wrap gap-2 sm:pl-10">
+        {options.map((option) => (
+          <label
+            key={option}
+            className="grid min-h-11 cursor-pointer place-items-center rounded-xl border border-line bg-raised px-4 text-center transition hover:border-muted has-checked:border-star has-checked:bg-star has-checked:font-bold has-checked:text-ink has-focus-visible:ring-3 has-focus-visible:ring-paper"
+          >
+            <input
+              type="radio"
+              name={id}
+              checked={value === option}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+// With the Coach on, its own questions are asked for first. Without an answer the usual ones do.
+function useQuestions(request, data) {
+  const [questions, setQuestions] = useState(data.canAskBetter ? null : data.questions);
+  const { canAskBetter, questions: usual } = data;
+  useEffect(() => {
+    if (!canAskBetter) return undefined;
+    let stopped = false;
+    request('/reports/questions', { method: 'POST' })
+      .then((answer) => answer.questions)
+      .catch(() => usual)
+      .then((next) => !stopped && setQuestions(next));
+    return () => {
+      stopped = true;
+    };
+  }, [request, canAskBetter, usual]);
+  return questions;
+}
+
+function Questions({ data, request, onMake }) {
+  const questions = useQuestions(request, data);
   const [answers, setAnswers] = useState({});
   const { busy, error, run } = useAction();
-  const set = (id, answer) => setAnswers((all) => ({ ...all, [id]: answer }));
-  const given = Object.fromEntries(
-    Object.entries(answers).filter(([, answer]) => answer.trim() !== ''),
-  );
+  const given = Object.keys(answers).length;
   return (
     <Card
       as="form"
       aria-label="Questions"
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => onMake(given));
+        run(() => onMake(answers));
       }}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-6"
     >
       <div>
-        <h2 className="text-xl font-extrabold">How was your week?</h2>
+        <h2 className="text-xl font-extrabold">Quick check-in</h2>
         <Hint>
-          {formatDate(data.from)} to {formatDate(data.to)}. Answer what you like, at least one.
+          Just tap. The report covers{' '}
+          <span className="whitespace-nowrap">{formatDate(data.from)}</span> to{' '}
+          <span className="whitespace-nowrap">{formatDate(data.to)}</span>.
         </Hint>
       </div>
-      {data.questions.map(({ id, question, options }) =>
-        options ? (
-          <div key={id} className="flex flex-col gap-1.5">
-            <p className="text-sm font-bold">{question}</p>
-            <Segments
-              label={question}
-              options={options.map((option) => ({ value: option, label: option }))}
-              value={answers[id]}
-              onChange={(value) => set(id, value)}
-            />
-            <Hint>1 is very little, 5 is a lot.</Hint>
-          </div>
-        ) : (
-          <label key={id} className={LABEL}>
-            {question}
-            <textarea
-              rows={2}
-              maxLength={500}
-              value={answers[id] ?? ''}
-              onChange={(event) => set(id, event.target.value)}
-              className={FIELD}
-            />
-          </label>
-        ),
+      {questions ? (
+        questions.map((one, index) => (
+          <Choices
+            key={one.id}
+            {...one}
+            number={index + 1}
+            value={answers[one.id]}
+            onChange={(answer) => setAnswers((all) => ({ ...all, [one.id]: answer }))}
+          />
+        ))
+      ) : (
+        <Skeleton label="The Coach is writing your questions…">
+          <QuestionsShape />
+        </Skeleton>
       )}
       <div className="flex flex-col items-start gap-2">
-        <Button type="submit" disabled={busy || Object.keys(given).length === 0}>
+        <Button type="submit" disabled={busy || given === 0}>
           {busy ? 'Writing your report…' : 'Make my report'}
         </Button>
+        {questions && given > 0 && given < questions.length && (
+          <Hint>
+            {given} of {questions.length} answered. You can leave some out.
+          </Hint>
+        )}
         <ErrorText>{error}</ErrorText>
         <Hint>
           {data.coachWrites
-            ? 'The AI writes it, because your Coach is on. It gets these answers and the numbers of your week, but not your weight, your moods or your private goals.'
-            : 'It is made from your records, without AI. Turn the Coach on if the AI should write it.'}
+            ? 'The AI writes the questions and the report, because your Coach is on. It gets your answers and the numbers of your week, but not your weight, your height, your moods or your private goals.'
+            : 'It is made from your records, without AI. Turn the Coach on for questions and a report of your own.'}
         </Hint>
       </div>
     </Card>
@@ -163,7 +209,7 @@ export function ReportScreen({ request, unit }) {
           </Button>
         )}
       </PageHeader>
-      {asks && <Questions data={data} onMake={make} />}
+      {asks && <Questions data={data} request={request} onMake={make} />}
       {latest && (
         <Card aria-label="Latest report" className="flex flex-col gap-4">
           <h2 className="text-xl font-extrabold">

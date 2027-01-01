@@ -26,11 +26,12 @@ export function Welcome({ onTurnOn }) {
         ))}
       </ul>
       <Hint>
-        For this, LIFEVERSE sends your messages to the AI service Groq, or to OpenRouter when Groq is
-        busy. With them go your goals, their progress, the titles of your open tasks, your scores of
-        up to the last 30 days and what you asked the Coach to remember. New task titles are also
-        sent to choose their difficulty. Your name, email address, notes and private goals are never
-        added.
+        For this, LIFEVERSE sends your messages to the AI service Groq, or to OpenRouter when Groq
+        is busy. With them go your goals, their progress, the titles of your open tasks, your scores
+        of up to the last 30 days, what you asked the Coach to remember, and your BMI if you entered
+        your height and weight. For a home workout, your last home workouts are sent too. New task
+        titles are also sent to choose their difficulty. Your name, email address, notes and private
+        goals are never added.
       </Hint>
       <ErrorText>{error}</ErrorText>
       <Button disabled={busy} onClick={() => run(onTurnOn)}>

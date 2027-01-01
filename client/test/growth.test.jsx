@@ -5,7 +5,9 @@ import { WebGraph } from '../src/progress/WebGraph.jsx';
 import { WeightChart } from '../src/progress/WeightChart.jsx';
 import { buildHeat } from '../src/progress/heat.js';
 import { Badges } from '../src/profile/Badges.jsx';
+import { HeightField } from '../src/profile/HeightField.jsx';
 import { LookSettings } from '../src/profile/LookSettings.jsx';
+import { Portrait } from '../src/profile/Portrait.jsx';
 import { ReportScreen } from '../src/report/ReportScreen.jsx';
 import { WeightCard } from '../src/today/WeightCard.jsx';
 import { MemoryRouter } from 'react-router';
@@ -29,7 +31,7 @@ describe('heat map', () => {
     const card = await screen.findByRole('region', { name: 'Your year' });
     expect(card.textContent).toContain('50 points on 2 days in the last year');
     fireEvent.pointerEnter(card.querySelectorAll('svg rect')[1]);
-    expect(screen.getByRole('status').textContent).toMatch(/^10 pointsTuesday.*29/);
+    expect(screen.getByRole('status').textContent).toBe('10 pointsTuesday, 29-12-2026');
     expect(screen.getByText('1 day in a row now, 1 day at best')).toBeTruthy();
     expect(screen.getByRole('rowheader', { name: 'January 2027', hidden: true })).toBeTruthy();
   });
@@ -55,6 +57,9 @@ it('compares now and before in the web, and leaves unknown scores out', () => {
   expect(list.getByText('down 5')).toBeTruthy();
   expect(list.getByText('same as before')).toBeTruthy();
   expect(list.getAllByText('not known yet')).toHaveLength(2);
+  // A corner for every area, so that the web can always be filled.
+  const web = container.querySelector('polygon[fill-opacity]');
+  expect(web.getAttribute('points').split(' ')).toHaveLength(6);
   expect(container.querySelectorAll('svg[role="img"] circle')).toHaveLength(4);
 });
 
@@ -112,14 +117,18 @@ it('asks for the week, then shows the report and the earlier ones', async () => 
     from: '2026-12-29',
     to: '2027-01-04',
     coachWrites: true,
+    canAskBetter: true,
     questions: [
-      { id: 'energy', question: 'How much energy?', options: ['1', '2', '3', '4', '5'] },
-      { id: 'proud', question: 'What are you proud of?' },
+      { id: 'sleep', question: 'How long did you sleep?', options: ['Under 5', 'Over 5'] },
     ],
     reports: [report],
   };
   const request = vi.fn(async (path, options) => {
     if (!options) return data;
+    if (path === '/reports/questions') {
+      const question = 'How many pages a day?';
+      return { questions: [{ id: 'ai1', question, options: ['1 to 5', 'Over 5'] }] };
+    }
     data = { ...data, reports: [{ ...report, id: 'r2', to: data.to }, report] };
     return data.reports[0];
   });
@@ -128,13 +137,14 @@ it('asks for the week, then shows the report and the earlier ones', async () => 
   expect(make.disabled).toBe(true);
   expect(screen.getByText('up').tagName).toBe('STRONG');
   expect(screen.queryByText('Weight')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '3' }));
-  fireEvent.change(screen.getByLabelText('What are you proud of?'), { target: { value: ' ' } });
+  const question = await screen.findByRole('group', { name: /How many pages a day/ });
+  expect(screen.queryByText('How long did you sleep?')).toBeNull();
+  fireEvent.click(within(question).getByRole('radio', { name: 'Over 5' }));
   fireEvent.click(make);
   expect(await screen.findByRole('button', { name: 'Answer again' })).toBeTruthy();
   expect(request).toHaveBeenCalledWith('/reports', {
     method: 'POST',
-    body: { answers: { energy: '3' } },
+    body: { answers: { ai1: 'Over 5' } },
   });
   expect(screen.getByRole('region', { name: 'Earlier reports' })).toBeTruthy();
 });
@@ -171,6 +181,56 @@ it('shows the badges that are earned and the ones that are closest', async () =>
   expect(screen.getByRole('status').textContent).toContain('9 of 10 so far.');
 });
 
+it('asks the usual questions when the Coach cannot write any', async () => {
+  const data = {
+    from: '2026-12-29',
+    to: '2027-01-04',
+    coachWrites: true,
+    canAskBetter: true,
+    questions: [{ id: 'sleep', question: 'How long did you sleep?', options: ['5', '6'] }],
+    reports: [],
+  };
+  const request = async (path) => {
+    if (path === '/reports') return data;
+    throw new Error('Busy');
+  };
+  render(<ReportScreen request={request} unit="kg" />);
+  expect(await screen.findByRole('group', { name: /How long did you sleep/ })).toBeTruthy();
+});
+
+it('takes the height in centimetres or in feet and inches', () => {
+  const onChange = vi.fn();
+  const { unmount } = render(<HeightField cm={178} weightUnit="kg" onChange={onChange} />);
+  const field = screen.getByLabelText('Height in cm');
+  expect(field.value).toBe('178');
+  fireEvent.change(field, { target: { value: '180' } });
+  fireEvent.change(field, { target: { value: '' } });
+  expect(onChange.mock.calls).toEqual([[180], [null]]);
+  unmount();
+
+  render(<HeightField cm={178} weightUnit="lb" onChange={onChange} />);
+  expect(screen.getByLabelText('Feet').value).toBe('5');
+  expect(screen.getByLabelText('Inches').value).toBe('10');
+  fireEvent.change(screen.getByLabelText('Inches'), { target: { value: '11' } });
+  expect(onChange).toHaveBeenLastCalledWith(180.3);
+});
+
+it('says so when a picture cannot be read, and lets go of one', async () => {
+  const onSave = vi.fn(async () => {});
+  const photo = 'data:image/jpeg;base64,/9j/AAAA';
+  vi.stubGlobal('createImageBitmap', async () => {
+    throw new Error('Not a picture');
+  });
+  render(<Portrait user={{ avatar: 'planet', photo }} onSave={onSave} />);
+  const file = new File(['x'], 'me.txt', { type: 'text/plain' });
+  fireEvent.change(screen.getByLabelText('Change your picture'), { target: { files: [file] } });
+  expect(await screen.findByText(/cannot be read/)).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith({ photo: null }));
+  vi.unstubAllGlobals();
+});
+
 it('saves each choice of how LIFEVERSE looks', async () => {
   const user = { avatar: 'planet', accent: 'gold', weightUnit: 'kg', hiddenCards: ['mood'] };
   const onSave = vi.fn(async () => {});
@@ -181,7 +241,7 @@ it('saves each choice of how LIFEVERSE looks', async () => {
   };
   await click(screen.getByRole('button', { name: 'Mint' }));
   await click(screen.getByRole('button', { name: 'rocket' }));
-  await click(screen.getByRole('button', { name: 'Pounds' }));
+  await click(screen.getByRole('button', { name: 'Pounds, feet' }));
   await click(screen.getByRole('switch', { name: 'Mood' }));
   await click(screen.getByRole('switch', { name: 'Tasks' }));
   expect(onSave.mock.calls.map(([changes]) => changes)).toEqual([

@@ -131,7 +131,7 @@ describe('a workout', () => {
     await save(id, { place: 'gym', exercises: [bench] });
     expect(await todayOf(id)).toMatchObject({
       record: { status: 'completed', value: 1, exercises: [bench] },
-      recent: [bench],
+      recent: [{ name: 'Bench press', unit: 'reps' }],
     });
     expect(await coins()).toBe(2);
   });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ERROR_CODES, PILLARS } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
-import { addDays } from '../../shared/local-date.js';
+import { addDays, formatDate } from '../../shared/local-date.js';
 import { localDateSchema } from '../../shared/schemas.js';
 import { EXERCISES, GROWING_KINDS } from '../habits/rules.js';
 import { exercisesSchema } from '../habits/validators.js';
@@ -123,7 +123,7 @@ export const TOOLS = {
       if (input.dueDate) await requireNearDate(userId, input.dueDate);
       const parent = input.parentId && (await getTask(userId, input.parentId));
       const place = parent ? ` as a step of “${parent.title}”` : '';
-      return `Add the task “${input.title}”${place}${input.dueDate ? `, due ${input.dueDate}` : ''}.`;
+      return `Add the task “${input.title}”${place}${input.dueDate ? `, due ${formatDate(input.dueDate)}` : ''}.`;
     },
     async run(userId, { title: name, pillar, dueDate, parentId }) {
       const { task } = await createTask(userId, {
@@ -152,8 +152,8 @@ export const TOOLS = {
       if (task.status === 'completed') throw refuse('This task is already completed.');
       if (task.dueTime) throw refuse('This task has a set time, so the Coach leaves it alone.');
       if (task.dueDate === dueDate) throw refuse('This task is already due on that day.');
-      const from = task.dueDate ? `from ${task.dueDate} ` : '';
-      return `Move the task “${task.title}” ${from}to ${dueDate}.`;
+      const from = task.dueDate ? `from ${formatDate(task.dueDate)} ` : '';
+      return `Move the task “${task.title}” ${from}to ${formatDate(dueDate)}.`;
     },
     async run(userId, { taskId, dueDate }) {
       const before = await getTask(userId, taskId);
@@ -304,7 +304,7 @@ export const TOOLS = {
     level: 'bounded',
     setting: 'autoGoals',
     description:
-      'Write down what the user says they did at the gym today: each exercise with how much. 3 sets of 10 are 30 reps. It is added to what is already there.',
+      'Write down what the user says they did at the gym today: each exercise with how much. 3 sets of 10 are 30 reps. Anything else they say about it, such as the weight, goes into notes. It is added to what is already there.',
     input: z.strictObject({ exercises: exercisesSchema.min(1), reason }),
     async describe(userId, { exercises }) {
       await requireGym(userId);

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { timezoneSchema } from '../../shared/schemas.js';
-import { ACCENTS, AVATARS, CARDS, WEIGHT_UNITS } from './model.js';
+import { ACCENTS, AVATARS, CARDS, HEIGHT_CM, WEIGHT_UNITS } from './model.js';
+
+// The first characters are how every JPEG begins.
+const PHOTO = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/;
+const MAX_PHOTO_LENGTH = 80_000;
 
 export const updateProfileSchema = z
   .strictObject({
@@ -9,6 +13,8 @@ export const updateProfileSchema = z
     motto: z.string().trim().max(100).optional(),
     avatar: z.enum(AVATARS).optional(),
     accent: z.enum(ACCENTS).optional(),
+    photo: z.string().max(MAX_PHOTO_LENGTH).regex(PHOTO, 'Must be a JPEG.').nullable().optional(),
+    heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max).nullable().optional(),
     weightUnit: z.enum(WEIGHT_UNITS).optional(),
     hiddenCards: z
       .array(z.enum(CARDS))

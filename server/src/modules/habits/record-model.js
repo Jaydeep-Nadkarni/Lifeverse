@@ -35,6 +35,7 @@ const habitRecordSchema = new mongoose.Schema(
           name: { type: String, required: true, trim: true, maxlength: 40 },
           quantity: { type: Number, required: true },
           unit: { type: String, required: true, enum: EXERCISE_UNITS },
+          notes: { type: String, trim: true, maxlength: 200 },
         },
       ],
       default: undefined,

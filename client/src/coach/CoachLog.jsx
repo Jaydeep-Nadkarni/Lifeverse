@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Button, Card, ErrorText, Hint } from '../components/ui.jsx';
+import { formatMoment } from '../lib/dates.js';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { CoachLogShape } from '../skeletons/pages.jsx';
@@ -14,11 +15,6 @@ const DECISIONS = {
   undone: 'Undone by you',
 };
 const READS = { get_progress: 'Looked at your progress.', show_support_message: 'Showed help.' };
-
-const formatTime = (instant) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(instant),
-  );
 
 export function CoachLog({ request, onUndone }) {
   const { state, retry, reload } = useResource(request, '/coach/log');
@@ -49,7 +45,9 @@ export function CoachLog({ request, onUndone }) {
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       <ErrorText>{error}</ErrorText>
       {state.status === 'ready' && state.data.entries.length === 0 && (
-        <Hint className="pt-2">Nothing yet. Every action and every refusal will be listed here.</Hint>
+        <Hint className="pt-2">
+          Nothing yet. Every action and every refusal will be listed here.
+        </Hint>
       )}
       {state.status === 'ready' && state.data.entries.length > 0 && (
         <ul className="divide-y divide-line">
@@ -62,7 +60,7 @@ export function CoachLog({ request, onUndone }) {
                 <p>
                   {DECISIONS[entry.decision]}
                   {entry.decision === 'approved' && entry.status === 'failed' && ', but it failed'}
-                  {entry.undone && ', undone later'} · {formatTime(entry.createdAt)}
+                  {entry.undone && ', undone later'} · {formatMoment(entry.createdAt)}
                 </p>
                 {entry.reason && <p className="break-words">Why: {entry.reason}</p>}
               </div>

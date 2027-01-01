@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, Hint } from '../components/ui.jsx';
-import { formatDate } from '../lib/dates.js';
+import { formatDay } from '../lib/dates.js';
 import { plural } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
@@ -74,7 +74,7 @@ function Year({ data }) {
           style={{ left: mark.x, top: mark.y }}
         >
           <strong className="block text-sm text-paper">{plural(mark.points, 'point')}</strong>
-          {formatDate(mark.localDate)}
+          {formatDay(mark.localDate)}
         </p>
       )}
       <div ref={scroller} onScroll={() => setMark(null)} className="overflow-x-auto pb-2">

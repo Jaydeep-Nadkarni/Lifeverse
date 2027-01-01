@@ -10,6 +10,7 @@ const exerciseSchema = z.strictObject({
   name: z.string().trim().min(1).max(40),
   quantity: z.number().positive().max(100_000),
   unit: z.enum(EXERCISE_UNITS),
+  notes: z.string().trim().max(200).optional(),
 });
 export const exercisesSchema = z.array(exerciseSchema).max(30);
 

@@ -11,11 +11,16 @@ export const WorldsShape = () => (
 );
 
 export const MountainShape = () => (
-  <span className="relative grid h-full place-items-center">
-    <Bone className="absolute bottom-[14%] h-[16%] w-[min(85%,26rem)] rounded-[50%]" />
+  <span className="relative block h-full">
     <Bone
-      className="h-[62%] w-[min(70%,20rem)] rounded-none"
-      style={{ clipPath: 'polygon(50% 0, 72% 38%, 100% 100%, 0 100%, 24% 46%)' }}
+      className="absolute inset-x-0 top-[10%] bottom-[4%] rounded-none"
+      style={{
+        clipPath:
+          'polygon(0 45%, 10% 40%, 24% 34%, 32% 24%, 41% 38%, 47% 24%, 55% 0, 62% 20%, 69% 42%, 75% 22%, 84% 40%, 100% 34%, 100% 100%, 0 100%)',
+        maskImage:
+          'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(#000 70%, transparent)',
+        maskComposite: 'intersect',
+      }}
     />
   </span>
 );

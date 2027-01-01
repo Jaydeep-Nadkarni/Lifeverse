@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Hourglass } from 'lucide-react';
 import { Link } from 'react-router';
 import { Scene3D } from '../scenes/Scene3D.jsx';
 import { loadMountain } from '../scenes/load-mountain.js';
-import { addDays, formatDate } from '../lib/dates.js';
+import { addDays, formatDay } from '../lib/dates.js';
 import { PILLARS } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { MountainShape } from '../skeletons/scenes.jsx';
@@ -41,12 +41,12 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {isToday ? `Hello, ${name}` : formatDate(localDate)}
+            {isToday ? `Hello, ${name}` : formatDay(localDate)}
           </h1>
           <p className="font-bold text-muted">
             {isToday ? (
               <>
-                {formatDate(localDate)}
+                {formatDay(localDate)}
                 <span className="max-sm:hidden"> · </span>
                 <span className="max-sm:block">{describe(pillars)}</span>
               </>
@@ -87,7 +87,7 @@ export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick })
           data={climb}
           onSelect={onPick}
           placeholder={<MountainShape />}
-          className="h-80 sm:h-96"
+          className="h-80 sm:h-[27rem]"
         />
       )}
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">

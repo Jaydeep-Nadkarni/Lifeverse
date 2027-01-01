@@ -3,6 +3,7 @@ import { formatClock } from '../../shared/local-date.js';
 import { getProgress } from '../life/service.js';
 import { listTasks } from '../tasks/service.js';
 import { getToday } from '../users/service.js';
+import { readBmi } from '../weight/service.js';
 import { listMemories } from './memory.js';
 
 const MAX_TASKS = 20;
@@ -21,17 +22,19 @@ const compact = (object) =>
 // The least the model needs: no name, no notes, no account details, and no private goals.
 export async function buildContext(userId) {
   const { today, timezone } = await getToday(userId);
-  const [progress, goals, day, open, memories] = await Promise.all([
+  const [progress, goals, day, open, memories, bmi] = await Promise.all([
     getProgress(userId, 7),
     listHabits(userId),
     getHabitsForDate(userId, today, timezone),
     listTasks(userId, { status: 'open', limit: MAX_TASKS }),
     listMemories(userId),
+    readBmi(userId),
   ]);
   const todayOf = new Map(day.map((item) => [item.id, item]));
   const hidden = new Set(goals.filter((goal) => goal.private).map(({ id }) => id));
   return {
     today,
+    ...(bmi !== null && { bmi }),
     toRemember: memories.map(({ text }) => text),
     lastSevenDays: progress.pillars.map(({ pillar, score, previousScore, goals: list }) => ({
       area: pillar,

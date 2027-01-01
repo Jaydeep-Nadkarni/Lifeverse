@@ -32,6 +32,7 @@ const CLOCK_TOLERANCE_MINUTES = 5;
 // What to suggest at the gym comes from the last times there.
 const GYM_DAYS_READ = 10;
 const MAX_RECENT = 8;
+const GYM_PAGE = 20;
 
 const conflict = (message) => new AppError(409, ERROR_CODES.CONFLICT, message);
 const invalid = (path, message) =>
@@ -65,7 +66,12 @@ function toRecord(record) {
     value: record.value ?? null,
     ...(record.sessions && { sessions: [...record.sessions] }),
     ...(record.exercises && {
-      exercises: record.exercises.map(({ name, quantity, unit }) => ({ name, quantity, unit })),
+      exercises: record.exercises.map(({ name, quantity, unit, notes }) => ({
+        name,
+        quantity,
+        unit,
+        ...(notes && { notes }),
+      })),
     }),
   };
 }
@@ -357,11 +363,31 @@ async function readRecentExercises(userId, habits) {
     .sort({ localDate: -1 })
     .limit(GYM_DAYS_READ);
   const latest = new Map();
-  for (const exercise of days.flatMap((day) => toRecord(day).exercises)) {
-    const key = exercise.name.toLowerCase();
-    if (!latest.has(key)) latest.set(key, exercise);
+  for (const { name, unit } of days.flatMap((day) => toRecord(day).exercises)) {
+    const key = name.toLowerCase();
+    if (!latest.has(key)) latest.set(key, { name, unit });
   }
   return [...latest.values()].slice(0, MAX_RECENT);
+}
+
+// Every day at the gym with what was done there, the latest first. Also of archived goals.
+export async function listGymDays(userId, skip) {
+  const habitId = { $in: await Habit.find({ userId, kind: 'gym' }).distinct('_id') };
+  const filter = { userId, habitId, 'exercises.0': { $exists: true } };
+  const [total, records] = await Promise.all([
+    HabitRecord.countDocuments(filter),
+    HabitRecord.find(filter).sort({ localDate: -1, _id: -1 }).skip(skip).limit(GYM_PAGE),
+  ]);
+  const next = skip + records.length;
+  return {
+    total,
+    days: records.map((record) => ({
+      id: record.id,
+      localDate: record.localDate,
+      exercises: toRecord(record).exercises,
+    })),
+    nextSkip: next < total ? next : null,
+  };
 }
 
 // Getting up comes first in a day, and where to train before the training at home.

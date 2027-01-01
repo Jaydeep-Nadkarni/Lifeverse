@@ -3,13 +3,12 @@ import { z } from 'zod';
 import { createRateLimit } from '../../http/rate-limit.js';
 import { validate } from '../../http/validate.js';
 import { requireAuth } from '../auth/middleware.js';
-import { getReports, makeReport } from './service.js';
+import { getReports, makeReport, prepareQuestions } from './service.js';
 
 const answersSchema = z.strictObject({
-  answers: z.partialRecord(
-    z.enum(['energy', 'proud', 'hardest', 'best', 'next']),
-    z.string().trim().max(500),
-  ),
+  answers: z
+    .record(z.string().max(20), z.string().max(40))
+    .refine((answers) => Object.keys(answers).length <= 10, 'Too many answers.'),
 });
 
 export function createReportRoutes({ model }) {
@@ -20,9 +19,20 @@ export function createReportRoutes({ model }) {
     res.json({ data: await getReports(req.auth.userId) });
   });
 
+  router.post('/reports/questions', limit, requireAuth, async (req, res) => {
+    const questions = await prepareQuestions(req.auth.userId, {
+      model,
+      logger: req.log,
+    });
+    res.json({ data: { questions } });
+  });
+
   router.post('/reports', limit, requireAuth, async (req, res) => {
     const { answers } = validate(answersSchema, req.body);
-    const report = await makeReport(req.auth.userId, answers, { model, logger: req.log });
+    const report = await makeReport(req.auth.userId, answers, {
+      model,
+      logger: req.log,
+    });
     res.status(201).json({ data: report });
   });
 

@@ -13,6 +13,8 @@ function toProfile(user) {
     motto: user.motto,
     avatar: user.avatar,
     accent: user.accent,
+    photo: user.photo,
+    heightCm: user.heightCm,
     weightUnit: user.weightUnit,
     hiddenCards: [...user.hiddenCards],
     createdAt: user.createdAt.toISOString(),
@@ -21,7 +23,7 @@ function toProfile(user) {
 
 function requireUser(user) {
   if (!user) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Profile not found.');
-  return toProfile(user);
+  return user;
 }
 
 // Name and timezone are only starting values: later sign-ins never overwrite the user's edits.
@@ -55,16 +57,21 @@ export async function hasStarterGoals(userId, version) {
 }
 
 export async function getProfile(userId) {
-  return requireUser(await User.findById(userId));
+  return toProfile(requireUser(await User.findById(userId)));
 }
 
 export async function updateProfile(userId, changes) {
   const options = { returnDocument: 'after', runValidators: true };
-  return requireUser(await User.findByIdAndUpdate(userId, { $set: changes }, options));
+  const user = await User.findByIdAndUpdate(userId, { $set: changes }, options);
+  return toProfile(requireUser(user));
+}
+
+export async function getHeight(userId) {
+  return requireUser(await User.findById(userId, 'heightCm')).heightCm ?? null;
 }
 
 // The user's current calendar day, which decides what counts as today or the future.
 export async function getToday(userId) {
-  const { timezone } = await getProfile(userId);
+  const { timezone } = requireUser(await User.findById(userId, 'timezone'));
   return { today: toLocalDate(new Date(), timezone), timezone };
 }

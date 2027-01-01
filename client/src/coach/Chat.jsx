@@ -1,7 +1,7 @@
 import { ArrowUp } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ErrorText } from '../components/ui.jsx';
-import { formatDate } from '../lib/dates.js';
+import { dayOf, formatDate } from '../lib/dates.js';
 import { plural } from '../lib/options.js';
 import { AreaScores } from './AreaScores.jsx';
 import { Message, Thinking } from './Message.jsx';
@@ -9,7 +9,6 @@ import { PROMPTS } from './prompts.js';
 import { Proposals } from './Proposals.jsx';
 
 const LONGEST = 1000;
-const dayOf = (instant) => new Date(instant).toLocaleDateString('en-CA'); // 2027-01-04
 
 const DayLine = ({ day, today }) => (
   <li className="self-center rounded-full bg-raised px-3 py-1 text-xs font-bold text-muted">

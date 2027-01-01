@@ -104,3 +104,6 @@ export function isoWeekday(localDate) {
   const [year, month, day] = localDate.split('-').map(Number);
   return ((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7) + 1;
 }
+
+// How people see a day in LIFEVERSE: 04-01-2027.
+export const formatDate = (localDate) => localDate.split('-').reverse().join('-');

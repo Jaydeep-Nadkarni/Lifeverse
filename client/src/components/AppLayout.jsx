@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Clapperboard,
   Coins,
+  Dumbbell,
   Gift,
   ListTodo,
   LogOut,
@@ -32,6 +33,7 @@ const MAIN = [
 const MORE = [
   { to: '/progress', label: 'Growth', icon: ChartColumn },
   { to: '/report', label: 'Report', icon: ClipboardList },
+  { to: '/gym', label: 'Gym', icon: Dumbbell },
   { to: '/tasks', label: 'Tasks', icon: ListTodo },
   { to: '/city', label: 'City', icon: Building2 },
   { to: '/rewards', label: 'Rewards', icon: Gift },
@@ -58,7 +60,9 @@ function NavItem({ to, label, icon: Icon, onClick }) {
 
 function Purse({ wallet }) {
   if (wallet === undefined) {
-    return <Bone className="h-8 w-28 rounded-full bg-raised lg:h-[3.875rem] lg:w-full lg:rounded-2xl" />;
+    return (
+      <Bone className="h-8 w-28 rounded-full bg-raised lg:h-[3.875rem] lg:w-full lg:rounded-2xl" />
+    );
   }
   if (!wallet) return null;
   return (

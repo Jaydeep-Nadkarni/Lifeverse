@@ -43,7 +43,11 @@ coachMemorySchema.index({ userId: 1, _id: 1 });
 const coachUsageSchema = new mongoose.Schema({
   userId,
   localDate: { type: String, required: true },
-  kind: { type: String, required: true, enum: ['message', 'proof', 'rating', 'report'] },
+  kind: {
+    type: String,
+    required: true,
+    enum: ['message', 'proof', 'rating', 'report', 'questions', 'workout'],
+  },
   used: { type: Number, required: true },
 });
 coachUsageSchema.index({ userId: 1, localDate: 1, kind: 1 }, { unique: true });

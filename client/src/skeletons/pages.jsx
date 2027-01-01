@@ -48,7 +48,7 @@ export const TodayShape = () => (
           <Bone className="size-11 rounded-xl" />
         </div>
       </div>
-      <div className="h-80 sm:h-96">
+      <div className="h-80 sm:h-[27rem]">
         <MountainShape />
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -367,20 +367,51 @@ export const WeightShape = () => (
   </Card>
 );
 
+export const QuestionsShape = () => (
+  <div className="flex flex-col gap-6">
+    {times(5, (index) => (
+      <div key={index} className="flex flex-col gap-2.5">
+        <div className="flex gap-3">
+          <Bone className="size-7" />
+          <Line className="w-64" />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:pl-10">
+          {times(4, (option) => (
+            <Bone key={option} className="h-11 w-24 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+export const GymShape = () => (
+  <div className="flex flex-col gap-5">
+    <PageHeader title="Gym history" />
+    <Line size="sm" className="w-40" />
+    {times(3, (day) => (
+      <Card key={day} className="flex flex-col gap-4">
+        <Line className="w-48" />
+        {times(3, (index) => (
+          <div key={index} className="flex justify-between">
+            <Line size="sm" className="w-32" />
+            <Line size="sm" className="w-16" />
+          </div>
+        ))}
+      </Card>
+    ))}
+  </div>
+);
+
 export const ReportShape = () => (
   <div className="flex flex-col gap-5">
     <PageHeader title="Weekly report" />
     <Card className="flex flex-col gap-5">
       <div>
-        <h2 className={TITLE}>How was your week?</h2>
+        <h2 className={TITLE}>Quick check-in</h2>
         <Line size="sm" className="w-72" />
       </div>
-      {times(3, (index) => (
-        <div key={index} className="flex flex-col gap-1.5">
-          <Line size="sm" className="w-56" />
-          <Bone className="h-[4.5rem] rounded-xl" />
-        </div>
-      ))}
+      <QuestionsShape />
       <Bone className="h-11 w-40 rounded-xl" />
     </Card>
   </div>
@@ -517,7 +548,7 @@ const ProfileShape = () => (
     <PageHeader title="Profile" />
     <Card className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
-        <Bone className="size-20" />
+        <Bone className="size-24" />
         <div className="flex-1">
           <Line size="lg" className="w-40" />
           <Line className="w-full max-w-64" />
@@ -597,6 +628,7 @@ const PAGES = {
     </Titled>
   ),
   '/report': <ReportShape />,
+  '/gym': <GymShape />,
   '/tasks': (
     <div className="flex flex-col gap-5">
       <PageHeader title="Tasks" />

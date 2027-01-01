@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { GymScreen } from '../src/gym/GymScreen.jsx';
 import { GymControl } from '../src/today/GymControl.jsx';
+import { HomeWorkout } from '../src/today/HomeWorkout.jsx';
 import { WakeControl } from '../src/today/WakeControl.jsx';
 
 let actions;
@@ -14,7 +16,11 @@ afterEach(() => {
 });
 
 const gym = (record, recent = []) =>
-  render(<GymControl goal={{ id: 'g', title: 'Workout', record, recent }} actions={actions} />);
+  render(
+    <MemoryRouter>
+      <GymControl goal={{ id: 'g', title: 'Workout', record, recent }} actions={actions} />
+    </MemoryRouter>,
+  );
 
 it('asks gym or home first, and nothing else', () => {
   gym(null);
@@ -23,25 +29,78 @@ it('asks gym or home first, and nothing else', () => {
   expect(actions.save).toHaveBeenCalledWith('g', { place: 'gym' });
 });
 
-it('only asks what was done at the gym and how much, and offers the last exercises first', async () => {
-  const press = { name: 'Leg press', quantity: 45, unit: 'reps' };
-  const row = { name: 'Rowing', quantity: 10, unit: 'min' };
-  gym({ status: 'completed', exercises: [row] }, [press, row]);
-  const offered = screen.getByRole('group', { name: 'Exercises' }).querySelectorAll('button');
-  expect(offered[0].textContent).toBe('Leg press');
-  expect([...offered].map(({ textContent }) => textContent)).not.toContain('Rowing');
-
-  fireEvent.click(offered[0]);
-  expect(screen.getByLabelText('Quantity').value).toBe('45');
-  fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '50' } });
+it('starts blank at the gym, and keeps exercise, quantity with unit and notes', async () => {
+  const row = { name: 'Rowing', quantity: 10, unit: 'min', notes: 'Easy pace' };
+  gym({ status: 'completed', exercises: [row] }, [{ name: 'Leg press', unit: 'reps' }]);
+  for (const field of ['Exercise', 'Quantity', 'Notes']) {
+    expect(screen.getByLabelText(field).value).toBe('');
+  }
+  expect(screen.getByText('Easy pace')).toBeTruthy();
+  const type = (label, value) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type('Exercise', ' Bench press ');
+  type('Quantity', '30');
+  type('Notes', 'I lifted 50 kg today');
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
   expect(actions.save).toHaveBeenCalledWith('g', {
     place: 'gym',
-    exercises: [row, { ...press, quantity: 50 }],
+    exercises: [
+      row,
+      { name: 'Bench press', quantity: 30, unit: 'reps', notes: 'I lifted 50 kg today' },
+    ],
   });
   await waitFor(() => expect(screen.getByLabelText('Exercise').value).toBe(''));
   fireEvent.click(screen.getByRole('button', { name: 'Remove Rowing' }));
   expect(actions.save).toHaveBeenLastCalledWith('g', { place: 'gym', exercises: [] });
+});
+
+const lunges = { name: 'Lunges', sets: 3, amount: 10, unit: 'reps', how: '', done: 0 };
+const plank = { name: 'Plank', sets: 3, amount: 20, unit: 'sec', how: '', done: 0 };
+const home = (workout, isToday = true) =>
+  render(<HomeWorkout workout={workout} isToday={isToday} actions={actions} />);
+
+it('offers a home workout, and takes how many of each were done', async () => {
+  Object.assign(actions, {
+    planWorkout: vi.fn(async () => {}),
+    saveWorkout: vi.fn(async () => {}),
+  });
+  home(null);
+  expect(screen.getByText('Want a dedicated home workout today?')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, make me one' }));
+  expect(actions.planWorkout).toHaveBeenCalled();
+  cleanup();
+
+  home({ status: null, exercises: [lunges, plank] });
+  expect(screen.getByText('10 reps × 3')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Lunges: how many reps you did'), {
+    target: { value: '25' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Plank: did all 60' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save what I did' }));
+  await waitFor(() => expect(actions.saveWorkout).toHaveBeenCalledWith([25, 60]));
+  cleanup();
+
+  home(null, false);
+  expect(screen.queryByText(/home workout/i)).toBeNull();
+});
+
+it('lists the days at the gym with their notes', async () => {
+  const day = (id, localDate, exercises) => ({ id, localDate, exercises });
+  const press = { name: 'Bench press', quantity: 30, unit: 'reps', notes: 'I lifted 50 kg today' };
+  const pages = {
+    '/workouts/gym': { total: 2, days: [day('a', '2027-01-04', [press])], nextSkip: 1 },
+    '/workouts/gym?skip=1': { total: 2, days: [day('b', '2027-01-02', [press])], nextSkip: null },
+  };
+  render(
+    <MemoryRouter>
+      <GymScreen request={async (path) => pages[path]} />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText('Monday, 04-01-2027')).toBeTruthy();
+  expect(screen.getByText('I lifted 50 kg today')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Earlier days' }));
+  expect(await screen.findByText('Saturday, 02-01-2027')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Earlier days' })).toBeNull();
 });
 
 it('can change from home to the gym after all', () => {

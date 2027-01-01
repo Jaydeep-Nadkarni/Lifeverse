@@ -1,11 +1,11 @@
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
 import { addDays, listDays } from '../../shared/local-date.js';
-import { getToday } from '../users/service.js';
+import { getHeight, getToday } from '../users/service.js';
 import { Weight } from './model.js';
 
 // A day without an entry has the weight of the last one before it. `measured` tells them apart.
-// Days before the first entry are unknown and left out. It is never given to the Coach.
+// Days before the first entry are unknown and left out. The Coach is never given a weight, only the BMI below.
 export async function readWeights(userId, from, to) {
   const [before, entries] = await Promise.all([
     Weight.findOne({ userId, localDate: { $lt: from } }).sort({ localDate: -1 }),
@@ -49,6 +49,18 @@ export async function saveWeight(userId, localDate, kg) {
     { upsert: true, runValidators: true },
   );
   return { localDate, kg };
+}
+
+// From the last weight and the height in the profile. Null if one is missing, or cannot be right.
+export async function readBmi(userId) {
+  const { today } = await getToday(userId);
+  const [heightCm, latest] = await Promise.all([
+    getHeight(userId),
+    Weight.findOne({ userId, localDate: { $lte: today } }).sort({ localDate: -1 }),
+  ]);
+  if (!heightCm || !latest) return null;
+  const bmi = Math.round((10 * latest.kg) / (heightCm / 100) ** 2) / 10;
+  return bmi >= 10 && bmi <= 80 ? bmi : null;
 }
 
 export const removeWeight = (userId, localDate) => Weight.deleteOne({ userId, localDate });

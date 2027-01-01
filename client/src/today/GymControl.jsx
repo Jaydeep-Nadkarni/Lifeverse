@@ -1,46 +1,35 @@
-import { Dumbbell, House, X } from 'lucide-react';
-import { useState } from 'react';
+import { Dumbbell, History, House, X } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import { Button, ErrorText, FIELD } from '../components/ui.jsx';
+import { ExerciseLine } from '../gym/ExerciseLine.jsx';
 import { useAction } from '../lib/use-action.js';
 
-const UNITS = ['reps', 'sets', 'min', 'km'];
-const COMMON = [
-  { name: 'Bench press', quantity: 30, unit: 'reps' },
-  { name: 'Squats', quantity: 30, unit: 'reps' },
-  { name: 'Deadlift', quantity: 20, unit: 'reps' },
-  { name: 'Lat pulldown', quantity: 30, unit: 'reps' },
-  { name: 'Shoulder press', quantity: 30, unit: 'reps' },
-  { name: 'Biceps curls', quantity: 30, unit: 'reps' },
-  { name: 'Treadmill', quantity: 20, unit: 'min' },
-];
-const SHOWN = 8;
+const UNITS = ['reps', 'sets', 'kg', 'min', 'sec', 'km'];
 const PLACE =
   'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl bg-raised font-extrabold transition hover:bg-line disabled:opacity-60';
 
-const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-// What was done last time comes first, with the same quantity.
-function suggestionsFor({ record, recent = [] }) {
-  const done = record.exercises;
-  const own = new Set(recent.map(({ name }) => name.toLowerCase()));
-  return [...recent, ...COMMON.filter(({ name }) => !own.has(name.toLowerCase()))]
-    .filter(({ name }) => !done.some((exercise) => sameName(exercise.name, name)))
-    .slice(0, SHOWN);
-}
-
 function Exercises({ goal, save, busy }) {
+  const names = useId();
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState('reps');
+  const [notes, setNotes] = useState('');
   const { exercises } = goal.record;
   const keep = (next) => save({ place: 'gym', exercises: next });
 
   async function add(event) {
     event.preventDefault();
-    const exercise = { name: name.trim(), quantity: Number(quantity), unit };
+    const exercise = {
+      name: name.trim(),
+      quantity: Number(quantity),
+      unit,
+      ...(notes.trim() && { notes: notes.trim() }),
+    };
     if (!(await keep([...exercises, exercise]))) return;
     setName('');
     setQuantity('');
+    setNotes('');
   }
 
   return (
@@ -50,12 +39,9 @@ function Exercises({ goal, save, busy }) {
           {exercises.map((exercise, index) => (
             <li
               key={index}
-              className="flex items-center gap-2 rounded-xl bg-raised py-1 pr-1 pl-4 font-bold"
+              className="flex items-center gap-2 rounded-xl bg-raised py-1.5 pr-1 pl-4"
             >
-              <span className="min-w-0 flex-1 break-words">{exercise.name}</span>
-              <span className="text-muted">
-                {exercise.quantity.toLocaleString()} {exercise.unit}
-              </span>
+              <ExerciseLine exercise={exercise} />
               <Button
                 variant="quiet"
                 size="icon"
@@ -69,32 +55,24 @@ function Exercises({ goal, save, busy }) {
         </ul>
       )}
       <p className="font-extrabold">{exercises.length > 0 ? 'What else?' : 'What did you do?'}</p>
-      <div role="group" aria-label="Exercises" className="flex flex-wrap gap-1.5">
-        {suggestionsFor(goal).map((exercise) => (
-          <button
-            key={exercise.name}
-            type="button"
-            onClick={() => {
-              setName(exercise.name);
-              setQuantity(String(exercise.quantity));
-              setUnit(exercise.unit);
-            }}
-            className="min-h-9 rounded-full bg-raised px-3 text-sm font-bold transition hover:bg-line"
-          >
-            {exercise.name}
-          </button>
-        ))}
-      </div>
-      <form onSubmit={add} className="grid grid-cols-[1fr_auto_auto] gap-2">
+      <form onSubmit={add} className="grid grid-cols-2 gap-2">
         <input
           required
           maxLength={40}
+          list={names}
+          autoComplete="off"
           aria-label="Exercise"
           placeholder="Exercise"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className={`${FIELD} col-span-3`}
+          className={`${FIELD} col-span-2`}
         />
+        {/* Names from earlier days, offered only while typing. */}
+        <datalist id={names}>
+          {(goal.recent ?? []).map((one) => (
+            <option key={one.name} value={one.name} />
+          ))}
+        </datalist>
         <input
           type="number"
           inputMode="decimal"
@@ -118,10 +96,25 @@ function Exercises({ goal, save, busy }) {
             <option key={option}>{option}</option>
           ))}
         </select>
-        <Button type="submit" disabled={busy || !name.trim()}>
+        <input
+          maxLength={200}
+          aria-label="Notes"
+          placeholder="Notes, e.g. I lifted 50 kg today"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          className={`${FIELD} col-span-2`}
+        />
+        <Button type="submit" disabled={busy || !name.trim()} className="col-span-2">
           Add
         </Button>
       </form>
+      <Link
+        to="/gym"
+        className="flex min-h-9 items-center gap-2 self-start text-sm font-extrabold text-star underline"
+      >
+        <History aria-hidden="true" className="size-4" />
+        Gym history
+      </Link>
     </>
   );
 }

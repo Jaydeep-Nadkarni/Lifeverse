@@ -20,7 +20,7 @@ export const KINDS = Object.freeze([
   'wake',
 ]);
 export const EXERCISES = Object.freeze(['push_up', 'squat']);
-export const EXERCISE_UNITS = Object.freeze(['reps', 'sets', 'min', 'km']);
+export const EXERCISE_UNITS = Object.freeze(['reps', 'sets', 'kg', 'min', 'sec', 'km']);
 export const GROWING_KINDS = Object.freeze(['check', 'count', 'camera', 'wake']);
 // Before this, someone is more likely still up than up again.
 export const WAKE_FROM = 3 * 60;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Card, Hint } from '../components/ui.jsx';
-import { formatDate } from '../lib/dates.js';
+import { dayOf, formatDate } from '../lib/dates.js';
 import { Medal } from '../rewards/Medal.jsx';
 import { useAchievements } from '../rewards/Achievements.jsx';
 import { Bone, times } from '../skeletons/parts.jsx';
@@ -84,7 +84,7 @@ export function Badges({ request }) {
               <span className="text-sm text-muted">
                 {badge.description}.{' '}
                 {badge.earnedAt
-                  ? `Earned on ${formatDate(badge.earnedAt.slice(0, 10))}.`
+                  ? `Earned on ${formatDate(dayOf(badge.earnedAt))}.`
                   : `${badge.progress.toLocaleString()} of ${badge.goal.toLocaleString()} so far.`}
               </span>
             </p>

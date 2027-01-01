@@ -1,5 +1,6 @@
 import { PILLARS } from '../../constants.js';
 import { addDays, isoWeekday, listDays } from '../../shared/local-date.js';
+import { getHomeWorkout } from '../fitness/service.js';
 import { getFocusMinutes, getFocusOn, getFocusTotals } from '../focus/service.js';
 import { getHabitTotals, getHabitsForDate, listHabitDays, listHabits } from '../habits/service.js';
 import { getEntry } from '../journal/service.js';
@@ -7,6 +8,7 @@ import { getPointsByDay, getRewards } from '../rewards/service.js';
 import { countDueTasks, getTaskTotal, getTasksForDate } from '../tasks/service.js';
 import { STARTER_VERSION } from '../habits/rules.js';
 import { getToday, hasStarterGoals } from '../users/service.js';
+import { readBmi } from '../weight/service.js';
 import { MIN_RECORDED, pillarScore } from './score.js';
 
 function summarise(habits) {
@@ -23,12 +25,13 @@ function summarise(habits) {
 export async function getDashboard(userId, requestedDate) {
   const { today, timezone } = await getToday(userId);
   const localDate = requestedDate ?? today;
-  const [habits, tasks, hasStarter, focus, journal] = await Promise.all([
+  const [habits, tasks, hasStarter, focus, journal, homeWorkout] = await Promise.all([
     getHabitsForDate(userId, localDate, timezone),
     getTasksForDate(userId, localDate),
     hasStarterGoals(userId, STARTER_VERSION),
     getFocusOn(userId, localDate),
     getEntry(userId, localDate),
+    getHomeWorkout(userId, localDate),
   ]);
 
   return {
@@ -43,6 +46,7 @@ export async function getDashboard(userId, requestedDate) {
     tasks,
     focus,
     journal,
+    homeWorkout,
   };
 }
 
@@ -167,12 +171,13 @@ export async function getYear(userId) {
 
 // Everything so far in a few numbers, for the profile.
 export async function getStats(userId) {
-  const [rewards, habits, focus, tasks, year] = await Promise.all([
+  const [rewards, habits, focus, tasks, year, bmi] = await Promise.all([
     getRewards(userId),
     getHabitTotals(userId),
     getFocusTotals(userId),
     getTaskTotal(userId),
     getYear(userId),
+    readBmi(userId),
   ]);
   return {
     ...rewards,
@@ -181,5 +186,6 @@ export async function getStats(userId) {
     focusMinutes: focus.minutes,
     tasksDone: tasks,
     runs: year.runs,
+    bmi,
   };
 }

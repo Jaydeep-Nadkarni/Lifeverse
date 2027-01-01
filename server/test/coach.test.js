@@ -118,7 +118,7 @@ describe('tool requests', () => {
     await settings(ASK);
     script(call('create_task', { title: 'Stretch', dueDate: '2027-01-05', reason }));
     const { proposals } = await data(send());
-    expect(proposals).toMatchObject([{ summary: 'Add the task “Stretch”, due 2027-01-05.', reason }]);
+    expect(proposals).toMatchObject([{ summary: 'Add the task “Stretch”, due 05-01-2027.', reason }]);
     expect(await openTasks()).toEqual([]);
 
     const approve = () => t.asAsha('post', `/coach/proposals/${proposals[0].id}/approve`);

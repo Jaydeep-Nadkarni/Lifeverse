@@ -17,6 +17,7 @@ import { ProgressScreen } from './progress/ProgressScreen.jsx';
 import { ReelsScreen } from './reels/ReelsScreen.jsx';
 import { Reminders } from './reminders/Reminders.jsx';
 import { useReminders } from './reminders/use-reminders.js';
+import { GymScreen } from './gym/GymScreen.jsx';
 import { ReportScreen } from './report/ReportScreen.jsx';
 import { RewardsScreen } from './rewards/RewardsScreen.jsx';
 import { CoinPop } from './rewards/CoinPop.jsx';
@@ -45,6 +46,7 @@ function SignedIn({ session, banner }) {
           <Route path="goals" element={<GoalsScreen request={request} />} />
           <Route path="progress" element={<ProgressScreen request={request} unit={weightUnit} />} />
           <Route path="report" element={<ReportScreen request={request} unit={weightUnit} />} />
+          <Route path="gym" element={<GymScreen request={request} />} />
           <Route path="city" element={<CityScreen request={request} />} />
           <Route path="coach" element={<CoachScreen request={request} />} />
           <Route

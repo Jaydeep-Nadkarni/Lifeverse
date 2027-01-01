@@ -49,6 +49,6 @@ it('shows scores and goals, and leaves unknown scores unknown', async () => {
   expect(wealth.getByText('Not known yet: 1 of 3 records needed')).toBeTruthy();
   const mood = within(await screen.findByRole('region', { name: 'Mood' }));
   expect(mood.getByText('1 of 7 days noted. It does not change any score.')).toBeTruthy();
-  expect(mood.getByText(/^Sunday.*: Good$/)).toBeTruthy();
+  expect(mood.getByText(/^\d{2}-\d{2}-\d{4}: Good$/)).toBeTruthy();
   expect(mood.getByText('Long walk')).toBeTruthy();
 });
