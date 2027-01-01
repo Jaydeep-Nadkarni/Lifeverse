@@ -57,12 +57,17 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/tasks` | `title`, optional `notes`, `pillar`, `dueDate`, `dueTime` (`HH:MM`), `parentId`, `clientId` (UUID). Repeating a `clientId` returns the first task with 200 instead of 201. |
 | PATCH | `/tasks/:taskId` | Any of those except `clientId` and `parentId`, plus `status`. `null` clears `pillar`, `dueDate` or `dueTime`. |
 | DELETE | `/tasks/:taskId` | Deletes it with its steps. 204, or 404 if absent. |
-| GET | `/dashboard` | `?date=` defaults to today in the user's timezone |
+| GET | `/dashboard` | `?date=` defaults to today in the user's timezone. Also gives `focus` (`minutes` of that day and `totalMinutes`) and `journal` (null if none). |
 | GET | `/progress` | `?days=7\|30`. Per area `score` (null below `minRecorded` records), `previousScore`, `counts` and its `goals` day by day. |
-| GET | `/focus` | `{ active, minutesToday, rewardLimitMinutes, recent }`. `active` is a session or null, with `remainingMs`. Closes a session whose time has run out. |
+| GET | `/focus` | `{ active, minutesToday, buildings, rewardLimitMinutes, recent }`. `active` is a session or null, with `remainingMs`. Closes a session whose time has run out. |
 | GET | `/focus/history` | `?days=`. Minutes and sessions per day. |
-| POST | `/focus/sessions` | `plannedMinutes` (5–120), optional `pillar`. 409 if one is already running. |
+| GET | `/focus/stats` | All focused minutes: `today`, `last7Days`, `last30Days`, `total`, with `sessions`, `days` and minutes per `labels`. |
+| GET | `/focus/city` | `totalMinutes`, one of `buildings` per session of at least a minute (oldest first, up to 1000), and `landmarks` with `built`. |
+| POST | `/focus/sessions` | `plannedMinutes` (5–120), optional `label` (up to 40 characters) and `pillar`. 409 if one is already running. |
 | POST | `/focus/sessions/:sessionId/finish` | Stops it and returns `minutes`, `coins` and `xp`. Repeating it changes nothing. |
+| GET | `/journal` | `?days=` (default 30). Entries of the last days. Days without one are left out. |
+| PUT | `/journal/:localDate` | `mood` (1–5), optional `note` (up to 1000 characters). Future dates return 400. |
+| DELETE | `/journal/:localDate` | Removes it. 204 even if absent. |
 | GET | `/rewards` | `{ coins, xp, level, levelStartsAt, nextLevelAt }` |
 | GET | `/rewards/history` | `?cursor=&limit=` (default 30, up to 100). Newest first. Returns `{ entries, nextCursor }`. |
 | GET | `/achievements` | All achievements with progress, and which are earned |

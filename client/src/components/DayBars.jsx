@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatDate } from '../lib/dates.js';
 
-const HEIGHT = 120;
+const HEIGHT = 100;
 const WIDTH = 480;
 const ROUND = 4;
 
@@ -35,7 +35,7 @@ export function DayBars({ title, unit, days }) {
       <svg
         aria-hidden="true"
         viewBox={`0 -8 ${WIDTH + 34} ${HEIGHT + 32}`}
-        className="w-full"
+        className="mx-auto w-full max-w-2xl"
         onPointerLeave={() => setActive(null)}
       >
         {[0, max / 2, max].map((line) => {

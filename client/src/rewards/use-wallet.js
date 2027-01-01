@@ -5,13 +5,14 @@ const READS_THAT_PAY = ['/focus', '/achievements'];
 
 // Coins and level for the header. Reads them again after anything was changed.
 export function useWallet(send) {
-  const [wallet, setWallet] = useState(null);
+  // undefined while it loads, null if it could not be read
+  const [wallet, setWallet] = useState();
 
   const refresh = useCallback(
     () =>
       send('/rewards')
         .then(setWallet)
-        .catch(() => {}), // The header keeps what it had. Pages show their own errors.
+        .catch(() => setWallet((old) => old ?? null)), // The header keeps what it had. Pages show their own errors.
     [send],
   );
   useEffect(() => {

@@ -1,14 +1,16 @@
 import { Award, Lock } from 'lucide-react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Loading } from '../components/ui.jsx';
+import { Card } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { AchievementsShape } from '../skeletons/pages.jsx';
 
 function Achievement({ achievement, isNew }) {
   const { title, description, goal, progress, coins, earnedAt } = achievement;
   const Icon = earnedAt ? Award : Lock;
   return (
     <li
-      className={`flex items-center gap-3 rounded-2xl p-3 ${earnedAt ? 'bg-raised' : 'bg-raised/40'}`}
+      className={`flex items-center gap-3 rounded-2xl p-3 ${earnedAt ? 'bg-raised ring-1 ring-star/25' : 'bg-raised/40'}`}
     >
       <span
         aria-hidden="true"
@@ -32,7 +34,7 @@ function Achievement({ achievement, isNew }) {
               aria-label={`Progress of ${title}`}
               value={progress}
               max={goal}
-              className="h-2 w-24"
+              className="h-2 min-w-0 flex-1"
             />
             {progress} of {goal}
           </p>
@@ -46,8 +48,12 @@ export function Achievements({ resource }) {
   const { state, retry } = resource;
   return (
     <Card aria-label="Achievements" className="flex flex-col gap-4">
-      <h2 className="text-lg font-extrabold">Achievements</h2>
-      {state.status === 'loading' && <Loading>Loading achievements…</Loading>}
+      <h2 className="text-xl font-extrabold">Achievements</h2>
+      {state.status === 'loading' && (
+        <Skeleton label="Loading achievements…">
+          <AchievementsShape />
+        </Skeleton>
+      )}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <ul className="grid gap-3 sm:grid-cols-2">

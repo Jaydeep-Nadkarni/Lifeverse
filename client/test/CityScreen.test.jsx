@@ -38,9 +38,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// The focus city comes first, and has its own tests.
+function openWorlds() {
+  const send = (path, options) =>
+    path === '/focus/city' ? new Promise(() => {}) : request(path, options);
+  const view = render(<CityScreen request={send} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Four worlds' }));
+  return view;
+}
+
 describe('CityScreen', () => {
   it('draws the city, flies to a district and cleans up', async () => {
-    const { unmount } = render(<CityScreen request={request} />);
+    const { unmount } = openWorlds();
     await waitFor(() => expect(renderer.update).toHaveBeenCalled());
     const shown = () => renderer.update.mock.lastCall[0];
     expect(shown().worlds.health.district).toEqual(city.districts[0]);
@@ -54,13 +63,13 @@ describe('CityScreen', () => {
     createWorlds.mockImplementation(() => {
       throw new Error('No WebGL');
     });
-    render(<CityScreen request={request} />);
+    openWorlds();
     expect(await screen.findByText(/cannot show the city in 3D/)).toBeTruthy();
     expect(screen.getAllByText('Level 2 · 2 buildings')).toHaveLength(4);
   });
 
   it('buys only what there are coins for, and retries with the same ID', async () => {
-    render(<CityScreen request={request} />);
+    openWorlds();
     fireEvent.click(await screen.findByRole('button', { name: 'Visit Health' }));
     expect(screen.getByRole('button', { name: 'Buy Fountain for 40 coins' }).disabled).toBe(true);
     const bench = screen.getByRole('button', { name: 'Buy Park bench for 10 coins' });

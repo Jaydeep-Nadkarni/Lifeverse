@@ -20,13 +20,19 @@ it('shows scores and goals, and leaves unknown scores unknown', async () => {
       { localDate: '2027-01-04', status: null, value: null },
     ],
   };
-  const request = vi.fn(async () => ({
+  const journal = {
+    from: '2026-12-29',
+    to: '2027-01-04',
+    entries: [{ localDate: '2027-01-03', mood: 4, note: 'Long walk' }],
+  };
+  const progress = {
     minRecorded: 3,
     pillars: [
       { pillar: 'health', ...counts, score: 72, previousScore: 60, goals: [reading] },
       { pillar: 'wealth', ...none, score: null, previousScore: null, goals: [] },
     ],
-  }));
+  };
+  const request = vi.fn(async (path) => (path.startsWith('/journal') ? journal : progress));
   render(<ProgressScreen request={request} />);
   const health = within(await screen.findByRole('region', { name: 'Health score' }));
   expect(health.getByText('72')).toBeTruthy();
@@ -36,4 +42,8 @@ it('shows scores and goals, and leaves unknown scores unknown', async () => {
   const wealth = within(screen.getByRole('region', { name: 'Wealth score' }));
   expect(wealth.getByText('–')).toBeTruthy();
   expect(wealth.getByText('Not known yet: 1 of 3 records needed')).toBeTruthy();
+  const mood = within(await screen.findByRole('region', { name: 'Mood' }));
+  expect(mood.getByText('1 of 7 days noted. It does not change any score.')).toBeTruthy();
+  expect(mood.getByText(/^Sunday.*: Good$/)).toBeTruthy();
+  expect(mood.getByText('Long walk')).toBeTruthy();
 });

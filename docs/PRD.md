@@ -29,7 +29,7 @@ LIFEVERSE is a personal life operating system for Android and web. Real-world ac
 | Daily goals | Goals per pillar, measured by a tick, a number, a running total, the camera, three check-ins or a GitHub link; some grow by 1% | M1, M4, M8 |
 | Tasks | Create, schedule and complete tasks (nested subtasks in M4) | M1, M4 |
 | Daily dashboard | See today across four pillars | M1 |
-| Timer | Timed sessions that survive restarts. Separate from goals and pillars | M3 |
+| Timer | Timed sessions that survive restarts. Separate from goals and pillars. Each session adds a building to a futuristic focus city. Optional label, sounds and breaks | M3 |
 | Rewards | Auditable coins, XP, achievements | M3 |
 | Growth | Score per pillar and every goal day by day | M4 |
 | City | Four districts grown by progress | M5 |

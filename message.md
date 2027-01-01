@@ -173,4 +173,28 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: Counting was not tried with a real person. Real Google sign-in was not repeated with the new screens. The Android app does not know the new kinds of goals.
 - Next action: The user tries the website and the camera, then the Android app gets the same goals.
 
+## 2027-01-01 14:23 — CLAUDE — DONE
+- Task: Timer length is set with a slider instead of a number field, and the website's look is polished.
+- Files: `client/src/{focus,today,goals,components,scenes,progress,rewards,city}/**`, `client/src/index.css`, two client tests.
+- Decisions: The slider goes from 5 to 120 minutes in steps of 5. Quick-add buttons only fill in the field; nothing is saved until "Add". No new dependency.
+- Checks: client lint, 57 tests and build. Seen in a browser at desktop and phone size; the slider was dragged and moved with the keyboard.
+- Blockers: None.
+- Next action: The user looks at it.
+
+## 2027-01-01 14:56 — CLAUDE — DONE
+- Task: One matching colour palette, total focused time, a futuristic city that grows with focus, and new timer and mood features.
+- Files: `server/src/modules/{focus,journal,life}/**`, `client/src/{focus,scenes,today,progress,city,components,lib}/**`, `client/src/index.css`, tests, docs.
+- Decisions: Colours follow one rule: every surface is a layer of the same blue, one yellow accent for what can be pressed, one colour per area (checked for colour blindness). The focus city is worked out from sessions and never loses anything. It belongs to no area. Sounds are made on the device. Mood and notes never reach the Coach. No new dependency.
+- Checks: server lint and 209 tests; client lint, 65 tests and build. Seen in a browser at desktop and phone size on made-up data, also with 260 buildings (about 10 ms per picture).
+- Blockers: The preview browser refuses real full screen, so only the page-filling view was seen. Sounds were measured, not heard. Android does not show labels, the city or mood yet.
+- Next action: The user looks at it.
+
+## 2027-01-01 15:20 — CLAUDE — DONE
+- Task: Loading skeletons shaped like each page.
+- Files: `client/src/skeletons/**`, all screens that load, `Scene3D.jsx`, `AppLayout.jsx`, `App.jsx`, `use-wallet.js`, `App.test.jsx`, `docs/ARCHITECTURE.md`.
+- Decisions: Area names and titles are real text, everything else is a soft shape. No new dependency. They stand still with "reduced motion".
+- Checks: client lint, 75 tests and build. Seen on a slowed connection at desktop and phone size, and measured against the loaded pages.
+- Blockers: None. How many goals or tasks someone has is not known beforehand, so those cards can still change height.
+- Next action: The user looks at it.
+
 <!-- HANDOFF_ENTRIES_END -->

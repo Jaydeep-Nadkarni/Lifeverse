@@ -35,7 +35,7 @@ function buildStars() {
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  const material = new PointsMaterial({ color: '#fff1d6', size: 0.16, transparent: true, opacity: 0.75 });
+  const material = new PointsMaterial({ color: '#f7f3e6', size: 0.16, transparent: true, opacity: 0.75 });
   return new Points(geometry, material);
 }
 
@@ -55,9 +55,9 @@ export function createStage(container, { reducedMotion, fov = 32, onFrame, onRes
   container.append(canvas);
 
   const scene = new Scene();
-  const sun = new DirectionalLight('#ffe9c9', 3);
+  const sun = new DirectionalLight('#fff3d6', 3);
   sun.position.set(-8, 9, 10);
-  scene.add(new HemisphereLight('#cfd9ff', '#39406a', 1.5), sun, buildStars());
+  scene.add(new HemisphereLight('#cfdcff', '#2f448b', 1.5), sun, buildStars());
   const camera = new PerspectiveCamera(fov, 1, 0.1, 200);
 
   let frame = 0;
@@ -99,6 +99,7 @@ export function createStage(container, { reducedMotion, fov = 32, onFrame, onRes
     scene,
     camera,
     canvas,
+    renderer,
     schedule,
     dispose() {
       stopped = true;

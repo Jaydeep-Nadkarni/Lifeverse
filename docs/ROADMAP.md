@@ -35,7 +35,7 @@ Built on server and web: focus sessions, the coin and XP ledger, levels, and rew
 
 ## Website progress (M4, M5, M6, M8)
 
-Built on server and web: six kinds of daily goals with optional 1% growth, scores and growth per area, nested tasks with times and reminders, the timer without an area, the 3D worlds and city, achievements, the Coach, GitHub proof checks, rep counting with the camera, data export and account deletion.
+Built on server and web: six kinds of daily goals with optional 1% growth, scores and growth per area, nested tasks with times and reminders, the timer without an area, total focused time with labels, the focus city, sounds and breaks, a private daily mood and note, the 3D worlds and city, achievements, the Coach, GitHub proof checks, rep counting with the camera, data export and account deletion.
 
 - A score is the average share of the target reached on recorded days. Days without a record do not count, and below three records there is no score.
 - Reminders work only while the website is open in a tab.

@@ -1,17 +1,45 @@
 import { useState } from 'react';
+import { FocusCity } from '../focus/FocusCity.jsx';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Hint, Loading, PageHeader } from '../components/ui.jsx';
+import { Hint, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 import { Scene3D } from '../scenes/Scene3D.jsx';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { DistrictsShape } from '../skeletons/pages.jsx';
+import { WorldsShape } from '../skeletons/scenes.jsx';
 import { DistrictCard, DistrictPanel } from './District.jsx';
 
 const loadWorlds = () => import('../scenes/worlds.js').then(({ createWorlds }) => createWorlds);
 
+const VIEWS = [
+  { value: 'focus', label: 'Focus city' },
+  { value: 'worlds', label: 'Four worlds' },
+];
+
 export function CityScreen({ request }) {
+  const [view, setView] = useState('focus');
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Your city">
+        <Segments label="City" options={VIEWS} value={view} onChange={setView} />
+      </PageHeader>
+      {view === 'focus' ? <FocusCity request={request} /> : <WorldsCity request={request} />}
+    </div>
+  );
+}
+
+// The districts that the goals of each area build.
+function WorldsCity({ request }) {
   const { state, retry, setData } = useResource(request, '/city');
   const [selected, setSelected] = useState(null);
 
-  if (state.status === 'loading') return <Loading>Loading your city…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your city…">
+        <DistrictsShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const city = state.data;
@@ -27,12 +55,12 @@ export function CityScreen({ request }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Your city" />
       <Scene3D
         load={loadWorlds}
         data={{ worlds, focus: selected, explore: true }}
         onSelect={(district) => district && setSelected(district)}
-        className="h-[24rem] rounded-2xl bg-deep sm:h-[30rem]"
+        className="h-[24rem] rounded-3xl border border-line/50 bg-ink/35 sm:h-[30rem]"
+        placeholder={<WorldsShape />}
         fallback={
           <p role="status" className="rounded-2xl bg-note px-5 py-3 font-bold">
             This device cannot show the city in 3D. Your districts are below.

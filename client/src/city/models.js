@@ -73,14 +73,14 @@ const BUILDINGS = {
   health(stage, plot) {
     const floors = stage;
     const height = floors * FLOOR;
-    const roof = plot % 2 ? '#c8553d' : '#d9734e';
+    const roof = plot % 2 ? '#aa4964' : '#c95d7b';
     const parts = [
-      part(box, wall('#fbf3e4', '#8fb9c9', floors), [0, height / 2, 0], [0.95, height, 0.8]),
+      part(box, wall('#f7f3e6', '#586fac', floors), [0, height / 2, 0], [0.95, height, 0.8]),
       part(pyramid, roof, [0, height + 0.2, 0], [1.08, 0.4, 0.92], Math.PI / 4),
     ];
     if (stage >= 3) {
       parts.push(
-        part(box, '#fbf3e4', [0.62, 0.28, 0.1], [0.4, 0.56, 0.5]),
+        part(box, '#f7f3e6', [0.62, 0.28, 0.1], [0.4, 0.56, 0.5]),
         part(box, roof, [0.62, 0.59, 0.1], [0.46, 0.06, 0.56]),
       );
     }
@@ -93,37 +93,37 @@ const BUILDINGS = {
       const width = 1 - step * 0.2;
       const floors = step === 0 ? 2 : 1 + ((plot + step) % 2);
       const height = floors * FLOOR;
-      const color = step % 2 ? '#e8bd5a' : '#f1d08a';
+      const color = step % 2 ? '#d99d5a' : '#f0dac2';
       parts.push(
-        part(box, wall(color, '#7a5a22', floors), [0, top + height / 2, 0], [width, height, width]),
-        part(box, '#b98a2c', [0, top + height + 0.02, 0], [width + 0.05, 0.05, width + 0.05]),
+        part(box, wall(color, '#6d4204', floors), [0, top + height / 2, 0], [width, height, width]),
+        part(box, '#bc7300', [0, top + height + 0.02, 0], [width + 0.05, 0.05, width + 0.05]),
       );
       top += height + 0.04;
     }
-    if (stage >= 3) parts.push(part(sphere, '#ffd75e', [0, top + 0.12, 0], [0.24, 0.24, 0.24]));
+    if (stage >= 3) parts.push(part(sphere, '#f5d073', [0, top + 0.12, 0], [0.24, 0.24, 0.24]));
     return group(...parts);
   },
   career(stage, plot) {
     const floors = stage * 2 + (plot % 2);
     const height = floors * FLOOR;
     const width = 0.78;
-    const color = plot % 3 === 0 ? '#3f7fae' : '#5a9cc9';
+    const color = plot % 3 === 0 ? '#366fb8' : '#4987d9';
     const parts = [
-      part(box, wall(color, '#d8f0fa', floors), [0, height / 2, 0], [width, height, width]),
-      part(box, '#e7eef2', [0, height + 0.03, 0], [width + 0.05, 0.07, width + 0.05]),
+      part(box, wall(color, '#cde0f9', floors), [0, height / 2, 0], [width, height, width]),
+      part(box, '#f7f3e6', [0, height + 0.03, 0], [width + 0.05, 0.07, width + 0.05]),
     ];
-    if (stage >= 2) parts.push(part(box, '#9fb4c0', [0.14, height + 0.14, 0.1], [0.26, 0.18, 0.26]));
-    if (stage >= 4) parts.push(part(cylinder, '#d8553d', [-0.18, height + 0.4, -0.1], [0.04, 0.75, 0.04]));
+    if (stage >= 2) parts.push(part(box, '#93c1fe', [0.14, height + 0.14, 0.1], [0.26, 0.18, 0.26]));
+    if (stage >= 4) parts.push(part(cylinder, '#f17194', [-0.18, height + 0.4, -0.1], [0.04, 0.75, 0.04]));
     return group(...parts);
   },
   wellness(stage, plot) {
-    const parts = [part(cylinder, '#eadff0', [0, 0.05, 0], [1.15, 0.1, 1.15])];
+    const parts = [part(cylinder, '#f7f3e6', [0, 0.05, 0], [1.15, 0.1, 1.15])];
     let top = 0.1;
     for (let step = 0; step < stage; step += 1) {
       const width = 0.92 - step * 0.17;
       parts.push(
-        part(cylinder, step % 2 ? '#fbf0f6' : '#f3dbe8', [0, top + 0.19, 0], [width, 0.38, width]),
-        part(cone, plot % 2 ? '#a4508b' : '#7c5aa6', [0, top + 0.48, 0], [width + 0.34, 0.24, width + 0.34]),
+        part(cylinder, step % 2 ? '#f7f3e6' : '#c4e7db', [0, top + 0.19, 0], [width, 0.38, width]),
+        part(cone, plot % 2 ? '#008666' : '#00a07c', [0, top + 0.48, 0], [width + 0.34, 0.24, width + 0.34]),
       );
       top += 0.44;
     }
@@ -133,13 +133,13 @@ const BUILDINGS = {
 
 export const buildBuilding = (district, { plot, stage }) => BUILDINGS[district](stage, plot);
 
-const FLOWERS = ['#e2533a', '#f6c645', '#e58fb4', '#ffffff'];
+const FLOWERS = ['#f17194', '#f5d073', '#93c1fe', '#f7f3e6'];
 
 // Decorations that move carry `userData.animate(seconds)`.
 const DECORATIONS = {
   flowers: () =>
     group(
-      part(cylinder, '#7a4b2f', [0, 0.04, 0], [0.6, 0.08, 0.6]),
+      part(cylinder, '#8b5500', [0, 0.04, 0], [0.6, 0.08, 0.6]),
       ...Array.from({ length: 8 }, (_, index) => {
         const angle = (index / 8) * Math.PI * 2;
         const at = [Math.cos(angle) * 0.19, 0.14, Math.sin(angle) * 0.19];
@@ -148,56 +148,56 @@ const DECORATIONS = {
     ),
   lamp: () =>
     group(
-      part(cylinder, '#2d3b35', [0, 0.45, 0], [0.06, 0.9, 0.06]),
-      part(sphere, paint('#ffe9a8', { emissive: '#ffcc55', emissiveIntensity: 0.7 }), [0, 0.95, 0], [0.2, 0.2, 0.2]),
+      part(cylinder, '#364983', [0, 0.45, 0], [0.06, 0.9, 0.06]),
+      part(sphere, paint('#f5d073', { emissive: '#f5d073', emissiveIntensity: 0.7 }), [0, 0.95, 0], [0.2, 0.2, 0.2]),
     ),
   bench: () =>
     group(
-      part(box, '#9a6236', [0, 0.2, 0], [0.62, 0.05, 0.22]),
-      part(box, '#9a6236', [0, 0.36, -0.1], [0.62, 0.2, 0.04]),
-      part(box, '#3b4a44', [-0.24, 0.09, 0], [0.05, 0.18, 0.2]),
-      part(box, '#3b4a44', [0.24, 0.09, 0], [0.05, 0.18, 0.2]),
+      part(box, '#8b5500', [0, 0.2, 0], [0.62, 0.05, 0.22]),
+      part(box, '#8b5500', [0, 0.36, -0.1], [0.62, 0.2, 0.04]),
+      part(box, '#364983', [-0.24, 0.09, 0], [0.05, 0.18, 0.2]),
+      part(box, '#364983', [0.24, 0.09, 0], [0.05, 0.18, 0.2]),
     ),
   rocket: () =>
     group(
-      part(cylinder, '#5b6480', [0, 0.03, 0], [0.7, 0.06, 0.7]),
-      part(cylinder, '#f3efe6', [0, 0.55, 0], [0.3, 0.8, 0.3]),
-      part(cone, '#ff8b78', [0, 1.12, 0], [0.3, 0.36, 0.3]),
-      part(sphere, '#67b7ff', [0, 0.7, 0.13], [0.14, 0.14, 0.08]),
+      part(cylinder, '#586fac', [0, 0.03, 0], [0.7, 0.06, 0.7]),
+      part(cylinder, '#f7f3e6', [0, 0.55, 0], [0.3, 0.8, 0.3]),
+      part(cone, '#f17194', [0, 1.12, 0], [0.3, 0.36, 0.3]),
+      part(sphere, '#66a0ee', [0, 0.7, 0.13], [0.14, 0.14, 0.08]),
       ...[0, 1, 2].map((index) => {
         const angle = (index * Math.PI * 2) / 3;
         const at = [Math.sin(angle) * 0.2, 0.22, Math.cos(angle) * 0.2];
-        return part(box, '#ff8b78', at, [0.05, 0.32, 0.2], angle);
+        return part(box, '#f17194', at, [0.05, 0.32, 0.2], angle);
       }),
     ),
   pond: () =>
     group(
-      part(cylinder, '#cdb98c', [0, 0.02, 0], [0.9, 0.05, 0.9]),
-      part(cylinder, '#5bb4d6', [0, 0.04, 0], [0.78, 0.05, 0.78]),
+      part(cylinder, '#f0dac2', [0, 0.02, 0], [0.9, 0.05, 0.9]),
+      part(cylinder, '#7cadef', [0, 0.04, 0], [0.78, 0.05, 0.78]),
       part(sphere, '#ffffff', [0.1, 0.11, 0], [0.18, 0.11, 0.12]),
       part(sphere, '#ffffff', [0.18, 0.19, 0], [0.08, 0.09, 0.08]),
-      part(cone, '#f0a030', [0.24, 0.19, 0], [0.04, 0.05, 0.04]),
+      part(cone, '#ffb256', [0.24, 0.19, 0], [0.04, 0.05, 0.04]),
     ),
   fountain: () =>
     group(
-      part(cylinder, '#d9d4c7', [0, 0.08, 0], [0.9, 0.16, 0.9]),
-      part(cylinder, '#6cc4e4', [0, 0.15, 0], [0.76, 0.05, 0.76]),
-      part(cylinder, '#d9d4c7', [0, 0.32, 0], [0.12, 0.4, 0.12]),
-      part(cylinder, '#d9d4c7', [0, 0.5, 0], [0.42, 0.06, 0.42]),
-      part(sphere, '#a9e2f4', [0, 0.62, 0], [0.22, 0.26, 0.22]),
+      part(cylinder, '#c1cae2', [0, 0.08, 0], [0.9, 0.16, 0.9]),
+      part(cylinder, '#7cadef', [0, 0.15, 0], [0.76, 0.05, 0.76]),
+      part(cylinder, '#c1cae2', [0, 0.32, 0], [0.12, 0.4, 0.12]),
+      part(cylinder, '#c1cae2', [0, 0.5, 0], [0.42, 0.06, 0.42]),
+      part(sphere, '#cde0f9', [0, 0.62, 0], [0.22, 0.26, 0.22]),
     ),
   windmill() {
     const blades = group(
       ...[0, 1, 2, 3].map((index) => {
-        const arm = group(part(box, '#fff8ea', [0, 0.34, 0], [0.12, 0.6, 0.03]));
+        const arm = group(part(box, '#f7f3e6', [0, 0.34, 0], [0.12, 0.6, 0.03]));
         arm.rotation.z = (index * Math.PI) / 2;
         return arm;
       }),
     );
     blades.position.set(0, 0.95, 0.24);
     const mill = group(
-      part(cylinder, '#f5ead2', [0, 0.45, 0], [0.42, 0.9, 0.42]),
-      part(cone, '#b5452f', [0, 1.05, 0], [0.54, 0.34, 0.54]),
+      part(cylinder, '#f7f3e6', [0, 0.45, 0], [0.42, 0.9, 0.42]),
+      part(cone, '#c95d7b', [0, 1.05, 0], [0.54, 0.34, 0.54]),
       blades,
     );
     mill.userData.animate = (seconds) => {
@@ -207,9 +207,9 @@ const DECORATIONS = {
   },
   balloon() {
     const balloon = group(
-      part(sphere, '#e2533a', [0, 1.1, 0], [0.8, 0.92, 0.8]),
-      part(ring, '#ffd75e', [0, 1.1, 0], [0.8, 0.8, 1.2]),
-      part(box, '#9a6236', [0, 0.42, 0], [0.2, 0.16, 0.2]),
+      part(sphere, '#f17194', [0, 1.1, 0], [0.8, 0.92, 0.8]),
+      part(ring, '#f5d073', [0, 1.1, 0], [0.8, 0.8, 1.2]),
+      part(box, '#8b5500', [0, 0.42, 0], [0.2, 0.16, 0.2]),
     );
     balloon.children[1].rotation.x = Math.PI / 2;
     const model = group(balloon);

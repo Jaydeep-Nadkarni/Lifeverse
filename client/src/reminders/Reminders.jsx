@@ -9,7 +9,7 @@ export function Reminders({ due, onDismiss }) {
       {due.map(({ id, title, dueTime }) => (
         <div
           key={id}
-          className="flex w-full animate-pop items-center gap-3 rounded-2xl bg-raised p-4 shadow-card"
+          className="flex w-full animate-pop items-center gap-3 rounded-2xl bg-popup p-4 shadow-card"
         >
           <AlarmClock aria-hidden="true" className="size-6 shrink-0 text-star" />
           <p className="min-w-0 flex-1 font-extrabold break-words">

@@ -17,6 +17,8 @@ const emptyDay = {
     summary: { scheduled: 0, completed: 0, partial: 0, skipped: 0 },
   })),
   tasks: { due: [], overdue: [], completed: 0 },
+  focus: { minutes: 0, totalMinutes: 0 },
+  journal: null,
 };
 const wallet = { coins: 7, xp: 150, level: 2, levelStartsAt: 100, nextLevelAt: 300 };
 const ANSWERS = {
@@ -161,5 +163,32 @@ describe('profile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByText('LIFEVERSE')).toBeTruthy();
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+});
+
+describe('while loading', () => {
+  const never = () => new Promise(() => {});
+
+  it.each(['/', '/goals', '/focus', '/coach', '/progress', '/tasks', '/city', '/rewards', '/profile'])(
+    'shows the shape of %s without anything to press in it',
+    (path) => {
+      localStorage.setItem(KEY, 'session-token');
+      fetchMock.mockImplementation(never);
+      renderApp(path);
+      expect(screen.getByRole('status').textContent).toBe('Loading your profile…');
+      const page = document.querySelector('#content');
+      expect(page.querySelector('.animate-pulse')).toBeTruthy();
+      expect(page.querySelector('button, a, input')).toBeNull();
+    },
+  );
+
+  it('does not keep a shape for coins that could not be read', async () => {
+    fetchMock.mockImplementation(async (url) =>
+      url.endsWith('/me') ? reply(200, { data: user }) : failure(503, 'DOWN', 'Not available.'),
+    );
+    localStorage.setItem(KEY, 'session-token');
+    renderApp('/profile');
+    await screen.findByRole('heading', { name: 'Profile' });
+    await waitFor(() => expect(document.querySelector('.animate-pulse')).toBeNull());
   });
 });

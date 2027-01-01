@@ -64,7 +64,7 @@ export function TaskItem({ task, actions, depth = 0 }) {
             onChange={() =>
               run(() => actions.update(task.id, { status: completed ? 'open' : 'completed' }))
             }
-            className="mt-0.5 size-5 shrink-0 accent-star"
+            className="mt-0.5 size-5 shrink-0"
           />
           <span className="min-w-0">
             <span

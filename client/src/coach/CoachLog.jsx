@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Card, ErrorText, Hint, Loading } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Hint } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { CoachLogShape } from '../skeletons/pages.jsx';
 
 const DECISIONS = {
   ran: 'Done by the Coach',
@@ -39,7 +41,11 @@ export function CoachLog({ request, onUndone }) {
   return (
     <Card aria-label="What the Coach did">
       <h2 className="text-lg font-extrabold">What the Coach did</h2>
-      {state.status === 'loading' && <Loading>Loading…</Loading>}
+      {state.status === 'loading' && (
+        <Skeleton label="Loading what the Coach did…">
+          <CoachLogShape />
+        </Skeleton>
+      )}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       <ErrorText>{error}</ErrorText>
       {state.status === 'ready' && state.data.entries.length === 0 && (

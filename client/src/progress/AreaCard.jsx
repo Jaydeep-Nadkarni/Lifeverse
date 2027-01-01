@@ -44,7 +44,7 @@ function Days({ days, color, label }) {
         <span
           key={localDate}
           title={`${formatDate(localDate)}: ${STATUS[status] ?? 'not recorded'}${value === null ? '' : `, ${formatNumber(value)}`}`}
-          className="h-6 min-w-0 flex-1 rounded-[4px] bg-raised"
+          className="h-7 min-w-0 flex-1 rounded-md bg-raised"
           style={
             status === 'completed'
               ? { background: color }

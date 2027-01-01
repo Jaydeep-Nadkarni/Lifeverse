@@ -10,6 +10,8 @@ const focusSessionSchema = new mongoose.Schema(
     },
     // The timer stands by itself. Only older sessions and the Android app name a pillar.
     pillar: { type: String, enum: [...PILLARS, null], default: null },
+    // What the user says they are working on, in their own words.
+    label: { type: String, default: null },
     plannedMinutes: { type: Number, required: true },
     startedAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },

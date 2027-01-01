@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, ErrorText, Hint, Loading } from '../components/ui.jsx';
+import { Button, ErrorText, Hint } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { HistoryShape } from '../skeletons/pages.jsx';
 
 const PATH = '/rewards/history';
 const signed = (amount) => (amount > 0 ? `+${amount}` : `${amount}`);
@@ -15,7 +17,13 @@ export function History({ request }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(null);
 
-  if (state.status === 'loading') return <Loading>Loading history…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading history…">
+        <HistoryShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { entries, nextCursor } = state.data;

@@ -1,11 +1,10 @@
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { CityScreen } from './city/CityScreen.jsx';
 import { CoachScreen } from './coach/CoachScreen.jsx';
 import { AppLayout } from './components/AppLayout.jsx';
 import { LoadFailed } from './components/LoadFailed.jsx';
 import { ProfileScreen } from './components/ProfileScreen.jsx';
 import { SignInScreen } from './components/SignInScreen.jsx';
-import { Loading } from './components/ui.jsx';
 import { FocusScreen } from './focus/FocusScreen.jsx';
 import { GoalsScreen } from './goals/GoalsScreen.jsx';
 import { ProgressScreen } from './progress/ProgressScreen.jsx';
@@ -14,6 +13,7 @@ import { useReminders } from './reminders/use-reminders.js';
 import { RewardsScreen } from './rewards/RewardsScreen.jsx';
 import { useWallet } from './rewards/use-wallet.js';
 import { useSession } from './session/use-session.js';
+import { PageSkeleton } from './skeletons/pages.jsx';
 import { TasksScreen } from './tasks/TasksScreen.jsx';
 import { TodayScreen } from './today/TodayScreen.jsx';
 
@@ -54,17 +54,23 @@ function SignedIn({ session }) {
 
 export function App() {
   const session = useSession();
-  const { state, retry, signIn } = session;
+  const { state, retry, signIn, signOut } = session;
+  const { pathname } = useLocation();
 
   if (state.status === 'signedIn') return <SignedIn key={state.user.id} session={session} />;
   if (state.status === 'signedOut') return <SignInScreen onSignIn={signIn} />;
+  if (state.status === 'loading') {
+    return (
+      <Routes>
+        <Route element={<AppLayout onSignOut={signOut} />}>
+          <Route path="*" element={<PageSkeleton path={pathname} />} />
+        </Route>
+      </Routes>
+    );
+  }
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12">
-      {state.status === 'loading' ? (
-        <Loading>Loading your profile…</Loading>
-      ) : (
-        <LoadFailed message={state.message} onRetry={retry} />
-      )}
+      <LoadFailed message={state.message} onRetry={retry} />
     </main>
   );
 }

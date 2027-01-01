@@ -44,7 +44,7 @@ export function CoachSettings({ settings, onChange }) {
             checked={settings[key]}
             disabled={busy}
             onChange={() => toggle(key)}
-            className="mt-0.5 size-5 shrink-0 accent-star"
+            className="mt-0.5 size-5 shrink-0"
           />
           <span>
             <span className="font-extrabold">{label}</span>

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Loading, PillarIcon } from '../components/ui.jsx';
+import { Card, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { TodayShape } from '../skeletons/pages.jsx';
 import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
 import { GoalRow } from './GoalRow.jsx';
+import { MoodCard } from './MoodCard.jsx';
 
 const areaId = (pillar) => `area-${pillar}`;
 
@@ -60,15 +63,23 @@ export function TodayScreen({ request, user }) {
       clear: (id) => change(`/habits/${id}/records/${localDate}`, { method: 'DELETE' }),
       submitProof: (id, url) => change(`/habits/${id}/proofs`, { method: 'POST', body: { url } }),
       removeProof: (id, proofId) => change(`/habits/${id}/proofs/${proofId}`, { method: 'DELETE' }),
+      saveMood: (body) => change(`/journal/${localDate}`, { method: 'PUT', body }),
+      clearMood: () => change(`/journal/${localDate}`, { method: 'DELETE' }),
       completeTask: (id) =>
         change(`/tasks/${id}`, { method: 'PATCH', body: { status: 'completed' } }),
     };
   }, [request, reload, localDate]);
 
-  if (state.status === 'loading') return <Loading>Loading your day…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your day…">
+        <TodayShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const { today, pillars, tasks } = state.data;
+  const { today, pillars, tasks, journal } = state.data;
   return (
     <div className="flex flex-col gap-5">
       <DayHeader
@@ -113,6 +124,13 @@ export function TodayScreen({ request, user }) {
           </Card>
         ))}
         <DueTasks tasks={tasks} onComplete={actions.completeTask} />
+        <MoodCard
+          key={localDate}
+          entry={journal}
+          isToday={localDate === today}
+          onSave={actions.saveMood}
+          onClear={actions.clearMood}
+        />
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Card, ErrorText, Hint, Loading, PageHeader } from '../components/ui.jsx';
+import { Button, Card, ErrorText, Hint, PageHeader } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { CoachShape } from '../skeletons/pages.jsx';
 import { Chat } from './Chat.jsx';
 import { CoachLog } from './CoachLog.jsx';
 import { CoachSettings } from './CoachSettings.jsx';
@@ -47,7 +49,13 @@ export function CoachScreen({ request }) {
   // Changes whenever the log may have a new entry.
   const [logVersion, setLogVersion] = useState(0);
 
-  if (state.status === 'loading') return <Loading>Waking the Coach…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Waking the Coach…">
+        <CoachShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { available, settings, summary, proposals, messages, messagesLeft } = state.data;

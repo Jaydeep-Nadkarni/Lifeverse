@@ -144,6 +144,65 @@ describe('focus sessions', () => {
     expect(await balance()).toEqual([53, 106]);
   });
 
+  it('adds up all focused time, also for each label', async () => {
+    const focusOn = async (label, minutes) => {
+      await as(asha.token, 'post', '/focus/sessions').send({ label, plannedMinutes: minutes });
+      passMinutes(minutes);
+      await as(asha.token, 'get', '/focus');
+    };
+    const empty = await data(as(asha.token, 'get', '/focus/stats'));
+    expect(empty).toMatchObject({ today: 0, total: 0, sessions: 0, days: 0, labels: [] });
+
+    await focusOn(' Study ', 60);
+    vi.setSystemTime(new Date('2027-01-20T06:00:00Z'));
+    await focusOn('Study', 25);
+    await focusOn(null, 30);
+    vi.setSystemTime(new Date('2027-01-28T06:00:00Z'));
+    await focusOn('Reading', 15);
+
+    expect(await data(as(asha.token, 'get', '/focus/stats'))).toEqual({
+      today: 15,
+      last7Days: 15,
+      last30Days: 130,
+      total: 130,
+      sessions: 4,
+      days: 3,
+      labels: [
+        { label: 'Study', minutes: 85 },
+        { label: null, minutes: 30 },
+        { label: 'Reading', minutes: 15 },
+      ],
+    });
+    expect((await data(as(asha.token, 'get', '/dashboard'))).focus).toEqual({
+      minutes: 15,
+      totalMinutes: 130,
+    });
+    expect((await data(as(ben.token, 'get', '/focus/stats'))).total).toBe(0);
+    const long = { label: 'x'.repeat(41), plannedMinutes: 25 };
+    expect((await as(asha.token, 'post', '/focus/sessions').send(long)).status).toBe(400);
+  });
+
+  it('builds a city from the sessions, oldest first, that gains landmarks', async () => {
+    const built = ({ landmarks }) => landmarks.filter((item) => item.built).map(({ id }) => id);
+    const city = async (token) => data(as(token, 'get', '/focus/city'));
+    expect(await city(asha.token)).toMatchObject({ totalMinutes: 0, buildings: [] });
+
+    await start(50);
+    passMinutes(50);
+    expect(built(await city(asha.token))).toEqual([]);
+    const { id } = await data(start(25));
+    passMinutes(10); // Stopped early, which still builds.
+    await finish(id);
+
+    expect((await data(as(asha.token, 'get', '/focus'))).buildings).toBe(2);
+    const now = await city(asha.token);
+    expect(now.totalMinutes).toBe(60);
+    expect(now.buildings.map(({ minutes }) => minutes)).toEqual([50, 10]);
+    expect(built(now)).toEqual(['beacon']);
+    expect((await city(ben.token)).buildings).toEqual([]);
+    expect((await request(app).get('/api/v1/focus/city')).status).toBe(401);
+  });
+
   it('keeps sessions private and rejects bad input', async () => {
     const { id } = await data(start());
     expect((await finish(id, ben.token)).status).toBe(404);

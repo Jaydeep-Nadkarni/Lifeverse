@@ -3,13 +3,13 @@ import { ErrorText } from '../components/ui.jsx';
 import { useAction } from '../lib/use-action.js';
 
 const CHOICES = [
-  { status: 'completed', label: 'Done', icon: Check, active: 'bg-star text-ink' },
-  { status: 'partial', label: 'Partly', icon: CircleDashed, active: 'bg-star-deep text-ink' },
+  { status: 'completed', label: 'Done', icon: Check, active: 'bg-(--area) text-ink' },
+  { status: 'partial', label: 'Partly', icon: CircleDashed, active: 'bg-(--area)/35 text-paper' },
   { status: 'skipped', label: 'Skipped', icon: SkipForward, active: 'bg-line text-paper' },
 ];
 
 // Pressing the selected choice again clears it, which returns the day to "not recorded".
-export function CheckControl({ goal, actions }) {
+export function CheckControl({ goal, pillar, actions }) {
   const { busy, error, run } = useAction();
   const current = goal.record?.status;
   const choose = (status) =>
@@ -19,7 +19,10 @@ export function CheckControl({ goal, actions }) {
 
   return (
     <>
-      <div role="group" aria-label={goal.title} className="grid grid-cols-3 gap-2">
+      <div role="group" aria-label={goal.title}
+        style={{ '--area': `var(--color-${pillar})` }}
+        className="grid grid-cols-3 gap-2"
+      >
         {CHOICES.map(({ status, label, icon: Icon, active }) => (
           <button
             key={status}

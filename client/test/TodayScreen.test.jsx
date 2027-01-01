@@ -12,7 +12,7 @@ const walk = {
 };
 const none = { scheduled: 0, completed: 0, partial: 0, skipped: 0, notRecorded: 0 };
 
-function day({ localDate = '2027-01-04', record = null, tasks, goal } = {}) {
+function day({ localDate = '2027-01-04', record = null, tasks, goal, journal = null } = {}) {
   return {
     localDate,
     today: '2027-01-04',
@@ -23,6 +23,8 @@ function day({ localDate = '2027-01-04', record = null, tasks, goal } = {}) {
       { pillar: 'wellness', habits: [], summary: none },
     ],
     tasks: { due: [], overdue: [], completed: 0, ...tasks },
+    focus: { minutes: 45, totalMinutes: 1505 },
+    journal,
   };
 }
 let request;
@@ -55,6 +57,36 @@ describe('TodayScreen', () => {
       expect(screen.getByRole('region', { name })).toBeTruthy();
     }
     expect(['Done', 'Partly', 'Skipped'].map(pressed)).toEqual(['false', 'false', 'false']);
+  });
+
+  it('shows the focused time of the day and in total', async () => {
+    await open();
+    const link = screen.getByRole('link', { name: /Focused 45 min today/ });
+    expect(link.textContent).toContain('25 h 5 min in total');
+    expect(link.getAttribute('href')).toBe('/focus');
+  });
+
+  it('notes how the day felt, and can remove it again', async () => {
+    await open();
+    expect(screen.queryByLabelText('Note')).toBeNull();
+    const entry = { localDate: '2027-01-04', mood: 4, note: '' };
+    request.mockResolvedValueOnce(entry).mockResolvedValueOnce(day({ journal: entry }));
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }));
+    fireEvent.change(await screen.findByLabelText('Note'), { target: { value: 'Calm' } });
+    request
+      .mockResolvedValueOnce({ ...entry, note: 'Calm' })
+      .mockResolvedValueOnce(day({ journal: { ...entry, note: 'Calm' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(5));
+    expect(request.mock.calls[3]).toEqual([
+      '/journal/2027-01-04',
+      { method: 'PUT', body: { mood: 4, note: 'Calm' } },
+    ]);
+    request.mockResolvedValueOnce(null).mockResolvedValueOnce(day());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(screen.queryByLabelText('Note')).toBeNull());
+    expect(request.mock.calls[5]).toEqual(['/journal/2027-01-04', { method: 'DELETE' }]);
   });
 
   it('records a goal, then clears it when pressed again', async () => {
@@ -115,7 +147,12 @@ describe('TodayScreen', () => {
     const goal = { kind: 'amount', total: 2500, target: { value: 100_000, unit: '₹' } };
     await open(day({ goal, record: { status: 'completed', value: 500 } }));
     expect(screen.getByText('₹2,500 of ₹1,00,000')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Walk: add ₹'), { target: { value: '250.5' } });
+    const field = screen.getByLabelText('Walk: add ₹');
+    fireEvent.click(screen.getByRole('button', { name: '+1,000' }));
+    fireEvent.click(screen.getByRole('button', { name: '+500' }));
+    expect(field.value).toBe('1500');
+    expect(request).toHaveBeenCalledTimes(1);
+    fireEvent.change(field, { target: { value: '250.5' } });
     request.mockResolvedValueOnce({}).mockResolvedValueOnce(day({ goal }));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(3));

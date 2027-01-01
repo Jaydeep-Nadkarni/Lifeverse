@@ -16,7 +16,7 @@ function drawBody(canvas, video, body, lines) {
   if (!body) return;
   const draw = canvas.getContext('2d');
   const at = ({ x, y }) => [x * canvas.width, y * canvas.height];
-  draw.strokeStyle = '#ffdca3';
+  draw.strokeStyle = '#f5d073';
   draw.lineWidth = Math.max(3, canvas.width / 160);
   draw.lineCap = 'round';
   draw.beginPath();
@@ -106,7 +106,7 @@ export function Trainer({ goal, onSave, onClose }) {
       ref={dialog}
       aria-label={goal.title}
       onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-1.5rem))] rounded-2xl bg-panel p-5 text-paper backdrop:bg-deep/85"
+      className="m-auto w-[min(44rem,calc(100vw-1.5rem))] rounded-2xl bg-popup p-5 text-paper backdrop:bg-deep/85"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold">{goal.title}</h2>
