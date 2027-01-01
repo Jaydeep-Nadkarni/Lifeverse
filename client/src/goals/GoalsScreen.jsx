@@ -8,6 +8,7 @@ import { Skeleton } from '../skeletons/parts.jsx';
 import { GoalsShape } from '../skeletons/pages.jsx';
 import { GoalForm } from './GoalForm.jsx';
 import { GoalItem } from './GoalItem.jsx';
+import { Ideas } from './Ideas.jsx';
 import { useGoals } from './use-goals.js';
 
 export function GoalsScreen({ request }) {
@@ -76,6 +77,7 @@ export function GoalsScreen({ request }) {
           );
         })}
       </div>
+      <Ideas goals={state.data} onAdd={create} />
       {archived.length > 0 && (
         <details className="card rounded-3xl p-5">
           <summary className="font-extrabold">Archived ({archived.length})</summary>

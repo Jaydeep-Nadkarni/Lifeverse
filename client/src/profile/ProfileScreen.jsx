@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { inApp } from '../phone/bridge.js';
 import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
-import { AccountData } from './AccountData.jsx';
-import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from './ui.jsx';
+import { AccountData } from '../components/AccountData.jsx';
+import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from '../components/ui.jsx';
+import { LookSettings } from './LookSettings.jsx';
+import { ProfileCard } from './ProfileCard.jsx';
 
 export function ProfileScreen({ user, onSave, request, onDeleted }) {
   const [displayName, setDisplayName] = useState(user.displayName);
+  const [motto, setMotto] = useState(user.motto ?? '');
   const [timezone, setTimezone] = useState(user.timezone);
   const [save, setSave] = useState({ status: 'idle' });
 
@@ -14,7 +17,10 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
   const [timezones] = useState(() =>
     [...new Set(['UTC', user.timezone, ...Intl.supportedValuesOf('timeZone')])].sort(),
   );
-  const unchanged = displayName.trim() === user.displayName && timezone === user.timezone;
+  const unchanged =
+    displayName.trim() === user.displayName &&
+    motto.trim() === (user.motto ?? '') &&
+    timezone === user.timezone;
 
   function edit(setter) {
     return (event) => {
@@ -27,7 +33,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
     event.preventDefault();
     setSave({ status: 'saving' });
     try {
-      await onSave({ displayName, timezone });
+      await onSave({ displayName, motto, timezone });
       setSave({ status: 'saved' });
     } catch (error) {
       setSave({ status: 'failed', message: error.message });
@@ -37,6 +43,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title="Profile" />
+      <ProfileCard user={user} request={request} />
       <Card as="form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <label className={LABEL}>
           Display name
@@ -46,6 +53,16 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
             autoComplete="name"
             value={displayName}
             onChange={edit(setDisplayName)}
+            className={FIELD}
+          />
+        </label>
+        <label className={LABEL}>
+          Motto
+          <input
+            maxLength={100}
+            placeholder="A few words that keep you going"
+            value={motto}
+            onChange={edit(setMotto)}
             className={FIELD}
           />
         </label>
@@ -75,6 +92,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
           <ErrorText>{save.status === 'failed' && save.message}</ErrorText>
         </div>
       </Card>
+      <LookSettings user={user} onSave={onSave} />
       {inApp() ? <FocusAlertSettings /> : <NotificationSettings />}
       <AccountData request={request} onDeleted={onDeleted} />
     </div>

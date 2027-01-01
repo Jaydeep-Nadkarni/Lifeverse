@@ -10,6 +10,16 @@ export const WorldsShape = () => (
   </span>
 );
 
+export const MountainShape = () => (
+  <span className="relative grid h-full place-items-center">
+    <Bone className="absolute bottom-[14%] h-[16%] w-[min(85%,26rem)] rounded-[50%]" />
+    <Bone
+      className="h-[62%] w-[min(70%,20rem)] rounded-none"
+      style={{ clipPath: 'polygon(50% 0, 72% 38%, 100% 100%, 0 100%, 24% 46%)' }}
+    />
+  </span>
+);
+
 const Skyline = ({ heights, className, width }) => (
   <span className={`relative flex items-end justify-center ${className}`}>
     <Bone className="absolute inset-x-0 bottom-0 h-1/3 rounded-[50%]" />

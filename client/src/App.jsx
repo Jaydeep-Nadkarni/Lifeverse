@@ -4,7 +4,6 @@ import { CityScreen } from './city/CityScreen.jsx';
 import { CoachScreen } from './coach/CoachScreen.jsx';
 import { AppLayout } from './components/AppLayout.jsx';
 import { LoadFailed } from './components/LoadFailed.jsx';
-import { ProfileScreen } from './components/ProfileScreen.jsx';
 import { SignInScreen } from './components/SignInScreen.jsx';
 import { FocusScreen } from './focus/FocusScreen.jsx';
 import { GoalsScreen } from './goals/GoalsScreen.jsx';
@@ -12,11 +11,15 @@ import { inApp } from './phone/bridge.js';
 import { Connection } from './phone/Connection.jsx';
 import { SignOutCheck } from './phone/SignOutCheck.jsx';
 import { usePhone } from './phone/use-phone.js';
+import { useAccent } from './profile/looks.js';
+import { ProfileScreen } from './profile/ProfileScreen.jsx';
 import { ProgressScreen } from './progress/ProgressScreen.jsx';
 import { ReelsScreen } from './reels/ReelsScreen.jsx';
 import { Reminders } from './reminders/Reminders.jsx';
 import { useReminders } from './reminders/use-reminders.js';
+import { ReportScreen } from './report/ReportScreen.jsx';
 import { RewardsScreen } from './rewards/RewardsScreen.jsx';
+import { CoinPop } from './rewards/CoinPop.jsx';
 import { useWallet } from './rewards/use-wallet.js';
 import { useSession } from './session/use-session.js';
 import { PageSkeleton } from './skeletons/pages.jsx';
@@ -25,11 +28,14 @@ import { TodayScreen } from './today/TodayScreen.jsx';
 
 function SignedIn({ session, banner }) {
   const { user } = session.state;
+  const weightUnit = user.weightUnit ?? 'kg';
+  useAccent(user.accent);
   const reminders = useReminders(session.request);
-  const { wallet, request } = useWallet(reminders.request);
+  const { wallet, gain, dismissGain, request } = useWallet(reminders.request);
   return (
     <>
       <Reminders due={reminders.due} onDismiss={reminders.dismiss} />
+      <CoinPop gain={gain} onDone={dismissGain} />
       <Routes>
         <Route element={<AppLayout wallet={wallet} onSignOut={session.signOut} banner={banner} />}>
           <Route index element={<TodayScreen request={request} user={user} />} />
@@ -37,7 +43,8 @@ function SignedIn({ session, banner }) {
           <Route path="rewards" element={<RewardsScreen request={request} />} />
           <Route path="tasks" element={<TasksScreen request={request} />} />
           <Route path="goals" element={<GoalsScreen request={request} />} />
-          <Route path="progress" element={<ProgressScreen request={request} />} />
+          <Route path="progress" element={<ProgressScreen request={request} unit={weightUnit} />} />
+          <Route path="report" element={<ReportScreen request={request} unit={weightUnit} />} />
           <Route path="city" element={<CityScreen request={request} />} />
           <Route path="coach" element={<CoachScreen request={request} />} />
           <Route
@@ -51,7 +58,7 @@ function SignedIn({ session, banner }) {
               />
             }
           />
-          {inApp() && <Route path="reels" element={<ReelsScreen />} />}
+          {inApp() && <Route path="reels" element={<ReelsScreen request={request} />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

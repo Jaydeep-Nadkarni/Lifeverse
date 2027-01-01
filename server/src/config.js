@@ -36,6 +36,10 @@ const schema = z
       .regex(/^gsk_\w{20,}$/, 'must be a key from console.groq.com, which starts with gsk_')
       .optional(),
     GROQ_MODEL: z.string().optional(),
+    OPENROUTER_API_KEY: z
+      .string()
+      .regex(/^sk-or-\S{20,}$/, 'must be a key from openrouter.ai, which starts with sk-or-')
+      .optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   })
   .superRefine((env, context) => {
@@ -71,6 +75,7 @@ export function loadConfig(env) {
     googleClientId: data.GOOGLE_CLIENT_ID,
     groqApiKey: data.GROQ_API_KEY,
     groqModel: data.GROQ_MODEL,
+    openRouterApiKey: data.OPENROUTER_API_KEY,
     trustProxyHops: data.TRUST_PROXY_HOPS,
   });
 }

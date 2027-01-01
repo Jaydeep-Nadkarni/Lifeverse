@@ -80,6 +80,18 @@ export function toInstant(localDate, time, timezone) {
   return new Date(instant);
 }
 
+// How many minutes after midnight the clocks in the timezone show.
+export function minutesOfDay(instant, timezone) {
+  const midnight = toInstant(toLocalDate(instant, timezone), '00:00', timezone);
+  return Math.floor((instant.getTime() - midnight.getTime()) / 60_000);
+}
+
+// 660 is "11:00".
+export const formatClock = (minutes) =>
+  [Math.floor(minutes / 60), Math.round(minutes) % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
+
 // Every day from the first to the last, both included.
 export function listDays(from, to) {
   const days = [];

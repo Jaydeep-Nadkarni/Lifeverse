@@ -3,7 +3,7 @@ import { AppError } from '../../http/errors.js';
 import { CoachUsage } from './model.js';
 
 const DUPLICATE_KEY = 11000;
-export const DAILY_LIMITS = Object.freeze({ message: 20, proof: 20 });
+export const DAILY_LIMITS = Object.freeze({ message: 60, proof: 20, rating: 40, report: 10 });
 
 // Counts first and atomically, so that sending many at once cannot get past the limit.
 export async function takeTurn(userId, localDate, kind) {

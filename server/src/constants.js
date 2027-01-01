@@ -1,5 +1,6 @@
 export const API_BASE_PATH = '/api/v1';
 
+export const DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
 export const PILLARS = Object.freeze(['health', 'wealth', 'career', 'wellness']);
 
 export const ERROR_CODES = Object.freeze({

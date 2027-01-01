@@ -107,3 +107,35 @@ export async function listRewardHistory(userId, { cursor, limit }) {
     nextCursor: found.length > limit ? page.at(-1).sequence : null,
   };
 }
+
+/**
+ * Points (XP) earned on each day, for the days that have any. What was taken back is gone from the
+ * day it was earned on. A goal counts on the day it was recorded for.
+ */
+export async function getPointsByDay(userId, from, to, timezone) {
+  const groups = await RewardEntry.aggregate([
+    { $match: { userId: new mongoose.Types.ObjectId(userId), xp: { $ne: 0 } } },
+    {
+      $group: {
+        _id: { type: '$sourceType', id: '$sourceId' },
+        xp: { $sum: '$xp' },
+        firstAt: { $min: '$createdAt' },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $cond: [
+            { $eq: ['$_id.type', 'habit'] },
+            { $arrayElemAt: [{ $split: ['$_id.id', ':'] }, 1] },
+            { $dateToString: { date: '$firstAt', timezone, format: '%Y-%m-%d' } },
+          ],
+        },
+        points: { $sum: '$xp' },
+      },
+    },
+    { $match: { _id: { $gte: from, $lte: to }, points: { $gt: 0 } } },
+    { $sort: { _id: 1 } },
+  ]);
+  return groups.map(({ _id, points }) => ({ localDate: _id, points }));
+}

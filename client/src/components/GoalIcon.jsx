@@ -1,4 +1,4 @@
-import { Camera, Check, CheckCheck, Clock3, Code, Hash, PiggyBank } from 'lucide-react';
+import { Camera, Check, CheckCheck, Clock3, Code, Dumbbell, Hash, PiggyBank, Sunrise } from 'lucide-react';
 
 const ICONS = {
   check: CheckCheck,
@@ -7,6 +7,8 @@ const ICONS = {
   camera: Camera,
   proof: Code,
   sessions: Clock3,
+  gym: Dumbbell,
+  wake: Sunrise,
 };
 
 // Shows how a goal is measured, in the colour of its area. Once done it is filled, with a tick.

@@ -1,3 +1,4 @@
+import { formatClock } from './time.js';
 import { Briefcase, Flower2, HeartPulse, PiggyBank } from 'lucide-react';
 
 export const PILLARS = [
@@ -34,6 +35,7 @@ export const formatNumber = (value, unit) =>
 const SINGULAR = { times: 'time', problems: 'problem', pages: 'page', minutes: 'minute' };
 // A sign for money goes in front, and a word goes behind.
 export function formatAmount(value, unit) {
+  if (unit === 'clock') return formatClock(value);
   const number = formatNumber(value, unit);
   if (/^\p{Sc}$/u.test(unit)) return `${unit}${number}`;
   return `${number} ${(value === 1 && SINGULAR[unit]) || unit}`;

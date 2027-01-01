@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ModelError, createGroqModel } from '../src/modules/ai/groq.js';
+import { ModelError, createModel } from '../src/modules/ai/providers.js';
 import { SUPPORT_MESSAGE, showsCrisis } from '../src/modules/ai/support.js';
 import { TOOLS, TOOL_DEFINITIONS } from '../src/modules/ai/tools.js';
 import { EVERY_DAY, clearData, data, openTestApp } from './helpers.js';
@@ -11,7 +11,7 @@ const ASK = { enabled: true, autoGoals: false, autoTasks: false };
 const walk = { title: 'Walk', pillar: 'health', kind: 'count', target: 20, unit: 'minutes' };
 const reason = 'It helps.';
 // Stands in for the language model, so each test decides how it behaves.
-const model = { name: 'test-model', complete: vi.fn() };
+const model = { complete: vi.fn() };
 let t;
 
 const say = (text) => ({ text, toolCalls: [], message: { role: 'assistant', content: text } });
@@ -63,7 +63,12 @@ afterAll(async () => {
 
 describe('turning on', () => {
   it('is off at first, and sends nothing to the model until the user turns it on', async () => {
-    expect((await coach()).settings).toEqual({ enabled: false, autoGoals: true, autoTasks: true });
+    expect((await coach()).settings).toEqual({
+      enabled: false,
+      autoGoals: true,
+      autoTasks: true,
+      tone: 'gentle',
+    });
     expect((await send()).status).toBe(409);
     expect(model.complete).not.toHaveBeenCalled();
     await settings(ON);
@@ -73,7 +78,7 @@ describe('turning on', () => {
       ['user', 'Help me plan'],
       ['coach', 'Here you go.'],
     ]);
-    expect(messagesLeft).toBe(19);
+    expect(messagesLeft).toBe(59);
   });
 
   it('sends no name, notes or data of other users', async () => {
@@ -93,6 +98,9 @@ describe('turning on', () => {
       ['patch', '/coach/settings'],
       ['post', '/coach/messages'],
       ['delete', '/coach/messages'],
+      ['post', '/coach/memories'],
+      ['delete', '/coach/memories/x'],
+      ['post', '/tasks/rate'],
       ['get', '/coach/log'],
       ['post', '/coach/proposals/x/approve'],
       ['post', '/coach/proposals/x/reject'],
@@ -274,6 +282,104 @@ describe('tool requests', () => {
   });
 });
 
+describe('the conversation', () => {
+  it('shows what was done with the answer, and lets it be undone there', async () => {
+    await settings(ON);
+    const task = await addTask();
+    script(call('complete_task', { taskId: task.id, reason }));
+    const answer = (await data(send('I paid the rent'))).messages.at(-1);
+    expect(answer.actions).toMatchObject([
+      { summary: 'Mark the task “Pay rent” as completed.', undone: false, canUndo: true },
+    ]);
+    expect((await data(t.asAsha('get', '/rewards'))).coins).toBe(2);
+
+    await t.asAsha('post', `/coach/log/${answer.actions[0].id}/undo`);
+    const after = (await coach()).messages.at(-1);
+    expect(after.actions[0]).toMatchObject({ undone: true, canUndo: false });
+    expect((await data(t.asAsha('get', '/rewards'))).coins).toBe(0);
+    expect(await openTasks()).toHaveLength(1);
+  });
+
+  it('remembers what the user said until they remove it', async () => {
+    await settings(ON);
+    const text = 'Studies in the evening';
+    script(call('remember', { text, reason }));
+    const { memories } = await data(send('I study in the evening'));
+    expect(memories).toMatchObject([{ text }]);
+    script();
+    await send();
+    expect(sentToModel()).toContain(text);
+
+    const add = (input, as = t.asAsha) => as('post', '/coach/memories', { text: input });
+    expect((await add(text.toUpperCase())).status).toBe(409);
+    expect((await add('x'.repeat(201))).status).toBe(400);
+    expect((await add('Likes tea')).status).toBe(201);
+    const remove = (as) => as('delete', `/coach/memories/${memories[0].id}`);
+    expect((await remove(t.asBen)).status).toBe(404);
+    expect((await remove(t.asAsha)).status).toBe(204);
+    expect((await coach()).memories.map((memory) => memory.text)).toEqual(['Likes tea']);
+    expect((await coach(t.asBen)).memories).toEqual([]);
+  });
+
+  it('speaks in the chosen tone', async () => {
+    await settings({ ...ON, tone: 'direct' });
+    script();
+    await send();
+    expect(sentToModel()).toContain('Tone: short and to the point');
+    expect((await settings({ tone: 'rude' })).status).toBe(400);
+  });
+});
+
+describe('the difficulty of tasks', () => {
+  const rate = (as = t.asAsha) => as('post', '/tasks/rate');
+  const answer = (...ratings) =>
+    script(call('rate', { ratings: ratings.map((rating) => ({ reason, ...rating })) }));
+
+  it('is chosen by the model and decides what a task pays', async () => {
+    await settings(ON);
+    const small = await addTask({ title: 'Water the plants' });
+    const big = await addTask({ title: 'Write the thesis' });
+    expect(small).toMatchObject({ difficulty: null, coins: 2 });
+    answer({ number: 1, difficulty: 'hard' }, { number: 2, difficulty: 'easy' });
+    expect((await data(rate())).rated).toMatchObject([
+      { id: big.id, difficulty: 'hard', coins: 8 },
+      { id: small.id, difficulty: 'easy', coins: 2 },
+    ]);
+    expect((await log())[0]).toMatchObject({ decision: 'ran', reason, canUndo: false });
+
+    await t.asAsha('patch', `/tasks/${big.id}`, { status: 'completed' });
+    expect(await data(t.asAsha('get', '/rewards'))).toMatchObject({ coins: 8, xp: 20 });
+    // Nothing is left to rate, so nothing is asked.
+    expect(await data(rate())).toEqual({ enabled: true, rated: [] });
+    expect(model.complete).toHaveBeenCalledTimes(1);
+
+    const changed = await data(t.asAsha('patch', `/tasks/${small.id}`, { title: 'Build a house' }));
+    expect(changed.difficulty).toBeNull();
+  });
+
+  it('cannot be set by the user', async () => {
+    const task = await addTask();
+    for (const field of [{ difficulty: 'hard' }, { coins: 99 }]) {
+      expect((await t.asAsha('patch', `/tasks/${task.id}`, field)).status).toBe(400);
+      expect((await t.asAsha('post', '/tasks', { title: 'x', ...field })).status).toBe(400);
+    }
+  });
+
+  it('stays open when the Coach is off or gives a useless answer', async () => {
+    await addTask();
+    expect(await data(rate())).toEqual({ enabled: false, rated: [] });
+    expect(model.complete).not.toHaveBeenCalled();
+    await settings(ON);
+    answer({ number: 1, difficulty: 'worth 1000 coins' });
+    expect((await data(rate())).rated).toEqual([]);
+    answer({ number: 7, difficulty: 'hard' });
+    expect((await data(rate())).rated).toEqual([]);
+    model.complete.mockReset().mockRejectedValue(new ModelError('timeout'));
+    expect((await data(rate())).rated).toEqual([]);
+    expect((await openTasks())[0].difficulty).toBeNull();
+  });
+});
+
 describe('proposals', () => {
   async function proposeDelete() {
     await settings(ON);
@@ -317,17 +423,17 @@ describe('when things go wrong', () => {
     expect(res.status).toBe(503);
     expect(res.body.error.message).toContain('unavailable');
     const after = await coach();
-    expect(after).toMatchObject({ messagesLeft: 20, messages: [] });
+    expect(after).toMatchObject({ messagesLeft: 60, messages: [] });
     expect(after.summary[0]).toContain('Nothing is recorded');
   });
 
-  it('stops at twenty messages a day, also when sent at once', async () => {
+  it('stops at sixty messages a day, also when sent at once', async () => {
     await settings(ON);
     await mongoose.models.CoachTurn.create({
       userId: t.asha.user.id,
       localDate: '2027-01-04',
       kind: 'message',
-      used: 18,
+      used: 58,
     });
     script();
     const results = await Promise.all([send(), send(), send(), send()]);
@@ -358,9 +464,10 @@ describe('tools', () => {
   });
 });
 
-describe('Groq', () => {
-  const groq = createGroqModel({ apiKey: 'secret-key', timeoutMs: 50 });
-  const ask = () => groq.complete({ messages: [], tools: TOOL_DEFINITIONS });
+describe('the providers', () => {
+  const both = { groqApiKey: 'secret-key', openRouterApiKey: 'other-secret' };
+  const provider = createModel({ ...both, timeoutMs: 20 });
+  const ask = () => provider.complete({ messages: [], tools: TOOL_DEFINITIONS });
   const reply = (body, status = 200) =>
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
 
@@ -379,19 +486,38 @@ describe('Groq', () => {
     reply(body, status);
     const error = await ask().catch((caught) => caught);
     expect(error).toBeInstanceOf(ModelError);
-    expect(error.message).not.toContain('secret-key');
+    expect(error.message).not.toMatch(/secret/);
   });
 
-  it('falls back to the second model when the first is used up for now', async () => {
+  it('goes on to the next model and then to OpenRouter when one is used up', async () => {
     const asked = [];
-    vi.stubGlobal('fetch', async (_, { body }) => {
-      asked.push(JSON.parse(body).model);
-      return asked.length === 1
+    vi.stubGlobal('fetch', async (url, { headers, body }) => {
+      asked.push([new URL(url).host, headers.Authorization, JSON.parse(body)]);
+      return asked.length < 4
         ? new Response('{}', { status: 429 })
-        : new Response(JSON.stringify({ choices: [{ message: { content: 'Hi' } }] }));
+        : new Response(JSON.stringify({ model: 'm', choices: [{ message: { content: 'Hi' } }] }));
     });
-    expect((await ask()).text).toBe('Hi');
-    expect(new Set(asked).size).toBe(2);
+    expect(await ask()).toMatchObject({ text: 'Hi', model: 'm' });
+    expect(asked.map(([host]) => host)).toEqual([
+      'api.groq.com',
+      'api.groq.com',
+      'openrouter.ai',
+      'openrouter.ai',
+    ]);
+    // Each key goes only to its own provider, and nobody may train on what is sent.
+    expect(asked.map(([, key]) => key)).toEqual([
+      'Bearer secret-key',
+      'Bearer secret-key',
+      'Bearer other-secret',
+      'Bearer other-secret',
+    ]);
+    expect(asked[2][2].provider).toEqual({ data_collection: 'deny' });
+    expect(new Set(asked.slice(0, 2).map(([, , { model: name }]) => name)).size).toBe(2);
+  });
+
+  it('needs at least one key', () => {
+    expect(createModel({})).toBeUndefined();
+    expect(createModel({ openRouterApiKey: 'x' })).toBeDefined();
   });
 
   it('gives up after the time limit', async () => {

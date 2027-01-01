@@ -1,13 +1,16 @@
 import { getHabitsForDate, listHabits } from '../habits/service.js';
+import { formatClock } from '../../shared/local-date.js';
 import { getProgress } from '../life/service.js';
 import { listTasks } from '../tasks/service.js';
 import { getToday } from '../users/service.js';
+import { listMemories } from './memory.js';
 
 const MAX_TASKS = 20;
 const MAX_GOALS = 25;
 const MAX_TITLE = 80;
 
 const short = (text) => text.slice(0, MAX_TITLE);
+const showValue = (kind, value) => (kind === 'wake' && value ? formatClock(value) : value);
 const flatten = (tasks) => tasks.flatMap((task) => [task, ...flatten(task.subtasks)]);
 // Leaves out what is empty, because every word sent counts towards the provider's limits.
 const compact = (object) =>
@@ -18,28 +21,33 @@ const compact = (object) =>
 // The least the model needs: no name, no notes, no account details, and no private goals.
 export async function buildContext(userId) {
   const { today, timezone } = await getToday(userId);
-  const [progress, goals, day, open] = await Promise.all([
+  const [progress, goals, day, open, memories] = await Promise.all([
     getProgress(userId, 7),
     listHabits(userId),
     getHabitsForDate(userId, today, timezone),
     listTasks(userId, { status: 'open', limit: MAX_TASKS }),
+    listMemories(userId),
   ]);
   const todayOf = new Map(day.map((item) => [item.id, item]));
   const hidden = new Set(goals.filter((goal) => goal.private).map(({ id }) => id));
   return {
     today,
+    toRemember: memories.map(({ text }) => text),
     lastSevenDays: progress.pillars.map(({ pillar, score, previousScore, goals: list }) => ({
       area: pillar,
       score,
       previousScore,
       goals: list
         .filter(({ id }) => !hidden.has(id))
-        .map(({ title, scheduled, completed, partial, skipped }) => ({
+        .map(({ title, kind, scheduled, completed, partial, skipped, days }) => ({
           title: short(title),
           due: scheduled,
           done: completed,
           partly: partial,
           skipped,
+          ...(kind === 'wake' && {
+            gotUpAt: days.filter(({ value }) => value).map(({ value }) => formatClock(value)),
+          }),
         })),
     })),
     goals: goals
@@ -52,24 +60,24 @@ export async function buildContext(userId) {
           title: short(title),
           area: pillar,
           kind,
-          target: item?.target.value ?? target.value,
+          target: showValue(kind, item?.target.value ?? target.value),
           unit: target.unit,
           growsOnePercent: grows,
           timesPerWeek: schedule.timesPerWeek,
-          today: item?.record?.value ?? item?.record?.status ?? 'not recorded',
+          today: showValue(kind, item?.record?.value) ?? item?.record?.status ?? 'not recorded',
           soFar: item?.total ?? null,
         });
       }),
     openTasks: flatten(open.tasks)
       .filter(({ status }) => status === 'open')
       .slice(0, MAX_TASKS)
-      .map(({ id, title, dueDate, dueTime, parentId }) =>
-        compact({ id, title: short(title), dueDate, dueTime, parentId }),
+      .map(({ id, title, dueDate, dueTime, parentId, difficulty }) =>
+        compact({ id, title: short(title), dueDate, dueTime, parentId, difficulty }),
       ),
   };
 }
 
-// The same facts in plain sentences, for when no model is available.
+// The same facts for the user: the scores, and plain sentences that need no model.
 export async function describeWeek(userId) {
   const { totals, pillars } = await getProgress(userId, 7);
   const done = totals.completed + totals.partial;
@@ -84,5 +92,10 @@ export async function describeWeek(userId) {
   if (scored.length > 1) {
     lines.push(`${name(scored.at(-1))} has the most room. One small step there is enough.`);
   }
-  return lines;
+  const areas = pillars.map(({ pillar, score, previousScore }) => ({
+    pillar,
+    score,
+    previousScore,
+  }));
+  return { lines, areas };
 }

@@ -5,7 +5,7 @@ import { AppError } from '../../http/errors.js';
 import { addProof, requireNewProof, requireProofGoal } from '../habits/service.js';
 import { getToday } from '../users/service.js';
 import { readSolution } from './github.js';
-import { ModelError } from './groq.js';
+import { ModelError } from './providers.js';
 import { wrapData } from './prompt.js';
 import { giveTurnBack, takeTurn } from './usage.js';
 

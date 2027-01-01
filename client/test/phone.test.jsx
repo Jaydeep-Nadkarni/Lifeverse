@@ -46,6 +46,8 @@ beforeEach(() => {
     request: ({ path }) => {
       if (path.startsWith('/dashboard')) return day;
       if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
+      if (path.startsWith('/weight')) return { current: null, days: [] };
+      if (path === '/me/stats') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
       return path === '/city' ? { districts: [] } : [];
     },
     reels: () => noReels,

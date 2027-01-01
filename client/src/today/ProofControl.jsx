@@ -77,7 +77,7 @@ export function ProofControl({ goal, isToday, actions }) {
       {isToday && proofs.length === 0 && (
         <Hint>
           Link to the file, folder or commit in a public repository. Its code is read and sent to the
-          AI service Groq, which checks it.
+          AI service Groq, or to OpenRouter when Groq is busy, which checks it.
         </Hint>
       )}
     </>

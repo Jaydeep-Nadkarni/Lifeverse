@@ -2,6 +2,7 @@ import {
   Bot,
   Building2,
   ChartColumn,
+  ClipboardList,
   Clapperboard,
   Coins,
   Gift,
@@ -30,6 +31,7 @@ const MAIN = [
 ];
 const MORE = [
   { to: '/progress', label: 'Growth', icon: ChartColumn },
+  { to: '/report', label: 'Report', icon: ClipboardList },
   { to: '/tasks', label: 'Tasks', icon: ListTodo },
   { to: '/city', label: 'City', icon: Building2 },
   { to: '/rewards', label: 'Rewards', icon: Gift },

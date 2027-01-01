@@ -27,6 +27,16 @@ const ANSWERS = {
   '/tasks/reminders': [],
   '/focus/history': [],
   '/city': { districts: [] },
+  '/weight': { current: null, days: [] },
+  '/reports': { isDue: false },
+  '/me/stats': {
+    ...wallet,
+    goalsDone: 12,
+    activeDays: 5,
+    focusMinutes: 90,
+    tasksDone: 3,
+    runs: { current: 2, longest: 4 },
+  },
 };
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
 const failure = (status, code, message) => reply(status, { error: { code, message } });

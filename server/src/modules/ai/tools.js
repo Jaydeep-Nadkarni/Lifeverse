@@ -4,6 +4,7 @@ import { AppError } from '../../http/errors.js';
 import { addDays } from '../../shared/local-date.js';
 import { localDateSchema } from '../../shared/schemas.js';
 import { EXERCISES, GROWING_KINDS } from '../habits/rules.js';
+import { exercisesSchema } from '../habits/validators.js';
 import {
   clearRecord,
   createHabit,
@@ -16,13 +17,17 @@ import {
 import { getProgress } from '../life/service.js';
 import { createTask, deleteTask, getTask, updateTask } from '../tasks/service.js';
 import { getToday } from '../users/service.js';
+import { addMemory, removeMemory, requireNewMemory } from './memory.js';
 
 const MAX_DAYS_AHEAD = 14;
 const MAX_JUMP = 1.5;
+const MAX_WAKE_JUMP_MINUTES = 30;
 
 const id = z.string().regex(/^[0-9a-f]{24}$/);
 const reason = z.string().trim().min(1).max(300);
 const title = z.string().trim().min(1).max(120);
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const refuse = (message) => new AppError(409, ERROR_CODES.CONFLICT, message);
 
 async function requireNearDate(userId, date) {
@@ -37,6 +42,22 @@ async function requireVisibleGoal(userId, goalId) {
   const goal = await getHabit(userId, goalId);
   if (goal.private) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Habit not found.');
   return goal;
+}
+
+async function readDay(userId, localDate) {
+  const { today, timezone } = await getToday(userId);
+  return getHabitsForDate(userId, localDate ?? today, timezone);
+}
+const findToday = async (userId, goalId, localDate) =>
+  (await readDay(userId, localDate)).find((goal) => goal.id === goalId);
+
+async function requireGym(userId) {
+  const hidden = new Set(
+    (await listHabits(userId)).filter((goal) => goal.private).map((goal) => goal.id),
+  );
+  const gym = (await readDay(userId)).find((goal) => goal.kind === 'gym' && !hidden.has(goal.id));
+  if (!gym) throw refuse('There is no workout goal for today.');
+  return gym;
 }
 
 /**
@@ -145,6 +166,24 @@ export const TOOLS = {
       await updateTask(userId, taskId, { dueDate: oldDueDate });
     },
   },
+  complete_task: {
+    level: 'bounded',
+    setting: 'autoTasks',
+    description: 'Mark an open task as completed. Only when the user says that they did it.',
+    input: z.strictObject({ taskId: id, reason }),
+    async describe(userId, { taskId }) {
+      const task = await getTask(userId, taskId);
+      if (task.status === 'completed') throw refuse('This task is already completed.');
+      return `Mark the task “${task.title}” as completed.`;
+    },
+    async run(userId, { taskId }) {
+      await updateTask(userId, taskId, { status: 'completed' });
+      return {};
+    },
+    async undo(userId, { taskId }) {
+      await updateTask(userId, taskId, { status: 'open' });
+    },
+  },
   create_goal: {
     level: 'bounded',
     setting: 'autoGoals',
@@ -195,29 +234,39 @@ export const TOOLS = {
     level: 'bounded',
     setting: 'autoGoals',
     description:
-      'Change the target of a goal, whether it grows by 1% after each completed day, how often a week, or pause it.',
+      'Change the target of a goal, whether it grows by 1% after each completed day, how often a week, or pause it. For a goal of kind wake, give wakeTime instead of target, at most 30 minutes away from the current time. It already moves by itself: 1% earlier after each day on time, and back after each late one.',
     input: z.strictObject({
       goalId: id,
       target: z.number().positive().max(1_000_000_000).optional(),
+      wakeTime: clock.optional(),
       growsOnePercent: z.boolean().optional(),
       timesPerWeek: z.number().int().min(1).max(6).optional(),
       pause: z.boolean().optional(),
       reason,
     }),
     // A big jump and the end of a long-term goal are for the user to decide.
-    async needsApproval(userId, { goalId, target }) {
+    async needsApproval(userId, { goalId, target, wakeTime }) {
       const goal = await getHabit(userId, goalId);
+      if (wakeTime) {
+        const now = (await findToday(userId, goalId))?.target.value ?? goal.target.value;
+        return Math.abs(toMinutes(wakeTime) - now) > MAX_WAKE_JUMP_MINUTES;
+      }
       if (target === undefined) return false;
       const jump = target / goal.target.value;
       return goal.kind === 'amount' || jump > MAX_JUMP || jump < 1 / MAX_JUMP;
     },
-    async describe(userId, { goalId, target, growsOnePercent, timesPerWeek, pause }) {
+    async describe(userId, { goalId, target, wakeTime, growsOnePercent, timesPerWeek, pause }) {
       const goal = await requireVisibleGoal(userId, goalId);
+      if ((goal.kind === 'wake' && target !== undefined) || (goal.kind !== 'wake' && wakeTime)) {
+        throw refuse('Give wakeTime for getting up, and target for any other goal.');
+      }
+      if (goal.kind === 'gym' && target !== undefined) throw refuse('A workout has no target.');
       if (growsOnePercent && !GROWING_KINDS.includes(goal.kind)) {
         throw refuse('This kind of goal cannot grow by itself.');
       }
       const { value, unit } = goal.target;
       const changes = [
+        wakeTime && `get up at ${wakeTime}`,
         target !== undefined && target !== value && `target from ${value} to ${target} ${unit}`,
         growsOnePercent !== undefined &&
           growsOnePercent !== goal.grows &&
@@ -229,12 +278,16 @@ export const TOOLS = {
       if (changes.length === 0) throw refuse('That would change nothing.');
       return `Change the goal “${goal.title}”: ${changes.join(', ')}.`;
     },
-    async run(userId, { goalId, target, growsOnePercent, timesPerWeek, pause }) {
-      const { target: old, grows, schedule, archived } = await getHabit(userId, goalId);
+    async run(userId, { goalId, wakeTime, growsOnePercent, timesPerWeek, pause, ...rest }) {
+      const goal = await getHabit(userId, goalId);
+      const { target: old, grows, growthLimit, schedule, archived } = goal;
+      const target = wakeTime ? toMinutes(wakeTime) : rest.target;
       await updateHabit(userId, goalId, {
         ...(target !== undefined && {
           target: { value: target, unit: old.unit },
         }),
+        // The earliest time the user wants stays as it is.
+        ...(wakeTime && growthLimit !== null && { growthLimit: Math.min(growthLimit, target) }),
         ...(growsOnePercent !== undefined && { grows: growsOnePercent }),
         ...(timesPerWeek !== undefined && {
           schedule: { ...schedule, timesPerWeek },
@@ -245,6 +298,36 @@ export const TOOLS = {
     },
     async undo(userId, { goalId }, { before }) {
       await updateHabit(userId, goalId, before);
+    },
+  },
+  log_workout: {
+    level: 'bounded',
+    setting: 'autoGoals',
+    description:
+      'Write down what the user says they did at the gym today: each exercise with how much. 3 sets of 10 are 30 reps. It is added to what is already there.',
+    input: z.strictObject({ exercises: exercisesSchema.min(1), reason }),
+    async describe(userId, { exercises }) {
+      await requireGym(userId);
+      const list = exercises.map(({ name, quantity, unit }) => `${name} ${quantity} ${unit}`);
+      return `Write down your workout: ${list.join(', ')}.`;
+    },
+    async run(userId, { exercises }) {
+      const goal = await requireGym(userId);
+      const { today } = await getToday(userId);
+      const before = goal.record;
+      const all = [...(before?.exercises ?? []), ...exercises].slice(0, 30);
+      const input = { place: 'gym', exercises: all };
+      await saveRecord(userId, goal.id, today, input, 'coach');
+      return { goalId: goal.id, localDate: today, before, count: all.length };
+    },
+    async undo(userId, input, { goalId, localDate, before, count }) {
+      const now = (await findToday(userId, goalId, localDate))?.record;
+      if (now?.exercises?.length !== count) throw refuse('This day was changed again since.');
+      if (!before) return clearRecord(userId, goalId, localDate);
+      const earlier = before.exercises
+        ? { place: 'gym', exercises: before.exercises }
+        : { place: 'home' };
+      return saveRecord(userId, goalId, localDate, earlier);
     },
   },
   log_progress: {
@@ -302,6 +385,24 @@ export const TOOLS = {
     async run(userId, { taskId }) {
       await deleteTask(userId, taskId);
       return {};
+    },
+  },
+  remember: {
+    level: 'bounded',
+    setting: 'enabled',
+    description:
+      'Remember one lasting fact or wish about the user for later conversations, such as “Studies in the evening”. Only what they told you and would want you to know. Never passwords, addresses or anything about other people.',
+    input: z.strictObject({ text: z.string().trim().min(1).max(200), reason }),
+    async describe(userId, { text }) {
+      await requireNewMemory(userId, text);
+      return `Remember: “${text}”.`;
+    },
+    async run(userId, { text }) {
+      const memory = await addMemory(userId, text);
+      return { memoryId: memory.id };
+    },
+    async undo(userId, input, { memoryId }) {
+      await removeMemory(userId, memoryId);
     },
   },
   show_support_message: {

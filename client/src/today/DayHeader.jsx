@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight, Hourglass } from 'lucide-react';
 import { Link } from 'react-router';
 import { Scene3D } from '../scenes/Scene3D.jsx';
+import { loadMountain } from '../scenes/load-mountain.js';
 import { addDays, formatDate } from '../lib/dates.js';
 import { PILLARS } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
-import { WorldsShape } from '../skeletons/scenes.jsx';
+import { MountainShape } from '../skeletons/scenes.jsx';
 
-const loadWorlds = () => import('../scenes/worlds.js').then(({ createWorlds }) => createWorlds);
 const ARROW =
   'grid size-11 place-items-center rounded-xl border border-line/50 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
 
@@ -23,19 +23,19 @@ function describe(pillars) {
   return done >= planned ? 'Everything done. Enjoy your day.' : `${done} of ${planned} goals done`;
 }
 
-// The four worlds with a ring each that fills up during the day. Pressing one jumps to its goals.
-export function DayHeader({ name, day, city, onGoTo, onPick }) {
+// A climb: the more of the day is done, the higher the climber stands. Each area has a camp that
+// lights up. Pressing one jumps to its goals.
+export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick }) {
   const { localDate, today, pillars, focus } = day;
   const isToday = localDate === today;
-  const worlds = Object.fromEntries(
-    pillars.map(({ pillar, summary }) => [
-      pillar,
-      {
-        share: shareOf(summary),
-        district: city?.districts.find(({ district }) => district === pillar) ?? null,
-      },
-    ]),
-  );
+  const climb = {
+    share: shareOf({
+      scheduled: sum(pillars, 'scheduled'),
+      completed: sum(pillars, 'completed'),
+      partial: sum(pillars, 'partial'),
+    }),
+    areas: Object.fromEntries(pillars.map(({ pillar, summary }) => [pillar, shareOf(summary)])),
+  };
   return (
     <header>
       <div className="flex items-center justify-between gap-3">
@@ -81,14 +81,16 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
           </button>
         </div>
       </div>
-      <Scene3D
-        load={loadWorlds}
-        data={{ worlds }}
-        onSelect={onPick}
-        placeholder={<WorldsShape />}
-        className="h-80 cursor-pointer sm:-mx-4 sm:h-72"
-      />
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {withPicture && (
+        <Scene3D
+          load={loadMountain}
+          data={climb}
+          onSelect={onPick}
+          placeholder={<MountainShape />}
+          className="h-80 sm:h-96"
+        />
+      )}
+      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {PILLARS.map(({ id, name: area }) => {
           const { summary } = pillars.find(({ pillar }) => pillar === id);
           return (
@@ -123,18 +125,20 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
           );
         })}
       </ul>
-      <Link
-        to="/focus"
-        className="card mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl px-4 py-3 font-extrabold transition hover:brightness-125"
-      >
-        <span className="flex items-center gap-3">
-          <Hourglass aria-hidden="true" className="size-5 text-star" strokeWidth={2.5} />
-          Focused {formatMinutes(focus.minutes)} {isToday ? 'today' : 'that day'}
-        </span>
-        <span className="font-bold text-muted max-sm:ml-8 sm:ml-auto">
-          {formatMinutes(focus.totalMinutes)} in total
-        </span>
-      </Link>
+      {withTimer && (
+        <Link
+          to="/focus"
+          className="card mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl px-4 py-3 font-extrabold transition hover:brightness-125"
+        >
+          <span className="flex items-center gap-3">
+            <Hourglass aria-hidden="true" className="size-5 text-star" strokeWidth={2.5} />
+            Focused {formatMinutes(focus.minutes)} {isToday ? 'today' : 'that day'}
+          </span>
+          <span className="font-bold text-muted max-sm:ml-8 sm:ml-auto">
+            {formatMinutes(focus.totalMinutes)} in total
+          </span>
+        </Link>
+      )}
     </header>
   );
 }

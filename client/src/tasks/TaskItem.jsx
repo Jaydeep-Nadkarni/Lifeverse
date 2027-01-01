@@ -5,6 +5,7 @@ import { formatDate } from '../lib/dates.js';
 import { pillarName } from '../lib/options.js';
 import { SubtaskForm } from './SubtaskForm.jsx';
 import { TaskForm } from './TaskForm.jsx';
+import { Worth } from './Worth.jsx';
 
 const MAX_DEPTH = 2;
 
@@ -75,6 +76,7 @@ export function TaskItem({ task, actions, depth = 0 }) {
             <span className="block text-sm font-semibold text-muted">
               {details.filter(Boolean).join(' · ')}
             </span>
+            <Worth task={task} />
             {task.notes && (
               <span className="block text-sm font-medium break-words whitespace-pre-wrap text-muted">
                 {task.notes}

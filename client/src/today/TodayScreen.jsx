@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
+import { useRatings } from '../tasks/use-ratings.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { TodayShape } from '../skeletons/pages.jsx';
 import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
 import { GoalRow } from './GoalRow.jsx';
 import { MoodCard } from './MoodCard.jsx';
+import { ReportInvite } from './ReportInvite.jsx';
+import { WeightCard } from './WeightCard.jsx';
 
 const areaId = (pillar) => `area-${pillar}`;
 
@@ -18,21 +21,6 @@ function goToArea(pillar) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior = calm ? 'auto' : 'smooth';
   document.getElementById(areaId(pillar))?.scrollIntoView({ behavior, block: 'start' });
-}
-
-// The buildings on the worlds are only decoration here, so the day works without them too.
-function useCity(request) {
-  const [city, setCity] = useState(null);
-  useEffect(() => {
-    let current = true;
-    request('/city')
-      .then((data) => current && setCity(data))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [request]);
-  return city;
 }
 
 export function TodayScreen({ request, user }) {
@@ -49,8 +37,9 @@ export function TodayScreen({ request, user }) {
     [request],
   );
   const { state, reload, retry } = useResource(load, date ? `/dashboard?date=${date}` : '/dashboard');
-  const city = useCity(request);
   const localDate = state.data?.localDate;
+  const dayTasks = state.data?.tasks;
+  useRatings(request, dayTasks ? [...dayTasks.due, ...dayTasks.overdue] : [], reload);
 
   const actions = useMemo(() => {
     const change = async (path, options) => {
@@ -79,16 +68,19 @@ export function TodayScreen({ request, user }) {
   }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const { today, pillars, tasks, journal } = state.data;
+  const { today, timezone, pillars, tasks, journal } = state.data;
+  const isShown = (card) => !user.hiddenCards?.includes(card);
   return (
     <div className="flex flex-col gap-5">
       <DayHeader
         name={user.displayName}
         day={state.data}
-        city={city}
+        withPicture={isShown('picture')}
+        withTimer={isShown('timer')}
         onGoTo={(next) => setDate(next === today ? null : next)}
         onPick={goToArea}
       />
+      {localDate === today && <ReportInvite request={request} today={today} />}
       <div className="gap-5 *:mb-5 *:break-inside-avoid md:columns-2">
         {pillars.map(({ pillar, habits: goals }) => (
           <Card
@@ -116,6 +108,7 @@ export function TodayScreen({ request, user }) {
                     goal={goal}
                     pillar={pillar}
                     isToday={localDate === today}
+                    timezone={timezone}
                     actions={actions}
                   />
                 ))}
@@ -123,14 +116,19 @@ export function TodayScreen({ request, user }) {
             )}
           </Card>
         ))}
-        <DueTasks tasks={tasks} onComplete={actions.completeTask} />
-        <MoodCard
-          key={localDate}
-          entry={journal}
-          isToday={localDate === today}
-          onSave={actions.saveMood}
-          onClear={actions.clearMood}
-        />
+        {isShown('tasks') && <DueTasks tasks={tasks} onComplete={actions.completeTask} />}
+        {isShown('weight') && (
+          <WeightCard request={request} localDate={localDate} unit={user.weightUnit ?? 'kg'} />
+        )}
+        {isShown('mood') && (
+          <MoodCard
+            key={localDate}
+            entry={journal}
+            isToday={localDate === today}
+            onSave={actions.saveMood}
+            onClear={actions.clearMood}
+          />
+        )}
       </div>
     </div>
   );

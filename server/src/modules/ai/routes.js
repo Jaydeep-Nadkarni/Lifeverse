@@ -7,19 +7,25 @@ import { approveProposal, listLog, rejectProposal, undoLogEntry } from './policy
 import { removeProof } from '../habits/service.js';
 import { proofSchema } from '../habits/validators.js';
 import { submitProof } from './proof.js';
-import { clearMessages, getCoach, sendMessage, updateSettings } from './service.js';
+import { addMemory, removeMemory } from './memory.js';
+import { TONES } from './model.js';
+import { rateTasks } from './rate.js';
+import { clearMessages, getCoach, sendMessage } from './service.js';
+import { updateSettings } from './settings.js';
 
 const settingsSchema = z
   .strictObject({
     enabled: z.boolean(),
     autoGoals: z.boolean(),
     autoTasks: z.boolean(),
+    tone: z.enum(TONES),
   })
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to change.');
 const messageSchema = z.strictObject({
   text: z.string().trim().min(1).max(1000),
 });
+const memorySchema = z.strictObject({ text: z.string().trim().min(1).max(200) });
 const logSchema = z.strictObject({
   cursor: z
     .string()
@@ -28,7 +34,7 @@ const logSchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-// `model` is missing when the server has no provider key. Everything else still works then.
+// `model` is missing when the server has no key of a provider. Everything else still works then.
 export function createCoachRoutes({ model }) {
   const router = Router();
   const available = Boolean(model);
@@ -65,6 +71,22 @@ export function createCoachRoutes({ model }) {
 
   router.delete('/habits/:habitId/proofs/:proofId', requireAuth, async (req, res) => {
     await removeProof(req.auth.userId, req.params.habitId, req.params.proofId);
+    res.status(204).end();
+  });
+
+  // Asked for by the screens that show tasks. Answers with the tasks that now have a difficulty.
+  const rateLimit = createRateLimit({ windowMs: 60 * 1000, limit: 10 });
+  router.post('/tasks/rate', rateLimit, requireAuth, async (req, res) => {
+    res.json({ data: await rateTasks(req.auth.userId, { model, logger: req.log }) });
+  });
+
+  router.post('/coach/memories', requireAuth, async (req, res) => {
+    const { text } = validate(memorySchema, req.body);
+    res.status(201).json({ data: await addMemory(req.auth.userId, text) });
+  });
+
+  router.delete('/coach/memories/:memoryId', requireAuth, async (req, res) => {
+    await removeMemory(req.auth.userId, req.params.memoryId);
     res.status(204).end();
   });
 

@@ -18,10 +18,10 @@
   --color-line: rgb(165 188 249 / 0.24);
   --color-paper: #f7f3e6;
   --color-muted: #c1cae2;
-  /* The one accent: everything that can be pressed or is selected. */
+  /* The one accent: everything that can be pressed or is selected. The profile can change it. */
   --color-star: #f5d073;
   --color-star-deep: #dba84a;
-  --color-note: rgb(245 208 115 / 0.14);
+  --color-note: color-mix(in srgb, var(--color-star) 14%, transparent);
   --color-alert: #ffb0b0;
 
   /* One colour per area, never used for anything else. Chosen to stay apart for colour-blind eyes. */

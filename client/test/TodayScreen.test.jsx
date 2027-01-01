@@ -32,9 +32,9 @@ let send;
 
 beforeEach(() => {
   request = vi.fn();
-  // The worlds above the goals are only decoration.
+  // Cards that load by themselves.
   send = (path, options) =>
-    path === '/city' ? Promise.reject(new Error('Not needed')) : request(path, options);
+    /^\/(reports|weight)/.test(path) ? Promise.reject(new Error('Not needed')) : request(path, options);
 });
 afterEach(cleanup);
 

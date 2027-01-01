@@ -1,9 +1,11 @@
 import { PILLARS } from '../../constants.js';
-import { addDays, listDays } from '../../shared/local-date.js';
-import { getFocusOn } from '../focus/service.js';
-import { getHabitsForDate, listHabitDays, listHabits } from '../habits/service.js';
+import { addDays, isoWeekday, listDays } from '../../shared/local-date.js';
+import { getFocusMinutes, getFocusOn, getFocusTotals } from '../focus/service.js';
+import { getHabitTotals, getHabitsForDate, listHabitDays, listHabits } from '../habits/service.js';
 import { getEntry } from '../journal/service.js';
-import { getTasksForDate } from '../tasks/service.js';
+import { getPointsByDay, getRewards } from '../rewards/service.js';
+import { countDueTasks, getTaskTotal, getTasksForDate } from '../tasks/service.js';
+import { STARTER_VERSION } from '../habits/rules.js';
 import { getToday, hasStarterGoals } from '../users/service.js';
 import { MIN_RECORDED, pillarScore } from './score.js';
 
@@ -24,7 +26,7 @@ export async function getDashboard(userId, requestedDate) {
   const [habits, tasks, hasStarter, focus, journal] = await Promise.all([
     getHabitsForDate(userId, localDate, timezone),
     getTasksForDate(userId, localDate),
-    hasStarterGoals(userId),
+    hasStarterGoals(userId, STARTER_VERSION),
     getFocusOn(userId, localDate),
     getEntry(userId, localDate),
   ]);
@@ -44,7 +46,8 @@ export async function getDashboard(userId, requestedDate) {
   };
 }
 
-const MEASURED = new Set(['count', 'amount', 'camera', 'proof']);
+const FULL_FOCUS_MINUTES = 30;
+const MEASURED = new Set(['count', 'amount', 'camera', 'proof', 'wake']);
 
 // How the numbers of one goal moved: the average of its first and of its last few records.
 function describeTrend(goal, rows) {
@@ -60,15 +63,26 @@ function describeTrend(goal, rows) {
   };
 }
 
+// Half an hour a day is full. No time at all is unknown, because not everyone uses the timer.
+const focusScore = (minutes, days) =>
+  minutes === 0 ? null : Math.min(100, Math.round((100 * minutes) / (days * FULL_FOCUS_MINUTES)));
+const taskScore = ({ all, done }) => (all < MIN_RECORDED ? null : Math.round((100 * done) / all));
+
 // The last days, today included, compared with the same number of days before them.
 export async function getProgress(userId, days) {
   const { today, timezone } = await getToday(userId);
   const from = addDays(today, 1 - days);
-  const [goals, current, previous] = await Promise.all([
-    listHabits(userId, { includeArchived: true }),
-    listHabitDays(userId, from, today, timezone),
-    listHabitDays(userId, addDays(from, -days), addDays(from, -1), timezone),
-  ]);
+  const before = [addDays(from, -days), addDays(from, -1)];
+  const [goals, current, previous, focusNow, focusBefore, tasksNow, tasksBefore] =
+    await Promise.all([
+      listHabits(userId, { includeArchived: true }),
+      listHabitDays(userId, from, today, timezone),
+      listHabitDays(userId, ...before, timezone),
+      getFocusMinutes(userId, from, today),
+      getFocusMinutes(userId, ...before),
+      countDueTasks(userId, from, today),
+      countDueTasks(userId, ...before),
+    ]);
   const scoreOf = (rows) =>
     pillarScore(rows.filter(({ share }) => share !== null).map(({ share }) => share));
   const count = (rows, status) => rows.filter((row) => row.status === status).length;
@@ -84,6 +98,14 @@ export async function getProgress(userId, days) {
     to: today,
     minRecorded: MIN_RECORDED,
     totals: countAll(current),
+    extras: [
+      {
+        id: 'focus',
+        score: focusScore(focusNow, days),
+        previousScore: focusScore(focusBefore, days),
+      },
+      { id: 'tasks', score: taskScore(tasksNow), previousScore: taskScore(tasksBefore) },
+    ],
     pillars: PILLARS.map((pillar) => {
       const own = current.filter((row) => row.pillar === pillar);
       return {
@@ -113,5 +135,51 @@ export async function getProgress(userId, days) {
           .filter(({ scheduled }) => scheduled > 0),
       };
     }),
+  };
+}
+
+const YEAR_DAYS = 53 * 7;
+
+// Days in a row with points. Today may still be empty.
+function countRuns(points, today) {
+  const active = new Set(points.map(({ localDate }) => localDate));
+  let longest = 0;
+  let run = 0;
+  for (const localDate of listDays(points[0]?.localDate ?? today, today)) {
+    run = active.has(localDate) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  let current = 0;
+  for (let day = active.has(today) ? today : addDays(today, -1); active.has(day);) {
+    current += 1;
+    day = addDays(day, -1);
+  }
+  return { current, longest };
+}
+
+// The points of each day of the last year, for the heat map. It starts on a Monday.
+export async function getYear(userId) {
+  const { today, timezone } = await getToday(userId);
+  const from = addDays(today, 1 - isoWeekday(today) - (YEAR_DAYS - 7));
+  const days = await getPointsByDay(userId, from, today, timezone);
+  return { from, to: today, days, runs: countRuns(days, today) };
+}
+
+// Everything so far in a few numbers, for the profile.
+export async function getStats(userId) {
+  const [rewards, habits, focus, tasks, year] = await Promise.all([
+    getRewards(userId),
+    getHabitTotals(userId),
+    getFocusTotals(userId),
+    getTaskTotal(userId),
+    getYear(userId),
+  ]);
+  return {
+    ...rewards,
+    goalsDone: habits.completed,
+    activeDays: habits.activeDays,
+    focusMinutes: focus.minutes,
+    tasksDone: tasks,
+    runs: year.runs,
   };
 }

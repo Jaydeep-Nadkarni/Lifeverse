@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Card, ErrorText, FIELD, FormActions, LABEL, PillarSelect } from '../components/ui.jsx';
 import { DAYS } from '../lib/options.js';
+import { fromTimeText, toTimeText } from '../lib/time.js';
 import { useAction } from '../lib/use-action.js';
 import { EXERCISES, GROWING, KINDS } from './kinds.js';
 
+const EARLIEST = 6 * 60;
 const NEW_GOAL = {
   pillar: 'health',
   title: '',
@@ -82,6 +84,8 @@ export function GoalForm({ goal, onSubmit, onCancel }) {
   const [often, setOften] = useState(String(start.schedule.timesPerWeek ?? ''));
   const [value, setValue] = useState(String(start.target.value));
   const [unit, setUnit] = useState(start.target.unit);
+  // Only for getting up: the time the 1% stops at.
+  const [earliest, setEarliest] = useState(start.growthLimit ?? EARLIEST);
   const [grows, setGrows] = useState(start.grows);
   const [hidden, setHidden] = useState(start.private);
   const [daysMissing, setDaysMissing] = useState(false);
@@ -105,6 +109,7 @@ export function GoalForm({ goal, onSubmit, onCancel }) {
       target: { value: Number(value), unit },
       grows: grows && GROWING.includes(kind),
       private: hidden,
+      ...(kind === 'wake' && { growthLimit: Math.min(earliest, Number(value)) }),
     };
     const fixed = { kind, ...(kind === 'camera' && { exercise }) };
     run(() => onSubmit(goal ? changes : { ...changes, ...fixed }));
@@ -161,7 +166,31 @@ export function GoalForm({ goal, onSubmit, onCancel }) {
           </select>
         </label>
       )}
-      {kind !== 'sessions' && (
+      {kind === 'wake' && (
+        <div className="grid grid-cols-2 gap-4">
+          <label className={LABEL}>
+            Start with
+            <input
+              type="time"
+              required
+              value={toTimeText(Number(value))}
+              onChange={({ target }) => target.value && setValue(String(fromTimeText(target.value)))}
+              className={FIELD}
+            />
+          </label>
+          <label className={LABEL}>
+            Never earlier than
+            <input
+              type="time"
+              required
+              value={toTimeText(earliest)}
+              onChange={({ target }) => target.value && setEarliest(fromTimeText(target.value))}
+              className={FIELD}
+            />
+          </label>
+        </div>
+      )}
+      {!['sessions', 'gym', 'wake'].includes(kind) && (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={LABEL}>
             {kind === 'amount' ? 'Total to reach' : 'Target per day'}
@@ -191,8 +220,12 @@ export function GoalForm({ goal, onSubmit, onCancel }) {
       <Schedule days={days} often={often} onDays={setDays} onOften={setOften} />
       {GROWING.includes(kind) && (
         <Switch
-          label="Grow by 1%"
-          hint="Every day you reach the target, the next one gets 1% bigger, up to three times the start."
+          label={kind === 'wake' ? '1% earlier each time' : 'Grow by 1%'}
+          hint={
+            kind === 'wake'
+              ? 'After a day on time, the next one starts 1% earlier. After a late one, it moves back a step.'
+              : 'Every day you reach the target, the next one gets 1% bigger, up to three times the start.'
+          }
           checked={grows}
           onChange={setGrows}
         />

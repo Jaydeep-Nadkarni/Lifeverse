@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { PILLARS } from '../../constants.js';
+import { DIFFICULTIES, PILLARS } from '../../constants.js';
 
 const taskSchema = new mongoose.Schema(
   {
@@ -39,6 +39,8 @@ const taskSchema = new mongoose.Schema(
       enum: ['open', 'completed'],
       default: 'open',
     },
+    // Chosen by the Coach, never by the user. Null until then. Decides what the task pays.
+    difficulty: { type: String, enum: [...DIFFICULTIES, null], default: null },
     completedAt: { type: Date, default: null },
     // The user's calendar day at completion. Later timezone changes do not move it.
     completedOn: { type: String, default: null },

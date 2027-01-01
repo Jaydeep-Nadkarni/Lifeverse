@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TasksScreen } from '../src/tasks/TasksScreen.jsx';
 
@@ -24,7 +25,7 @@ afterEach(cleanup);
 
 async function open(first) {
   request.mockResolvedValueOnce(first);
-  render(<TasksScreen request={request} />);
+  render(<TasksScreen request={request} />, { wrapper: MemoryRouter });
   await screen.findByRole('button', { name: 'Add task' });
 }
 
@@ -67,6 +68,27 @@ describe('TasksScreen', () => {
     fireEvent.click(screen.getByLabelText('Complete Find the bill'));
     expect(await screen.findByText(/1 of 1 steps/)).toBeTruthy();
     expect(screen.getByLabelText('Reopen Find the bill')).toBeTruthy();
+  });
+
+  it('shows the difficulty the AI chose and what the task pays', async () => {
+    const unrated = { ...rent, difficulty: null, coins: 2 };
+    request.mockResolvedValueOnce(page([unrated]));
+    request.mockResolvedValueOnce({
+      enabled: true,
+      rated: [{ ...unrated, difficulty: 'hard', coins: 8 }],
+    });
+    render(<TasksScreen request={request} />, { wrapper: MemoryRouter });
+    expect(await screen.findByText('Hard')).toBeTruthy();
+    expect(screen.getByText('8 coins')).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith('/tasks/rate', { method: 'POST' });
+  });
+
+  it('points to the Coach when nobody can rate the tasks', async () => {
+    request.mockResolvedValueOnce(page([{ ...rent, difficulty: null, coins: 2 }]));
+    request.mockResolvedValueOnce({ enabled: false, rated: [] });
+    render(<TasksScreen request={request} />, { wrapper: MemoryRouter });
+    expect((await screen.findByRole('link')).textContent).toMatch(/Turn on the Coach/);
   });
 
   it('asks before deleting', async () => {

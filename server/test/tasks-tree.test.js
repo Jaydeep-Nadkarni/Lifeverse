@@ -42,7 +42,7 @@ describe('subtasks', () => {
     expect(await data(t.asAsha('get', '/rewards'))).toMatchObject({ coins: 0, xp: 0 });
     const done = await data(t.asAsha('patch', `/tasks/${top.id}`, { status: 'completed' }));
     expect(done.subtasks).toMatchObject([{ status: 'completed' }]);
-    expect(await data(t.asAsha('get', '/rewards'))).toMatchObject({ coins: 1, xp: 5 });
+    expect(await data(t.asAsha('get', '/rewards'))).toMatchObject({ coins: 2, xp: 5 });
   });
 
   it('deletes everything below a task and nothing else', async () => {
