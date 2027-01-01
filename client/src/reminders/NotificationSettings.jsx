@@ -15,8 +15,8 @@ export function NotificationSettings() {
     <Card aria-label="Notifications" className="flex flex-col items-start gap-3">
       <h2 className="text-lg font-extrabold">Notifications</h2>
       <Hint>
-        For tasks with a time and for the end of the timer. They work while LIFEVERSE is open
-        in a tab.
+        For tasks with a time and for the end of the timer. They work while LIFEVERSE is open in a
+        tab.
       </Hint>
       <p className="font-bold">{TEXT[state]}</p>
       {state === 'default' && (

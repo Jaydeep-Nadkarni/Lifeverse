@@ -239,12 +239,12 @@ describe('habit and task rewards', () => {
     const patch = (body) => as(asha.token, 'patch', `/tasks/${id}`).send(body);
 
     await Promise.all([patch({ status: 'completed' }), patch({ status: 'completed' })]);
-    expect(await balance()).toEqual([1, 5]);
+    expect(await balance()).toEqual([2, 5]);
     await patch({ status: 'open' });
     expect(await balance()).toEqual([0, 0]);
     await patch({ status: 'completed' });
     await as(asha.token, 'delete', `/tasks/${id}`);
-    expect(await balance()).toEqual([1, 5]);
+    expect(await balance()).toEqual([2, 5]);
   });
 });
 

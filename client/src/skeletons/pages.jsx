@@ -1,7 +1,7 @@
 import { Card, PageHeader, PillarIcon } from '../components/ui.jsx';
 import { PILLARS } from '../lib/options.js';
 import { Bone, Line, Skeleton, times } from './parts.jsx';
-import { CityShape, TowerShape, WorldsShape } from './scenes.jsx';
+import { CityShape, MountainShape, TowerShape, WorldsShape } from './scenes.jsx';
 
 // The shape of every page and of the parts that load by themselves. They follow the layout of the
 // real ones, so change both together.
@@ -20,7 +20,7 @@ const AreaTitle = ({ id, name, children }) => (
 );
 
 // Today. The numbers of goals are those a new user starts with.
-const GOALS_PER_AREA = { health: 2, wealth: 1, career: 1, wellness: 3 };
+const GOALS_PER_AREA = { health: 3, wealth: 1, career: 1, wellness: 3 };
 
 const TodayGoal = () => (
   <li className="flex flex-col gap-3 py-4">
@@ -48,10 +48,10 @@ export const TodayShape = () => (
           <Bone className="size-11 rounded-xl" />
         </div>
       </div>
-      <div className="h-80 sm:-mx-4 sm:h-72">
-        <WorldsShape />
+      <div className="h-80 sm:h-[27rem]">
+        <MountainShape />
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {PILLARS.map(({ id, name }) => (
           <li key={id} className="card rounded-2xl px-4 py-3">
             <span className="flex items-baseline justify-between gap-2">
@@ -244,25 +244,37 @@ export const CoachLogShape = () => (
 
 export const CoachShape = () => (
   <div className="flex flex-col gap-5">
-    <PageHeader title="Coach" />
-    <Card>
-      <Line className="w-72" />
-      <Line className="w-56" />
-      <Line className="w-64" />
-      <Line className="w-48 sm:hidden" />
-      <Line className="w-56 sm:hidden" />
-    </Card>
-    <Card className="flex flex-col gap-4">
-      <Line size="lg" className="w-36" />
-      <div className="flex flex-col gap-3">
-        <Bone className="h-12 w-1/2 self-end rounded-2xl rounded-br-md" />
-        <Bone className="h-20 w-3/4 self-start rounded-2xl rounded-bl-md" />
+    <PageHeader title="Coach">
+      <Bone className="h-11 w-64 rounded-xl" />
+    </PageHeader>
+    <div className="grid grid-cols-4 gap-2">
+      {PILLARS.map(({ id, name }) => (
+        <div key={id} className="card flex flex-col items-center gap-1 rounded-2xl px-1 py-3">
+          <PillarIcon pillar={id} className="size-8 rounded-lg" />
+          <span className="text-xs font-bold text-muted">{name}</span>
+          <Bone className="h-4.5 w-8 rounded" />
+        </div>
+      ))}
+    </div>
+    <div className="flex items-start gap-2.5">
+      <Bone className="size-9 shrink-0" />
+      <div className="card w-full max-w-[40rem] rounded-3xl rounded-tl-lg px-4 py-3">
+        <Line className="w-5/6" />
+        <Line className="w-2/3" />
+        <Line className="w-3/4" />
       </div>
-      <div className="flex items-end gap-2">
-        <Bone className="h-[4.25rem] flex-1 rounded-xl" />
-        <Bone className="h-11 w-14 rounded-xl" />
-      </div>
-    </Card>
+    </div>
+    <Bone className="h-11 w-1/2 self-end rounded-3xl rounded-br-lg" />
+    <div className="flex items-start gap-2.5">
+      <Bone className="size-9 shrink-0" />
+      <Bone className="h-24 w-3/4 rounded-3xl rounded-tl-lg" />
+    </div>
+    <div className="flex gap-2 overflow-hidden">
+      {times(5, (index) => (
+        <Bone key={index} className="h-9 w-32 shrink-0" />
+      ))}
+    </div>
+    <Bone className="h-14 rounded-[1.75rem]" />
   </div>
 );
 
@@ -301,6 +313,107 @@ export const GrowthShape = () => (
         </ul>
       </Card>
     ))}
+  </div>
+);
+
+export const WebShape = () => (
+  <Card className="flex flex-col gap-4">
+    <div>
+      <h2 className={TITLE}>Your balance</h2>
+      <Line size="sm" className="w-72" />
+    </div>
+    <div className="grid items-center gap-6 md:grid-cols-2">
+      <Bone
+        className="mx-auto aspect-square w-full max-w-72 rounded-none"
+        style={{ clipPath: 'polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)' }}
+      />
+      <div className="flex flex-col gap-3">
+        {times(6, (index) => (
+          <div key={index} className="flex items-center gap-3">
+            <Bone className="size-8 rounded-lg" />
+            <Line className="w-24" />
+            <Line className="ml-auto w-9" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </Card>
+);
+
+export const HeatShape = () => (
+  <Card className="flex flex-col gap-3">
+    <div>
+      <h2 className={TITLE}>Your year</h2>
+      <Line size="sm" className="w-72" />
+    </div>
+    <Line className="w-64" />
+    <div
+      aria-hidden="true"
+      className="h-32 animate-pulse rounded-md sm:h-36"
+      style={{
+        background:
+          'conic-gradient(from 90deg at 3px 3px, transparent 90deg, var(--color-raised) 0) 0 0 / 1rem 1rem',
+      }}
+    />
+    <Line size="sm" className="w-56" />
+  </Card>
+);
+
+export const WeightShape = () => (
+  <Card className="flex flex-col gap-3">
+    <h2 className={TITLE}>Weight</h2>
+    <Line className="w-56" />
+    <Bone className="h-44 rounded-2xl" />
+  </Card>
+);
+
+export const QuestionsShape = () => (
+  <div className="flex flex-col gap-6">
+    {times(5, (index) => (
+      <div key={index} className="flex flex-col gap-2.5">
+        <div className="flex gap-3">
+          <Bone className="size-7" />
+          <Line className="w-64" />
+        </div>
+        <div className="flex flex-wrap gap-2 sm:pl-10">
+          {times(4, (option) => (
+            <Bone key={option} className="h-11 w-24 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+export const GymShape = () => (
+  <div className="flex flex-col gap-5">
+    <PageHeader title="Gym history" />
+    <Line size="sm" className="w-40" />
+    {times(3, (day) => (
+      <Card key={day} className="flex flex-col gap-4">
+        <Line className="w-48" />
+        {times(3, (index) => (
+          <div key={index} className="flex justify-between">
+            <Line size="sm" className="w-32" />
+            <Line size="sm" className="w-16" />
+          </div>
+        ))}
+      </Card>
+    ))}
+  </div>
+);
+
+export const ReportShape = () => (
+  <div className="flex flex-col gap-5">
+    <PageHeader title="Weekly report" />
+    <Card className="flex flex-col gap-5">
+      <div>
+        <h2 className={TITLE}>Quick check-in</h2>
+        <Line size="sm" className="w-72" />
+      </div>
+      <QuestionsShape />
+      <Bone className="h-11 w-40 rounded-xl" />
+    </Card>
   </div>
 );
 
@@ -376,7 +489,7 @@ export const AchievementsShape = () => (
   <ul className="grid gap-3 sm:grid-cols-2">
     {times(ACHIEVEMENTS, (index) => (
       <li key={index} className="flex items-center gap-3 rounded-2xl bg-raised/40 p-3">
-        <Bone className="size-12" />
+        <Bone className="size-14" />
         <div className="min-w-0 flex-1">
           <Line className="w-32" />
           <Line size="sm" className="w-44" />
@@ -434,18 +547,23 @@ const ProfileShape = () => (
   <div className="flex max-w-2xl flex-col gap-6">
     <PageHeader title="Profile" />
     <Card className="flex flex-col gap-5">
-      {times(2, (index) => (
+      <div className="flex items-center gap-4">
+        <Bone className="size-24" />
+        <div className="flex-1">
+          <Line size="lg" className="w-40" />
+          <Line className="w-full max-w-64" />
+        </div>
+      </div>
+      <Bone className="h-36 rounded-2xl sm:h-[4.75rem]" />
+    </Card>
+    <Card className="flex flex-col gap-5">
+      {times(3, (index) => (
         <div key={index} className="flex flex-col gap-1.5">
           <Line size="sm" className="w-24" />
           <Bone className="h-12 rounded-xl" />
         </div>
       ))}
       <Bone className="h-11 w-36 rounded-xl" />
-    </Card>
-    <Card className="flex flex-col gap-3">
-      <Line size="lg" className="w-40" />
-      <Line size="sm" className="w-80" />
-      <Bone className="h-9 w-40 rounded-xl" />
     </Card>
   </div>
 );
@@ -504,10 +622,13 @@ const PAGES = {
   '/coach': <CoachShape />,
   '/progress': (
     <Titled title="Growth">
+      <WebShape />
+      <HeatShape />
       <GrowthShape />
-      <MoodShape />
     </Titled>
   ),
+  '/report': <ReportShape />,
+  '/gym': <GymShape />,
   '/tasks': (
     <div className="flex flex-col gap-5">
       <PageHeader title="Tasks" />

@@ -67,7 +67,7 @@ export function FocusStats({ request }) {
               <li key={label ?? ''}>
                 <p className="flex justify-between gap-3 text-sm font-bold">
                   <span className="min-w-0 break-words">{label ?? 'No label'}</span>
-                  <span className="shrink-0 text-muted tabular-nums">{formatMinutes(minutes)}</span>
+                  <span className="shrink-0 text-muted">{formatMinutes(minutes)}</span>
                 </p>
                 <span
                   aria-hidden="true"

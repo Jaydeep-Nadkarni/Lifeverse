@@ -7,17 +7,19 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../focus/focus_alert.dart';
 import '../reels/reels.dart';
+import '../reminders/reminders.dart';
 import '../session/session.dart';
 
 /// Answers the page, which is the website itself, and tells it what happens on the phone.
 ///
 /// The page never sees the session's token. All it can do is listed in [_answer].
-/// `client/src/native/bridge.js` is the other end.
+/// `client/src/phone/bridge.js` is the other end.
 class WebBridge {
   WebBridge({
     required this.session,
     this._focusAlert = const FocusAlert(),
     this._reels = const Reels(),
+    this._reminders = const Reminders(),
   }) {
     _channel.setMethodCallHandler((call) => _onCall(call.arguments as String));
     session.addListener(_onSession);
@@ -30,10 +32,12 @@ class WebBridge {
   }
 
   static const _channel = MethodChannel('lifeverse/web');
+  static const _device = MethodChannel('lifeverse/device');
 
   final Session session;
   final FocusAlert _focusAlert;
   final Reels _reels;
+  final Reminders _reminders;
   late final Timer _retry;
   Json _space = const {'top': 0.0, 'bottom': 0.0, 'keyboard': false};
 
@@ -46,10 +50,39 @@ class WebBridge {
     _channel.setMethodCallHandler(null);
   }
 
-  /// The user came back to the app, perhaps from the phone's settings or through the alert.
+  /// The user came back to the app, perhaps from the phone's settings or through a notification.
   Future<void> resume() async {
-    if (await _focusAlert.wasOpened()) _send('open', '/focus');
+    if (await _openedPath() case final path?) _send('open', path);
     _sendFresh();
+    unawaited(_readTasks());
+  }
+
+  /// The page that a tap on a notification asks for, once.
+  Future<String?> _openedPath() => _askDevice('openedPath');
+
+  Future<T?> _askDevice<T>(String method, [Object? arguments]) async {
+    try {
+      return await _device.invokeMethod<T>(method, arguments);
+    } on PlatformException catch (error) {
+      debugPrint('Device: $error');
+    } on MissingPluginException catch (error) {
+      debugPrint('Device: $error');
+    }
+    return null;
+  }
+
+  /// Tells the phone about the tasks of the next days. Without a connection, it keeps what it has.
+  Future<void> _readTasks() async {
+    if (session.value is! SignedIn) return;
+    try {
+      final tasks = await session.offline.request(
+        'GET',
+        '/tasks/reminders?days=${Reminders.daysAhead}',
+      );
+      await _reminders.followTasks(tasks);
+    } on ApiException {
+      // Tried again when the user comes back or changes a task.
+    }
   }
 
   void goBack() => _send('back');
@@ -76,7 +109,12 @@ class WebBridge {
   };
 
   void _onSession() {
-    if (session.value is SignedOut) unawaited(_focusAlert.cancel());
+    if (session.value is SignedOut) {
+      unawaited(_focusAlert.cancel());
+      unawaited(_reminders.clear());
+    } else {
+      unawaited(_readTasks());
+    }
     _send('session', _sessionState);
   }
 
@@ -115,12 +153,7 @@ class WebBridge {
   }
 
   Future<Object?> _answer(String name, Json input) async => switch (name) {
-    'start' => {
-      'session': _sessionState,
-      'connection': _connection,
-      'space': _space,
-      'path': await _focusAlert.wasOpened() ? '/focus' : null,
-    },
+    'start' => await _start(),
     'request' => await _request(input['method'], input['path'], input['body']),
     'signIn' => await _done(session.signIn()),
     'signOut' => await _done(session.signOut()),
@@ -130,9 +163,19 @@ class WebBridge {
     'sync' => await _done(session.offline.sync()),
     'alert' => await _alert(input['action']),
     'reels' => await _reels.call(input['action'], input['options']),
+    'reminders' =>
+      input['action'] == 'set' ? await _reminders.set(input['options']) : await _reminders.status(),
+    'wake' => await _askDevice<Map<Object?, Object?>>('wake', input['action']),
     'saveFile' => await _channel.invokeMethod<bool>('saveFile', input),
     'exit' => await _done(SystemNavigator.pop()),
     _ => throw ApiException('NOT_FOUND', 'This app does not know "$name".'),
+  };
+
+  Future<Json> _start() async => {
+    'session': _sessionState,
+    'connection': _connection,
+    'space': _space,
+    'path': await _openedPath(),
   };
 
   static Future<Null> _done(Future<void> work) async => await work.then((_) => null);
@@ -141,6 +184,10 @@ class WebBridge {
     final result = await session.offline.request(method, path, body);
     // What the server says about the timer also decides when the phone alerts.
     if (method == 'GET' && path == '/focus') unawaited(_focusAlert.follow(result['active']));
+    if (method == 'GET' && path.split('?').first == '/dashboard') {
+      unawaited(_reminders.followDay(result));
+    }
+    if (method != 'GET' && RegExp('^/(tasks|coach)').hasMatch(path)) unawaited(_readTasks());
     if (path.startsWith('/focus/sessions/') && path.endsWith('/finish')) {
       unawaited(_focusAlert.cancel());
     }

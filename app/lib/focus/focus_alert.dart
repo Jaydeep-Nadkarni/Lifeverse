@@ -40,7 +40,4 @@ class FocusAlert {
   Future<void> cancel() => _call('cancel');
   Future<void> openNotificationSettings() => _call('openNotificationSettings');
   Future<void> openExactAlarmSettings() => _call('openExactAlarmSettings');
-
-  /// True once after the user tapped the alert.
-  Future<bool> wasOpened() async => await _call<bool>('wasOpened') ?? false;
 }

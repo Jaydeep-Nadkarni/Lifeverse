@@ -33,7 +33,7 @@ function AddForm({ goal, step, actions, children }) {
             key={amount}
             type="button"
             onClick={() => raise(amount)}
-            className="min-h-10 flex-1 rounded-full bg-raised text-sm font-extrabold tabular-nums transition hover:bg-line active:translate-y-px"
+            className="min-h-10 flex-1 rounded-full bg-raised text-sm font-extrabold transition hover:bg-line active:translate-y-px"
           >
             +{formatNumber(amount, goal.target.unit)}
           </button>

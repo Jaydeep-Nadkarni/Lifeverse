@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Button, ErrorText, Hint } from '../components/ui.jsx';
+import { formatMoment } from '../lib/dates.js';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { HistoryShape } from '../skeletons/pages.jsx';
 
 const PATH = '/rewards/history';
 const signed = (amount) => (amount > 0 ? `+${amount}` : `${amount}`);
-const formatTime = (instant) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(instant),
-  );
 
 export function History({ request }) {
   const { state, retry, setData } = useResource(request, PATH);
@@ -57,7 +54,7 @@ export function History({ request }) {
                 {title}
                 {coins < 0 && <span className="text-muted"> (changed)</span>}
               </p>
-              <p className="text-sm font-semibold text-muted">{formatTime(createdAt)}</p>
+              <p className="text-sm font-semibold text-muted">{formatMoment(createdAt)}</p>
             </div>
             <p className="text-right font-extrabold whitespace-nowrap">
               {signed(coins)} coins

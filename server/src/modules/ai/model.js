@@ -5,6 +5,7 @@ const userId = {
   ref: 'User',
   required: true,
 };
+export const TONES = Object.freeze(['gentle', 'cheerful', 'direct']);
 const createdOnly = { timestamps: { createdAt: true, updatedAt: false } };
 
 // Everything is off until the user turns it on.
@@ -14,6 +15,7 @@ const coachSettingsSchema = new mongoose.Schema(
     enabled: { type: Boolean, required: true, default: false },
     autoGoals: { type: Boolean, required: true, default: true },
     autoTasks: { type: Boolean, required: true, default: true },
+    tone: { type: String, required: true, enum: TONES, default: 'gentle' },
   },
   { timestamps: true },
 );
@@ -23,16 +25,29 @@ const coachMessageSchema = new mongoose.Schema(
     userId,
     role: { type: String, required: true, enum: ['user', 'coach'] },
     text: { type: String, required: true },
+    // What the Coach did while answering.
+    actions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'CoachLog' }],
   },
   createdOnly,
 );
 coachMessageSchema.index({ userId: 1, _id: -1 });
 
-// How many messages and proofs a user sent on a day. Kept apart, so clearing the chat does not reset it.
+// What the user wants the Coach to know. Shown to them, and removed by them.
+const coachMemorySchema = new mongoose.Schema(
+  { userId, text: { type: String, required: true, maxlength: 200 } },
+  createdOnly,
+);
+coachMemorySchema.index({ userId: 1, _id: 1 });
+
+// How often the model was asked for a user on a day. Kept apart, so clearing the chat does not reset it.
 const coachUsageSchema = new mongoose.Schema({
   userId,
   localDate: { type: String, required: true },
-  kind: { type: String, required: true, enum: ['message', 'proof'] },
+  kind: {
+    type: String,
+    required: true,
+    enum: ['message', 'proof', 'rating', 'report', 'questions', 'workout'],
+  },
   used: { type: Number, required: true },
 });
 coachUsageSchema.index({ userId: 1, localDate: 1, kind: 1 }, { unique: true });
@@ -96,6 +111,7 @@ coachLogSchema.index(
 
 export const CoachSettings = mongoose.model('CoachSettings', coachSettingsSchema);
 export const CoachMessage = mongoose.model('CoachMessage', coachMessageSchema);
+export const CoachMemory = mongoose.model('CoachMemory', coachMemorySchema);
 export const CoachUsage = mongoose.model('CoachTurn', coachUsageSchema);
 export const CoachProposal = mongoose.model('CoachProposal', coachProposalSchema);
 export const CoachLog = mongoose.model('CoachLog', coachLogSchema);

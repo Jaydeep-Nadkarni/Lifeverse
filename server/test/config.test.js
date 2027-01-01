@@ -31,6 +31,13 @@ describe('loadConfig', () => {
     expect(config.corsOrigins).toEqual(['https://a.example.com', 'https://b.example.com']);
   });
 
+  it('accepts only keys of the right provider, and never prints them', () => {
+    const load = () => loadConfig({ OPENROUTER_API_KEY: 'gsk_secret', GROQ_API_KEY: 'sk-or-secret' });
+    expect(load).toThrow(/OPENROUTER_API_KEY/);
+    expect(load).toThrow(/GROQ_API_KEY/);
+    expect(load).not.toThrow(/secret/);
+  });
+
   it.each(['*', 'https://a.example.com/', 'a.example.com', 'https://a.example.com,'])('rejects origin %j', (value) => {
     expect(() => loadConfig({ CORS_ORIGINS: value })).toThrow(/CORS_ORIGINS/);
   });

@@ -1,7 +1,10 @@
 import '../api.dart';
 
 final _record = RegExp(r'^/habits/([^/]+)/records/([\d-]+)$');
-final _task = RegExp(r'^/tasks/([^/]+)$');
+final _task = RegExp(r'^/tasks/(?!rate$|reminders$)([^/]+)$');
+
+/// What a task pays until the Coach has judged how hard it is. See `taskWorth` on the server.
+const _newTaskCoins = 2;
 
 /// A change made on this phone that the server has not confirmed yet.
 class PendingChange {
@@ -44,6 +47,8 @@ class PendingChange {
     'dueDate': null,
     'dueTime': null,
     'subtasks': <dynamic>[],
+    'difficulty': null,
+    'coins': body!['parentId'] == null ? _newTaskCoins : 0,
     ...body!,
     'id': taskId,
     'status': 'open',

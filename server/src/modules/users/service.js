@@ -10,13 +10,20 @@ function toProfile(user) {
     id: user.id,
     displayName: user.displayName,
     timezone: user.timezone,
+    motto: user.motto,
+    avatar: user.avatar,
+    accent: user.accent,
+    photo: user.photo,
+    heightCm: user.heightCm,
+    weightUnit: user.weightUnit,
+    hiddenCards: [...user.hiddenCards],
     createdAt: user.createdAt.toISOString(),
   };
 }
 
 function requireUser(user) {
   if (!user) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Profile not found.');
-  return toProfile(user);
+  return user;
 }
 
 // Name and timezone are only starting values: later sign-ins never overwrite the user's edits.
@@ -30,32 +37,41 @@ export async function findOrCreateGoogleUser({ googleSub, name, timezone = 'UTC'
   return toProfile(user);
 }
 
-// True for the one caller that may add the first goals.
-export async function claimStarterGoals(userId, session) {
-  const filter = { _id: userId, starterGoalsAt: null };
-  const { modifiedCount } = await User.updateOne(
-    filter,
-    { starterGoalsAt: new Date() },
-    { session },
+const withoutStarter = (userId, version) => ({
+  _id: userId,
+  starterVersion: { $not: { $gte: version } },
+});
+
+// Returns the version the user had before (0 for none), and null if someone else was first.
+export async function claimStarterGoals(userId, version, session) {
+  const before = await User.findOneAndUpdate(
+    withoutStarter(userId, version),
+    { starterGoalsAt: new Date(), starterVersion: version },
+    { session, returnDocument: 'before' },
   );
-  return modifiedCount === 1;
+  return before && (before.starterVersion ?? (before.starterGoalsAt ? 1 : 0));
 }
 
-export async function hasStarterGoals(userId) {
-  return !(await User.exists({ _id: userId, starterGoalsAt: null }));
+export async function hasStarterGoals(userId, version) {
+  return !(await User.exists(withoutStarter(userId, version)));
 }
 
 export async function getProfile(userId) {
-  return requireUser(await User.findById(userId));
+  return toProfile(requireUser(await User.findById(userId)));
 }
 
 export async function updateProfile(userId, changes) {
   const options = { returnDocument: 'after', runValidators: true };
-  return requireUser(await User.findByIdAndUpdate(userId, { $set: changes }, options));
+  const user = await User.findByIdAndUpdate(userId, { $set: changes }, options);
+  return toProfile(requireUser(user));
+}
+
+export async function getHeight(userId) {
+  return requireUser(await User.findById(userId, 'heightCm')).heightCm ?? null;
 }
 
 // The user's current calendar day, which decides what counts as today or the future.
 export async function getToday(userId) {
-  const { timezone } = await getProfile(userId);
+  const { timezone } = requireUser(await User.findById(userId, 'timezone'));
   return { today: toLocalDate(new Date(), timezone), timezone };
 }

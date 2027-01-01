@@ -2,10 +2,12 @@ import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
 import { getToday } from '../users/service.js';
 import { buildContext, describeWeek } from './context.js';
-import { ModelError } from './groq.js';
-import { CoachMessage, CoachSettings } from './model.js';
-import { handleToolCall, listProposals } from './policy.js';
-import { SYSTEM_PROMPT, wrapData } from './prompt.js';
+import { listMemories } from './memory.js';
+import { CoachMessage } from './model.js';
+import { getActions, handleToolCall, listProposals } from './policy.js';
+import { SYSTEM_PROMPT, TONE_PROMPTS, wrapData } from './prompt.js';
+import { ModelError, tidy } from './providers.js';
+import { readSettings } from './settings.js';
 import { SUPPORT_MESSAGE, showsCrisis } from './support.js';
 import { TOOL_DEFINITIONS } from './tools.js';
 import { giveTurnBack, takeTurn, turnsLeft } from './usage.js';
@@ -23,52 +25,48 @@ const unavailable = () =>
     'The Coach is unavailable right now. Your summary above still works.',
   );
 
-async function readSettings(userId) {
-  const found = await CoachSettings.findOne({ userId }).lean();
-  const { enabled = false, autoGoals = true, autoTasks = true } = found ?? {};
-  return { enabled, autoGoals, autoTasks };
-}
-
-const toMessage = ({ id, role, text, createdAt }) => ({
-  id,
-  role,
-  text,
-  createdAt: createdAt.toISOString(),
-});
-
 export async function getCoach(userId, { available }) {
   const { today } = await getToday(userId);
-  const [settings, summary, proposals, messages, messagesLeft] = await Promise.all([
+  const [settings, week, proposals, memories, messages, messagesLeft] = await Promise.all([
     readSettings(userId),
     describeWeek(userId),
     listProposals(userId),
+    listMemories(userId),
     CoachMessage.find({ userId }).sort({ _id: -1 }).limit(SHOWN_MESSAGES),
     turnsLeft(userId, today, 'message'),
   ]);
+  const actions = await getActions(
+    userId,
+    messages.flatMap((message) => message.actions),
+  );
   return {
     available,
     settings,
-    summary,
+    summary: week.lines,
+    areas: week.areas,
     proposals,
-    messages: messages.reverse().map(toMessage),
+    memories,
+    messages: messages.reverse().map((message) => ({
+      id: message.id,
+      role: message.role,
+      text: tidy(message.text), // Older answers were saved as they came.
+      createdAt: message.createdAt.toISOString(),
+      actions: message.actions.map((id) => actions.get(String(id))).filter(Boolean),
+    })),
     messagesLeft,
   };
 }
 
-export async function updateSettings(userId, changes) {
-  await CoachSettings.updateOne({ userId }, { $set: changes }, { upsert: true });
-  return readSettings(userId);
-}
-
 export const clearMessages = (userId) => CoachMessage.deleteMany({ userId });
 
+// Returns { text, actions }: the answer, and the log entries of what was done on the way.
 async function think(userId, { model, settings, text }) {
   const [context, earlier] = await Promise.all([
     buildContext(userId),
     CoachMessage.find({ userId }).sort({ _id: -1 }).limit(REMEMBERED_MESSAGES),
   ]);
   const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: `${SYSTEM_PROMPT}\n\n${TONE_PROMPTS[settings.tone]}` },
     { role: 'user', content: wrapData(context) },
     ...earlier.reverse().map(({ role, text: content }) => ({
       role: role === 'coach' ? 'assistant' : 'user',
@@ -78,6 +76,8 @@ async function think(userId, { model, settings, text }) {
   ];
 
   const outcomes = [];
+  const actions = [];
+  const result = (reply) => ({ text: reply, actions });
   for (let round = 0; round <= MAX_ROUNDS; round += 1) {
     // In the last round there are no tools, so an answer in words has to come.
     const tools = round < MAX_ROUNDS ? TOOL_DEFINITIONS : [];
@@ -86,29 +86,32 @@ async function think(userId, { model, settings, text }) {
       answer = await model.complete({ messages, tools });
     } catch (error) {
       // What was already done or suggested must not go unmentioned.
-      if (error instanceof ModelError && outcomes.length > 0) return outcomes.join('\n');
+      if (error instanceof ModelError && outcomes.length > 0) {
+        return result(outcomes.join('\n'));
+      }
       throw error;
     }
     if (answer.toolCalls.length === 0 || tools.length === 0) {
-      return answer.text.trim() || outcomes.join('\n') || null;
+      return result(answer.text.trim() || outcomes.join('\n'));
     }
 
     messages.push(answer.message);
     for (const [index, call] of answer.toolCalls.entries()) {
-      const result =
+      const { logId, endsTurn, ...outcome } =
         index < MAX_CALLS_PER_ROUND
           ? await handleToolCall(userId, {
               ...call,
               settings,
-              model: model.name,
+              model: answer.model,
             })
           : { status: 'refused', why: 'Too many requests at once.' };
-      if (result.endsTurn) return SUPPORT_MESSAGE;
-      if (result.summary) {
-        const waiting = result.status === 'done' ? '' : 'Waiting for your yes: ';
-        outcomes.push(`${waiting}${result.summary}`);
+      if (endsTurn) return result(SUPPORT_MESSAGE);
+      if (logId) actions.push(logId);
+      if (outcome.summary) {
+        const waiting = outcome.status === 'done' ? '' : 'Waiting for your yes: ';
+        outcomes.push(`${waiting}${outcome.summary}`);
       }
-      const content = wrapData(result);
+      const content = wrapData(outcome);
       messages.push({
         role: 'tool',
         tool_call_id: call.id,
@@ -117,22 +120,22 @@ async function think(userId, { model, settings, text }) {
       });
     }
   }
-  return null;
+  return result('');
 }
 
 export async function sendMessage(userId, text, { model, logger }) {
-  const save = async (reply) => {
+  const save = async ({ text: reply, actions = [] }) => {
     await CoachMessage.create(
       [
         { userId, role: 'user', text },
-        { userId, role: 'coach', text: reply.slice(0, MAX_REPLY) },
+        { userId, role: 'coach', text: reply.slice(0, MAX_REPLY), actions },
       ],
       { ordered: true },
     );
     return getCoach(userId, { available: Boolean(model) });
   };
   // This comes before every switch and limit, and nothing is sent anywhere.
-  if (showsCrisis(text)) return save(SUPPORT_MESSAGE);
+  if (showsCrisis(text)) return save({ text: SUPPORT_MESSAGE });
 
   const settings = await readSettings(userId);
   if (!settings.enabled) {
@@ -145,7 +148,7 @@ export async function sendMessage(userId, text, { model, logger }) {
   let reply;
   try {
     reply = await think(userId, { model, settings, text });
-    if (!reply) throw new ModelError('no answer in words');
+    if (!reply.text) throw new ModelError('no answer in words');
   } catch (error) {
     await giveTurnBack(userId, today, 'message');
     if (!(error instanceof ModelError)) throw error;

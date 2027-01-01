@@ -6,7 +6,12 @@ const HABIT_REWARDS = Object.freeze({
   partial: Object.freeze({ coins: 1, xp: 5 }),
   skipped: NOTHING,
 });
-const TASK_REWARD = Object.freeze({ coins: 1, xp: 5 });
+// By difficulty. The Coach picks one of the three, and what each pays is fixed here.
+const TASK_REWARDS = Object.freeze({
+  easy: Object.freeze({ coins: 2, xp: 5 }),
+  medium: Object.freeze({ coins: 4, xp: 10 }),
+  hard: Object.freeze({ coins: 8, xp: 20 }),
+});
 const FOCUS_BLOCK_MINUTES = 5;
 const FOCUS_BLOCK_REWARD = Object.freeze({ coins: 1, xp: 2 });
 
@@ -15,8 +20,9 @@ export const FOCUS_REWARD_LIMIT_MINUTES = 240;
 
 export const habitReward = (status) => HABIT_REWARDS[status] ?? NOTHING;
 // Subtasks earn nothing themselves, so splitting a task up does not pay more than doing it.
-export const taskReward = ({ status, parentId }) =>
-  status === 'completed' && !parentId ? TASK_REWARD : NOTHING;
+export const taskWorth = ({ difficulty, parentId }) =>
+  parentId ? NOTHING : TASK_REWARDS[difficulty ?? 'easy'];
+export const taskReward = (task) => (task.status === 'completed' ? taskWorth(task) : NOTHING);
 
 export function focusReward(minutes, minutesEarlierThatDay) {
   const left = Math.max(0, FOCUS_REWARD_LIMIT_MINUTES - minutesEarlierThatDay);

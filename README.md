@@ -43,7 +43,9 @@ Optional. Without it the chat and the GitHub check say that they are not set up,
 1. Create a key at [console.groq.com/keys](https://console.groq.com/keys).
 2. Put it in `GROQ_API_KEY` in the server's settings, and nowhere else.
 
-The free plan allows only a few requests a minute and a limited number a day, for all users together. Messages and GitHub checks are each limited to 20 per user and day.
+The free plan allows only a few requests a minute and a limited number a day, for all users together. Per user and day, LIFEVERSE allows 60 messages and 20 GitHub checks.
+
+For when Groq is over its limit, you can add a key from [openrouter.ai/keys](https://openrouter.ai/keys) as `OPENROUTER_API_KEY`. Only free models that do not train on what they are sent are used, about 50 requests a day.
 
 ## Use the app on a phone
 
@@ -70,7 +72,7 @@ Deploy the server first, because the client needs its address when it is built.
 | Build command | `npm install && npm run build` | `npm ci && npm run build` |
 | Start command or output | `npm start` | `dist` |
 | Health check | `/api/v1/health` | — |
-| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1` (3 on Render), optional `GROQ_API_KEY` and `GROQ_MODEL` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
+| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1` (3 on Render), optional `GROQ_API_KEY`, `GROQ_MODEL` and `OPENROUTER_API_KEY` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
 
 1. Deploy the server with those variables. There is nothing to compile: its build step only checks that all code and packages load. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.

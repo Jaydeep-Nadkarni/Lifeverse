@@ -17,11 +17,11 @@ export function DayBars({ title, unit, days }) {
   const slot = WIDTH / days.length;
   const bar = Math.min(28, slot - 2);
   const shown = days[active];
+  const weekday = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', weekday: 'short' });
   const shortDay = (localDate) =>
-    new Intl.DateTimeFormat(undefined, {
-      timeZone: 'UTC',
-      ...(days.length > 7 ? { day: 'numeric', month: 'short' } : { weekday: 'short' }),
-    }).format(new Date(`${localDate}T00:00:00Z`));
+    days.length > 7
+      ? formatDate(localDate).slice(0, 5)
+      : weekday.format(new Date(`${localDate}T00:00:00Z`));
   const labelled = (index) => days.length <= 7 || index % 7 === 1;
 
   return (
@@ -93,7 +93,7 @@ export function DayBars({ title, unit, days }) {
             {days.map(({ localDate, value }) => (
               <tr key={localDate} className="border-t border-line">
                 <td className="py-1">{formatDate(localDate)}</td>
-                <td className="py-1 text-right tabular-nums">{value}</td>
+                <td className="py-1 text-right">{value}</td>
               </tr>
             ))}
           </tbody>

@@ -10,6 +10,21 @@ export const WorldsShape = () => (
   </span>
 );
 
+export const MountainShape = () => (
+  <span className="relative block h-full">
+    <Bone
+      className="absolute inset-x-0 top-[10%] bottom-[4%] rounded-none"
+      style={{
+        clipPath:
+          'polygon(0 45%, 10% 40%, 24% 34%, 32% 24%, 41% 38%, 47% 24%, 55% 0, 62% 20%, 69% 42%, 75% 22%, 84% 40%, 100% 34%, 100% 100%, 0 100%)',
+        maskImage:
+          'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(#000 70%, transparent)',
+        maskComposite: 'intersect',
+      }}
+    />
+  </span>
+);
+
 const Skyline = ({ heights, className, width }) => (
   <span className={`relative flex items-end justify-center ${className}`}>
     <Bone className="absolute inset-x-0 bottom-0 h-1/3 rounded-[50%]" />

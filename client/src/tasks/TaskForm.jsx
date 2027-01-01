@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateField } from '../components/DateField.jsx';
 import { Card, ErrorText, FIELD, FormActions, LABEL, PillarSelect } from '../components/ui.jsx';
 
 const NEW_TASK = { title: '', notes: '', pillar: null, dueDate: null, dueTime: null };
@@ -45,12 +46,7 @@ export function TaskForm({ task = NEW_TASK, onSubmit, onCancel }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <label className={LABEL}>
           Due date
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-            className={FIELD}
-          />
+          <DateField value={dueDate} onChange={setDueDate} />
         </label>
         <label className={LABEL}>
           Time

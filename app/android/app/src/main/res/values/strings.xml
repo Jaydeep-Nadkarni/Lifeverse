@@ -1,7 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reels_service_name">LIFEVERSE: Reels and Shorts</string>
-    <string name="reels_service_description">Notices when Instagram Reels or YouTube Shorts are open. It estimates how many you watch and for how long, and closes them when your own limit is reached.\n\nIt works only in Instagram and YouTube, reads no text, and keeps only daily totals on this phone. You can turn it off here or in LIFEVERSE at any time.</string>
+    <string name="reels_service_description">Notices when Instagram Reels or YouTube Shorts are open. It shows how many you watched today, about, and closes them when the number you chose is reached.\n\nIt works only in Instagram and YouTube, reads no text, and keeps only daily totals on this phone. You can turn it off here or in LIFEVERSE at any time.</string>
     <string name="reels_closed">Reels and Shorts are closed. You chose this in LIFEVERSE.</string>
-    <string name="reels_time_is_up">Your time for Reels and Shorts is up today. You chose this in LIFEVERSE.</string>
+    <plurals name="reels_number_reached">
+        <item quantity="one">That was your %d video for today. You chose this in LIFEVERSE.</item>
+        <item quantity="other">Those were your %d videos for today. You chose this in LIFEVERSE.</item>
+    </plurals>
+    <string name="reels_count">%d videos today</string>
+    <string name="reels_ok">OK</string>
+    <string name="reels_more">Get more</string>
+
+    <string name="channel_day">Your day and weekly report</string>
+    <string name="channel_tasks">Tasks with a time</string>
+    <string name="channel_wake">Time to get up</string>
+    <string name="wake_title">Good morning. Time to get up</string>
+    <string name="wake_text">Tap “I’m awake” in LIFEVERSE when you are up.</string>
+    <string name="morning_title">Your day is ready</string>
+    <string name="morning_text">See what you planned for today.</string>
+    <string name="evening_title">How did today go?</string>
+    <string name="evening_text">Add what you did. Every bit counts, and it is fine to leave things open.</string>
+    <string name="report_title">Your week is ready to look at</string>
+    <string name="report_text">A few quick questions, and you see how much you improved.</string>
+    <string name="task_text">You planned this for now.</string>
 </resources>

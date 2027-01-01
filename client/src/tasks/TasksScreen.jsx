@@ -1,5 +1,6 @@
-import { Plus } from 'lucide-react';
+import { Gauge, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Button, Card, ErrorText, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
@@ -8,6 +9,7 @@ import { TasksShape } from '../skeletons/pages.jsx';
 import { TaskForm } from './TaskForm.jsx';
 import { TaskItem } from './TaskItem.jsx';
 import { removeTask, replaceTask } from './tree.js';
+import { useRatings } from './use-ratings.js';
 
 const TABS = [
   { value: 'open', label: 'To do', empty: 'Nothing to do.' },
@@ -24,6 +26,15 @@ export function TasksScreen({ request }) {
   const { state, retry, setData } = useResource(request, path);
 
   const changeTasks = (change) => setData((page) => ({ ...page, tasks: change(page.tasks) }));
+  const isCoachOff = useRatings(request, state.data?.tasks ?? [], (rated) =>
+    changeTasks((tasks) =>
+      rated.reduce(
+        (list, { id, difficulty, coins }) =>
+          replaceTask(list, id, (task) => ({ ...task, difficulty, coins })),
+        tasks,
+      ),
+    ),
+  );
 
   async function create(input) {
     const created = await request('/tasks', {
@@ -102,6 +113,15 @@ export function TasksScreen({ request }) {
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <>
+          {isCoachOff && (
+            <Link
+              to="/coach"
+              className="flex items-center gap-3 rounded-2xl bg-note px-5 py-3 font-bold"
+            >
+              <Gauge aria-hidden="true" className="size-5 shrink-0 text-star" />
+              Turn on the Coach, and the AI rates each task. Hard ones pay 8 coins.
+            </Link>
+          )}
           {draftId && <TaskForm onSubmit={create} onCancel={() => setDraftId(null)} />}
           {state.data.tasks.length === 0 ? (
             <Card className="py-12 text-center">

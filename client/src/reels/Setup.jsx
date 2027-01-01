@@ -6,9 +6,10 @@ import { Button, Card, Hint } from '../components/ui.jsx';
 const SEEN = [
   'It works only while Instagram or YouTube is open.',
   'It checks whether the Reels or Shorts player is on the screen, and when it scrolls.',
-  'If you set a limit, it goes back for you when the limit is reached.',
+  'It shows a small counter above the video.',
+  'If you choose a number for the day, it goes back for you when that number is reached.',
   'It does not read messages, names or any other text, and does not know which videos you watch.',
-  'Only the number of videos and the time of each day are kept, on this phone. Nothing is sent to LIFEVERSE or anyone else.',
+  'Only the number of videos and the time of each day are kept, on this phone. Nothing is sent to LIFEVERSE or anyone else. Only if you buy more videos with coins, LIFEVERSE keeps how many you bought.',
 ];
 
 // Says what is looked at before anything is switched on. Google Play requires a clear yes here.
@@ -49,8 +50,8 @@ export function Introduction({ onAgree }) {
       </h2>
       <p className="font-medium text-muted">
         LIFEVERSE can estimate how many Instagram Reels and YouTube Shorts you watch each day. If
-        you like, it also closes them after the time you choose. The rest of Instagram and YouTube
-        keeps working.
+        you like, it also closes them after the number you choose, and you can get a few more with
+        your coins. The rest of Instagram and YouTube keeps working.
       </p>
       <Button icon={ShieldCheck} onClick={() => setAsking(true)}>
         Turn on

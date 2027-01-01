@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Card, ErrorText } from '../components/ui.jsx';
 import { formatDate } from '../lib/dates.js';
+import { Worth } from '../tasks/Worth.jsx';
 
 function DueTask({ task, overdue, onComplete }) {
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,9 @@ function DueTask({ task, overdue, onComplete }) {
               From {formatDate(task.dueDate)}
             </span>
           )}
+          <span className="block">
+            <Worth task={task} />
+          </span>
         </span>
       </label>
       <ErrorText>{error}</ErrorText>

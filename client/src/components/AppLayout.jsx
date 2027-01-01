@@ -2,8 +2,10 @@ import {
   Bot,
   Building2,
   ChartColumn,
+  ClipboardList,
   Clapperboard,
   Coins,
+  Dumbbell,
   Gift,
   ListTodo,
   LogOut,
@@ -19,6 +21,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { plural } from '../lib/options.js';
 import { inApp, useBackStep } from '../phone/bridge.js';
 import { Bone } from '../skeletons/parts.jsx';
+import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { Logo } from './Logo.jsx';
 
 // On a phone the first group is always visible, and the second one opens from the menu.
@@ -30,6 +33,8 @@ const MAIN = [
 ];
 const MORE = [
   { to: '/progress', label: 'Growth', icon: ChartColumn },
+  { to: '/report', label: 'Report', icon: ClipboardList },
+  { to: '/gym', label: 'Gym', icon: Dumbbell },
   { to: '/tasks', label: 'Tasks', icon: ListTodo },
   { to: '/city', label: 'City', icon: Building2 },
   { to: '/rewards', label: 'Rewards', icon: Gift },
@@ -56,7 +61,9 @@ function NavItem({ to, label, icon: Icon, onClick }) {
 
 function Purse({ wallet }) {
   if (wallet === undefined) {
-    return <Bone className="h-8 w-28 rounded-full bg-raised lg:h-[3.875rem] lg:w-full lg:rounded-2xl" />;
+    return (
+      <Bone className="h-8 w-28 rounded-full bg-raised lg:h-[3.875rem] lg:w-full lg:rounded-2xl" />
+    );
   }
   if (!wallet) return null;
   return (
@@ -166,7 +173,9 @@ export function AppLayout({ wallet, onSignOut, banner }) {
         {banner}
         {/* Not on the page that was opened first, which is already there as a skeleton. */}
         <div key={pathname} className={key === firstKey ? '' : 'animate-pop'}>
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>

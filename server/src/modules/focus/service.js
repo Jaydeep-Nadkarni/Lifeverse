@@ -256,3 +256,17 @@ export async function getFocusTotals(userId) {
     fullSessions: totals?.fullSessions ?? 0,
   };
 }
+
+// Focused minutes from one day to another, both included.
+export async function getFocusMinutes(userId, from, to) {
+  const [total] = await FocusSession.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(userId),
+        localDate: { $gte: from, $lte: to },
+      },
+    },
+    { $group: { _id: null, minutes: { $sum: '$minutes' } } },
+  ]);
+  return total?.minutes ?? 0;
+}

@@ -13,6 +13,8 @@ const user = {'id': 'u1', 'displayName': 'Asha', 'timezone': 'Asia/Kolkata'};
 const web = MethodChannel('lifeverse/web');
 const alert = MethodChannel('lifeverse/focus_alert');
 const reels = MethodChannel('lifeverse/reels');
+const reminders = MethodChannel('lifeverse/reminders');
+const device = MethodChannel('lifeverse/device');
 
 void main() {
   final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -21,7 +23,8 @@ void main() {
   late List<MethodCall> reelsCalls;
   late Map<String, Object?> replies;
   late List<http.Request> requests;
-  late bool opened;
+  late String? opened;
+  late List<MethodCall> reminderCalls;
   late FakeGoogle google;
   late WebBridge bridge;
 
@@ -69,7 +72,8 @@ void main() {
     alertCalls = [];
     reelsCalls = [];
     requests = [];
-    opened = false;
+    opened = null;
+    reminderCalls = [];
     replies = {
       'GET /me': user,
       'GET /focus': {
@@ -86,20 +90,25 @@ void main() {
       })
       ..setMockMethodCallHandler(alert, (call) async {
         alertCalls.add('${call.method} ${call.arguments ?? ''}'.trim());
-        if (call.method == 'wasOpened') {
-          final result = opened;
-          opened = false;
-          return result;
-        }
         return call.method == 'status' ? {'enabled': true, 'allowed': true, 'exact': false} : null;
       })
       ..setMockMethodCallHandler(reels, (call) async {
         reelsCalls.add(call);
         return {'agreed': true};
+      })
+      ..setMockMethodCallHandler(reminders, (call) async {
+        reminderCalls.add(call);
+        return call.method == 'status' || call.method == 'set' ? {'allowed': true} : null;
+      })
+      ..setMockMethodCallHandler(device, (call) async {
+        if (call.method == 'wake') return {'allowed': true, 'minutes': 425};
+        final result = opened;
+        opened = null;
+        return result;
       });
   });
   tearDown(() {
-    for (final channel in [web, alert, reels]) {
+    for (final channel in [web, alert, reels, reminders, device]) {
       messenger.setMockMethodCallHandler(channel, null);
     }
   });
@@ -167,14 +176,78 @@ void main() {
     expect((await call('reels', {'action': 'status'}))['data'], isNull);
   });
 
-  test('opens the timer after the alert was tapped', () async {
-    opened = true;
+  test('opens the page that a notification asks for', () async {
+    opened = '/focus';
     await start();
     expect((await call('start'))['data']['path'], '/focus');
-    opened = true;
+    opened = '/report';
     await bridge.resume();
-    expect(sent('open'), ['/focus']);
-    expect(sent('fresh'), hasLength(1));
+    await bridge.resume();
+    expect(sent('open'), ['/report']);
+    expect(sent('fresh'), hasLength(2));
+  });
+
+  test('keeps the phone’s reminders up to date, and clears them at sign-out', () async {
+    replies['GET /tasks/reminders'] = [
+      {'id': 't1', 'title': 'Call', 'dueTime': '14:00', 'inMs': 5000},
+    ];
+    Json goal(String kind, Json? record) => {
+      'kind': kind,
+      'scheduled': true,
+      'target': {'value': 590, 'unit': 'clock'},
+      'record': record,
+    };
+    replies['GET /dashboard'] = {
+      'localDate': '2027-01-04',
+      'today': '2027-01-04',
+      'pillars': [
+        {
+          'habits': [
+            goal('wake', {'value': 580}),
+            goal('count', null),
+          ],
+        },
+      ],
+    };
+    replies['POST /coach/messages'] = {'messages': <dynamic>[]};
+    await start();
+    List<Object?> told(String method) => [
+      for (final call in reminderCalls)
+        if (call.method == method) call.arguments,
+    ];
+
+    await call('start');
+    await pumpEventQueue();
+    expect(requests.last.url.query, 'days=7');
+    expect(told('followTasks'), [
+      [
+        {'id': 't1', 'title': 'Call', 'inMs': 5000},
+      ],
+    ]);
+    // The Coach may have added a task.
+    await ask('POST', '/coach/messages', {'text': 'Hi'});
+    await pumpEventQueue();
+    expect(told('followTasks'), hasLength(2));
+
+    await ask('GET', '/dashboard');
+    await pumpEventQueue();
+    expect(told('followDay').last, {
+      'day': '2027-01-04',
+      'wakeMinutes': 590,
+      'isUp': true,
+      'isDone': false,
+    });
+
+    final choice = {'kind': 'evening', 'on': true, 'minutes': 1230};
+    expect((await call('reminders', {'action': 'set', 'options': choice}))['data'], {
+      'allowed': true,
+    });
+    expect(told('set').single, choice);
+    expect((await call('wake', {'action': 'status'}))['data'], {'allowed': true, 'minutes': 425});
+
+    await call('signOut');
+    await pumpEventQueue();
+    expect(told('clear'), isNotEmpty);
   });
 
   testWidgets('tells the page about the edges, the keyboard and the back button', (tester) async {

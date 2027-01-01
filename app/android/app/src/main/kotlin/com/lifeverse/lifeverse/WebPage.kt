@@ -12,6 +12,7 @@ import android.view.View
 import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -93,6 +94,15 @@ private class WebPage(private val activity: MainActivity, private val channel: M
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) =
                 activity.allowCamera(request, "$ORIGIN/")
+
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams,
+            ): Boolean {
+                activity.choosePicture(callback)
+                return true
+            }
 
             /** Otherwise a large play button shows until the camera starts. */
             override fun getDefaultVideoPoster(): Bitmap =

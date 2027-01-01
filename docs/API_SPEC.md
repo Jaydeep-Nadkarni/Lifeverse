@@ -40,8 +40,9 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | GET | `/ready` | 200 `{ status: "ready", checks: { database: "up" } }`, or 503 `{ status: "not_ready", checks: { database: "down" } }`. Both inside `data`. |
 | POST | `/auth/google` | Body `credential` (Google ID token) and optional `timezone`, used only for a new profile. Returns `{ token, expiresAt, user }`. |
 | DELETE | `/auth/session` | Signs out the current session. 204. |
-| GET | `/me` | `{ id, displayName, timezone, createdAt }` |
-| PATCH | `/me` | `displayName` (1–80 characters) and/or `timezone` (IANA name). Returns the profile. |
+| GET | `/me` | The profile: name, timezone, motto, picture, height, colours and hidden cards |
+| PATCH | `/me` | Any of `displayName` (1–80 characters), `timezone` (IANA name), `motto`, `avatar`, `accent`, `photo` (small JPEG as a data URL, or null), `heightCm`, `weightUnit` and `hiddenCards`. Returns the profile. |
+| GET | `/me/stats` | Totals for the profile, with `bmi` (null without height and weight) |
 | GET | `/me/export` | Everything stored about the user |
 | DELETE | `/me` | Deletes the account and all its data for good |
 | GET | `/habits` | Active goals. `?includeArchived=true` adds archived ones. |
@@ -53,12 +54,24 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/habits/:habitId/proofs` | `url` of a public GitHub file, folder or commit. Returns `{ accepted, problem, comment }`. 409 if the same code already counted. 503 if the check is unavailable; then nothing is counted. |
 | DELETE | `/habits/:habitId/proofs/:proofId` | Takes a proof back. 204. |
 | GET | `/tasks` | `?status=open\|completed&cursor=&limit=` (default 50, up to 100). Newest first, with `subtasks` inside. Returns `{ tasks, nextCursor }`. |
-| GET | `/tasks/reminders` | Open tasks with a time that is due soon |
+| GET | `/tasks/reminders` | `?days=` (1–7, default 1). Open tasks with a time still to come, soonest first: `{ id, title, dueDate, dueTime, inMs }` |
+| POST | `/tasks/rate` | Lets the AI rate the difficulty of open tasks |
 | POST | `/tasks` | `title`, optional `notes`, `pillar`, `dueDate`, `dueTime` (`HH:MM`), `parentId`, `clientId` (UUID). Repeating a `clientId` returns the first task with 200 instead of 201. |
 | PATCH | `/tasks/:taskId` | Any of those except `clientId` and `parentId`, plus `status`. `null` clears `pillar`, `dueDate` or `dueTime`. |
 | DELETE | `/tasks/:taskId` | Deletes it with its steps. 204, or 404 if absent. |
 | GET | `/dashboard` | `?date=` defaults to today in the user's timezone. Also gives `focus` (`minutes` of that day and `totalMinutes`) and `journal` (null if none). |
 | GET | `/progress` | `?days=7\|30`. Per area `score` (null below `minRecorded` records), `previousScore`, `counts` and its `goals` day by day. |
+| GET | `/progress/year` | XP per day of the last year, for the heat map |
+| GET | `/weight` | `?days=`. Weights. A day without one counts as the last known weight. |
+| PUT, DELETE | `/weight/:localDate` | `kg` |
+| POST | `/workouts/home` | Makes today's home workout. Returns the first one if there already is one. |
+| PUT, DELETE | `/workouts/home/:localDate` | `done`: how much was done of each exercise |
+| GET | `/workouts/gym` | `?skip=`. Gym history, newest first |
+| GET | `/reels` | `?date=`. `{ localDate, bought, coins, packs }` |
+| POST | `/reels/purchases` | `clientId` (UUID), `localDate`, `reels`. Spends coins. |
+| GET | `/reports` | Weekly reports, and whether this week's is due |
+| POST | `/reports/questions` | Questions for this week, each with answers to choose from |
+| POST | `/reports` | The answers. Returns the finished report. |
 | GET | `/focus` | `{ active, minutesToday, buildings, rewardLimitMinutes, recent }`. `active` is a session or null, with `remainingMs`. Closes a session whose time has run out. |
 | GET | `/focus/history` | `?days=`. Minutes and sessions per day. |
 | GET | `/focus/stats` | All focused minutes: `today`, `last7Days`, `last30Days`, `total`, with `sessions`, `days` and minutes per `labels`. |
@@ -75,7 +88,8 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/city/decorations` | `clientId`, `district`, `type`. Spends coins. |
 | GET | `/coach` | Settings, conversation, waiting suggestions, messages left today and a summary of the week |
 | PATCH | `/coach/settings` | `enabled`, `autoGoals`, `autoTasks` |
-| POST | `/coach/messages` | Sends one message. 20 a day. |
+| POST | `/coach/messages` | Sends one message. 60 a day. |
+| POST | `/coach/memories` | Something the Coach should remember. `DELETE /coach/memories/:id` forgets it. |
 | DELETE | `/coach/messages` | Clears the conversation. The log of actions stays. |
 | POST | `/coach/proposals/:id/approve`, `…/reject` | Answers a suggestion, once |
 | GET | `/coach/log` | Everything the Coach did or tried to do |
@@ -94,10 +108,12 @@ The path says `habits`, people see "goals". The `kind` decides how a day is reco
 | `amount` | Adding up to one total | `value` added that day |
 | `camera` | Counted repetitions; `exercise` is `push_up` or `squat` | `value`, `source: "camera"` |
 | `sessions` | Three check-ins: 00–08, 08–16, 16–24 | `sessions`, such as `[0, 2]`. A part cannot be confirmed before it starts, and cannot be skipped. |
+| `gym` | At the gym or at home | `place`: `gym` or `home`. For the gym also `exercises`, each with `name`, `quantity`, `unit` (`reps`, `sets`, `kg`, `min`, `sec`, `km`) and optional `notes`. |
+| `wake` | When the user got up, in minutes after midnight | `value`, from 180 on |
 | `proof` | Accepted GitHub links | Only through `/proofs`. A plain `PUT` returns 409. |
 
 - `schedule.daysOfWeek` lists ISO weekdays. `schedule.timesPerWeek` (1–6) means any of those days until done that often in the week.
-- `grows: true` (kinds `check`, `count` and `camera`) makes the target 1% bigger for each day on which it was met, up to `growthLimit` or three times the start.
+- `grows: true` (kinds `check`, `count`, `camera` and `wake`) makes the target 1% bigger for each day on which it was met, up to `growthLimit` or three times the start. A wake-up time gets earlier instead.
 - `private: true` keeps a goal away from the Coach.
 
 ### Dashboard response

@@ -37,13 +37,13 @@ function Score({ value, color }) {
 }
 
 // One box per day. Done is filled, partly is half filled, and the rest stays empty.
-function Days({ days, color, label }) {
+function Days({ days, unit, color, label }) {
   return (
     <div role="img" aria-label={label} className="flex gap-0.5">
       {days.map(({ localDate, status, value }) => (
         <span
           key={localDate}
-          title={`${formatDate(localDate)}: ${STATUS[status] ?? 'not recorded'}${value === null ? '' : `, ${formatNumber(value)}`}`}
+          title={`${formatDate(localDate)}: ${STATUS[status] ?? 'not recorded'}${value === null ? '' : `, ${unit === 'clock' ? formatAmount(value, unit) : formatNumber(value)}`}`}
           className="h-7 min-w-0 flex-1 rounded-md bg-raised"
           style={
             status === 'completed'
@@ -66,14 +66,16 @@ function Goal({ goal, color }) {
     <li className="flex flex-col gap-1.5">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-extrabold break-words">{title}</span>
-        <span className="text-sm font-bold text-muted tabular-nums">
+        <span className="text-sm font-bold text-muted">
           {kind === 'amount' ? `${formatAmount(sum, unit)} added` : counts}
         </span>
       </p>
-      <Days days={days} color={color} label={`${title}: ${counts}`} />
+      <Days days={days} unit={unit} color={color} label={`${title}: ${counts}`} />
       {first !== null && (
         <p className="text-sm font-semibold text-muted">
-          From about {formatNumber(first)} to {formatNumber(last)} {unit} a day
+          {kind === 'wake'
+            ? `From about ${formatAmount(first, unit)} to ${formatAmount(last, unit)}`
+            : `From about ${formatNumber(first)} to ${formatNumber(last)} ${unit} a day`}
         </p>
       )}
     </li>

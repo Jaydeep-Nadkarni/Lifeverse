@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 import { ERROR_CODES } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
-import { toInstant } from '../../shared/local-date.js';
-import { taskReward } from '../rewards/rules.js';
+import { addDays, toInstant } from '../../shared/local-date.js';
+import { taskReward, taskWorth } from '../rewards/rules.js';
 import { withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
 import { Task } from './model.js';
@@ -22,6 +22,8 @@ function toTask(task) {
     dueDate: task.dueDate,
     dueTime: task.dueTime ?? null,
     status: task.status,
+    difficulty: task.difficulty,
+    coins: taskWorth(task).coins,
     completedAt: task.completedAt?.toISOString() ?? null,
   };
 }
@@ -126,6 +128,10 @@ export async function getTask(userId, taskId) {
 }
 
 function change(task, changes) {
+  // Another task now, so it is rated again. What was completed stays as it was.
+  if (changes.title && changes.title !== task.title && task.status === 'open') {
+    task.difficulty = null;
+  }
   task.set(changes);
   // Clearing the date clears the time with it.
   if (changes.dueDate === null && !changes.dueTime) task.dueTime = null;
@@ -216,24 +222,66 @@ export async function getTasksForDate(userId, localDate) {
 }
 
 // Open tasks whose time is still to come today.
-export async function listReminders(userId) {
+// Of today, or also of the days after it.
+export async function listReminders(userId, days) {
   const { today, timezone } = await getToday(userId);
   const found = await Task.find({
     userId,
     status: 'open',
-    dueDate: today,
+    dueDate: { $gte: today, $lt: addDays(today, days) },
     dueTime: { $type: 'string' },
   });
   return found
-    .map(({ id, title, dueTime }) => {
+    .map(({ id, title, dueDate, dueTime }) => {
       // Time left, so that a wrong clock on the device does not matter.
-      const inMs = toInstant(today, dueTime, timezone).getTime() - Date.now();
-      return { id, title, dueTime, inMs };
+      const inMs = toInstant(dueDate, dueTime, timezone).getTime() - Date.now();
+      return { id, title, dueDate, dueTime, inMs };
     })
     .filter(({ inMs }) => inMs > 0)
     .sort((a, b) => a.inMs - b.inMs);
 }
 
+// Open top tasks without a difficulty, newest first.
+export async function listUnratedTasks(userId, limit) {
+  const open = { userId, status: 'open', parentId: null, difficulty: null };
+  const found = await Task.find(open).sort({ _id: -1 }).limit(limit);
+  const steps = await Promise.all(found.map(({ _id }) => Task.countDocuments({ rootId: _id })));
+  return found.map(({ id, title }, index) => ({ id, title, steps: steps[index] }));
+}
+
+// Returns the task, or null if it was changed, completed or rated in the meantime.
+export async function setDifficulty(userId, { id, title }, difficulty) {
+  const unrated = { _id: id, userId, title, status: 'open', difficulty: null };
+  const task = await Task.findOneAndUpdate(
+    unrated,
+    { difficulty },
+    { returnDocument: 'after', runValidators: true },
+  );
+  return task && toTask(task);
+}
+
 // For achievements: top tasks completed over the whole history.
 export const getTaskTotal = (userId) =>
   Task.countDocuments({ userId, status: 'completed', parentId: null });
+
+// Top tasks completed from one day to another, both included.
+export const countCompletedTasks = (userId, from, to, timezone) =>
+  Task.countDocuments({
+    userId,
+    parentId: null,
+    status: 'completed',
+    completedAt: {
+      $gte: toInstant(from, '00:00', timezone),
+      $lt: toInstant(addDays(to, 1), '00:00', timezone),
+    },
+  });
+
+// How many tasks were due in that time, and how many of them are done.
+export async function countDueTasks(userId, from, to) {
+  const due = { userId, parentId: null, dueDate: { $gte: from, $lte: to } };
+  const [all, done] = await Promise.all([
+    Task.countDocuments(due),
+    Task.countDocuments({ ...due, status: 'completed' }),
+  ]);
+  return { all, done };
+}

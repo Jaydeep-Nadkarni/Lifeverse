@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ModelError } from '../src/modules/ai/groq.js';
+import { ModelError } from '../src/modules/ai/providers.js';
 import { parseGithubUrl } from '../src/modules/ai/github.js';
 import { statusFor, targetFor } from '../src/modules/habits/rules.js';
 import { EVERY_DAY, clearData, data, openTestApp } from './helpers.js';
@@ -71,6 +71,8 @@ describe('starter goals', () => {
     await Promise.all([1, 2, 3].map(() => t.asBen('post', '/habits/starter')));
     const goals = await data(t.asBen('get', '/habits'));
     expect(goals.map(({ title, kind }) => `${title}: ${kind}`)).toEqual([
+      'Wake up: wake',
+      'Workout: gym',
       'Push-ups: camera',
       'Squats: camera',
       'Earn ₹1,00,000: amount',
@@ -83,6 +85,138 @@ describe('starter goals', () => {
     expect(goals.filter((goal) => goal.private).map(({ title }) => title)).toEqual(['No porn']);
     expect((await data(t.asBen('get', '/dashboard'))).needsStarterGoals).toBe(false);
     expect((await t.anyone('post', '/habits/starter')).status).toBe(401);
+  });
+
+  it('bring only the new ones to someone who had the first version', async () => {
+    const { User } = mongoose.models;
+    await User.updateOne(
+      { _id: t.ben.user.id },
+      { $set: { starterGoalsAt: new Date() }, $unset: { starterVersion: 1 } },
+    );
+    expect((await data(t.asBen('get', '/dashboard'))).needsStarterGoals).toBe(true);
+    const goals = await data(t.asBen('post', '/habits/starter'));
+    expect(goals.map(({ title }) => title)).toEqual(['Wake up', 'Workout']);
+  });
+});
+
+describe('a workout', () => {
+  const gym = { kind: 'gym', title: 'Workout', target: { value: 1, unit: 'workout' } };
+  const pushUps = {
+    kind: 'camera',
+    title: 'Push-ups',
+    exercise: 'push_up',
+    target: { value: 10, unit: 'push-ups' },
+  };
+  const bench = { name: 'Bench press', quantity: 30, unit: 'reps' };
+  const scheduled = async (day = TODAY) => {
+    const { pillars } = await data(t.asAsha('get', `/dashboard?date=${day}`));
+    return pillars[0].habits.filter((goal) => goal.scheduled).map(({ title }) => title);
+  };
+
+  it('asks for what was done at the gym, and for the training at home otherwise', async () => {
+    const home = await add(pushUps);
+    const { id } = await add(gym);
+    expect(await scheduled()).toEqual(['Workout']);
+
+    await save(id, { place: 'home' });
+    expect(await scheduled()).toEqual(['Push-ups']);
+    expect(await coins()).toBe(0);
+    await save(home.id, { value: 10, source: 'camera' });
+    expect(await coins()).toBe(2);
+    await t.asAsha('delete', `/habits/${home.id}/records/${TODAY}`);
+
+    await save(id, { place: 'gym' });
+    expect(await scheduled()).toEqual(['Workout']);
+    expect((await todayOf(id)).record).toMatchObject({ status: 'partial', exercises: [] });
+    await save(id, { place: 'gym', exercises: [bench] });
+    expect(await todayOf(id)).toMatchObject({
+      record: { status: 'completed', value: 1, exercises: [bench] },
+      recent: [{ name: 'Bench press', unit: 'reps' }],
+    });
+    expect(await coins()).toBe(2);
+  });
+
+  it('does not count a day at home against the gym', async () => {
+    const { id } = await add(gym);
+    await add(pushUps);
+    await save(id, { place: 'home' }, '2027-01-04');
+    await save(id, { place: 'gym', exercises: [bench] }, '2027-01-05');
+    const { pillars } = await data(t.asAsha('get', '/progress?days=7'));
+    const of = (title) => pillars[0].goals.find((goal) => goal.title === title);
+    expect(of('Workout')).toMatchObject({ completed: 1, partial: 0, skipped: 0 });
+    expect(of('Push-ups').scheduled).toBe(1);
+  });
+
+  it('rejects what makes no sense', async () => {
+    const { id } = await add(gym);
+    const pages = await add({ kind: 'count', target: { value: 5, unit: 'pages' } });
+    for (const bad of [
+      { value: 3 },
+      { status: 'completed' },
+      { place: 'moon' },
+      { place: 'gym', exercises: [{ ...bench, quantity: -1 }] },
+      { place: 'gym', exercises: Array(31).fill(bench) },
+    ]) {
+      expect((await save(id, bad)).status).toBe(400);
+    }
+    expect((await save(pages.id, { value: 3, place: 'gym' })).status).toBe(400);
+  });
+
+  it('can be written down by the Coach and taken back', async () => {
+    await t.asAsha('patch', '/coach/settings', { enabled: true });
+    const { id } = await add(gym);
+    await save(id, { place: 'gym', exercises: [bench] });
+    const call = {
+      id: 'c',
+      name: 'log_workout',
+      arguments: JSON.stringify({
+        exercises: [{ name: 'Squats', quantity: 24, unit: 'reps' }],
+        reason: 'Said so',
+      }),
+    };
+    model.complete.mockResolvedValueOnce({ text: '', toolCalls: [call], message: {} });
+    model.complete.mockResolvedValueOnce({ text: 'Well done', toolCalls: [], message: {} });
+    const { messages } = await data(t.asAsha('post', '/coach/messages', { text: '24 squats' }));
+    expect((await todayOf(id)).record.exercises).toHaveLength(2);
+    await t.asAsha('post', `/coach/log/${messages.at(-1).actions[0].id}/undo`);
+    expect((await todayOf(id)).record.exercises).toEqual([bench]);
+  });
+});
+
+describe('getting up', () => {
+  const wake = {
+    kind: 'wake',
+    title: 'Wake up',
+    target: { value: 660, unit: 'clock' },
+    grows: true,
+  };
+
+  it('moves 1% earlier after each day on time, and back after a late one', () => {
+    const goal = { ...wake, growthLimit: null };
+    expect([0, 1, 2, 10].map((steps) => targetFor(goal, steps))).toEqual([660, 653, 647, 597]);
+    expect(targetFor(goal, 1000)).toBe(360);
+    expect(targetFor({ ...goal, growthLimit: 420 }, 1000)).toBe(420);
+    expect(targetFor({ ...goal, target: { value: 300 } }, 5)).toBe(300);
+  });
+
+  it('compares the time with the target of the day', async () => {
+    const { id } = await add(wake);
+    await save(id, { value: 600 }, '2027-01-03');
+    await save(id, { value: 590 }, '2027-01-04');
+    expect((await todayOf(id)).target.value).toBe(647);
+    await save(id, { value: 720 }, '2027-01-05');
+    expect((await todayOf(id, '2027-01-05')).record.status).toBe('partial');
+    expect((await todayOf(id)).target.value).toBe(653);
+  });
+
+  it('believes only a time that has come, and not the middle of the night', async () => {
+    const { id } = await add(wake); // It is a little after ten.
+    expect((await save(id, { value: 600 })).body.data.status).toBe('completed');
+    expect((await save(id, { value: 900 })).status).toBe(409);
+    expect((await save(id, { value: 60 })).status).toBe(409);
+    expect((await save(id, { value: 2000 })).status).toBe(400);
+    const wrong = { target: { value: 5000, unit: 'clock' } };
+    expect((await t.asAsha('patch', `/habits/${id}`, wrong)).status).toBe(400);
   });
 });
 

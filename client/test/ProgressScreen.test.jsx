@@ -32,7 +32,12 @@ it('shows scores and goals, and leaves unknown scores unknown', async () => {
       { pillar: 'wealth', ...none, score: null, previousScore: null, goals: [] },
     ],
   };
-  const request = vi.fn(async (path) => (path.startsWith('/journal') ? journal : progress));
+  const answers = {
+    '/journal': journal,
+    '/progress/year': { from: '2027-01-04', to: '2027-01-04', days: [], runs: { current: 0, longest: 0 } },
+    '/weight': { current: null, days: [] },
+  };
+  const request = vi.fn(async (path) => answers[path.split('?')[0]] ?? progress);
   render(<ProgressScreen request={request} />);
   const health = within(await screen.findByRole('region', { name: 'Health score' }));
   expect(health.getByText('72')).toBeTruthy();
@@ -44,6 +49,6 @@ it('shows scores and goals, and leaves unknown scores unknown', async () => {
   expect(wealth.getByText('Not known yet: 1 of 3 records needed')).toBeTruthy();
   const mood = within(await screen.findByRole('region', { name: 'Mood' }));
   expect(mood.getByText('1 of 7 days noted. It does not change any score.')).toBeTruthy();
-  expect(mood.getByText(/^Sunday.*: Good$/)).toBeTruthy();
+  expect(mood.getByText(/^\d{2}-\d{2}-\d{4}: Good$/)).toBeTruthy();
   expect(mood.getByText('Long walk')).toBeTruthy();
 });

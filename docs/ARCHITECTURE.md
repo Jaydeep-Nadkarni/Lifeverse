@@ -18,20 +18,21 @@ The HTTP API in `API_SPEC.md` is the only contract between them. Where the clien
 The app shows the website's own screens, so both always look the same and every feature, including the 3D scenes and the camera, is built once. Its files are packed into the app, so it opens without a connection. What only a phone can do stays native.
 
 ```text
-client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <->  session, offline, alert, Reels
+client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <->  session, offline, alert, reminders, Reels
 ```
 
 - `WebPage.kt` serves the files under `https://appassets.androidplatform.net`, which Android reserves for this. Only this address can open there and only it can talk to the app. Links go to the user's browser.
-- The page asks by name (`request`, `signIn`, `alert`, `reels` and a few more) and Dart decides. The session token never reaches the page.
+- The page asks by name (`request`, `signIn`, `alert`, `reminders`, `reels`, `wake` and a few more) and Dart decides. The session token never reaches the page.
 - The app tells the page about the session, the connection, the edges of the screen and the back button. In a browser `window.lifeverseApp` does not exist, and the website works as usual.
 - Gradle runs `npm run build:app` in `client/` before each build, if something changed there.
+- An installed app can be older than the server. A kind of goal it does not know gets a hint to update, and `ErrorBoundary.jsx` keeps an error to one page.
 - It needs Android System WebView 111 or newer (2023), which the Play Store keeps up to date. An older one gets a message.
 
 ## Configuration
 
 | Folder | Variables | When read |
 |---|---|---|
-| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `GROQ_API_KEY`, `GROQ_MODEL`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
+| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `GROQ_API_KEY`, `GROQ_MODEL`, `OPENROUTER_API_KEY`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
 | `client/` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` | At build; the build fails without the first |
 | `app/` | `API_URL` | At build, through `--dart-define-from-file=.env` |
 
@@ -65,7 +66,7 @@ Rules:
 
 ### Rewards and side effects
 
-Services that earn coins or XP call `withRewards` in the rewards module, which saves the change and its ledger entry in one transaction. There is no event bus: a lost event would lose a reward. Redis/BullMQ is added only when a scheduled or retried job needs it. Nothing does so far: the website shows reminders itself while it is open.
+Services that earn coins or XP call `withRewards` in the rewards module, which saves the change and its ledger entry in one transaction. There is no event bus: a lost event would lose a reward. Redis/BullMQ is added only when a scheduled or retried job needs it. Nothing does so far: the website shows reminders itself while it is open, and the phone sets its own alarms.
 
 ## Identity
 
@@ -98,7 +99,7 @@ The server is the source of truth. `app/lib/offline/` sits between the screens a
 - `OfflineSync` saves a change on the phone before sending it, then sends changes one at a time, oldest first. If the server takes longer than four seconds, for example because a free host put it to sleep, the saved data is shown and read again once it answers. It tries again on the next request, when the app returns to the front, and every 30 seconds while the app is open. Nothing is sent while the app is closed.
 - `OfflineStore` keeps all of this in one private file, for one user. Signing out deletes it, after a warning if changes are waiting. An expired session keeps it for the next sign-in, and another user's sign-in drops it.
 
-Only changes that are safe to send twice may wait: goal records (`PUT`/`DELETE` for a day, of every kind) and tasks with their steps (`clientId` on creation). Everything else needs a connection, such as editing goals, the timer, GitHub proof, mood, the Coach and the city.
+Only changes that are safe to send twice may wait: goal records (`PUT`/`DELETE` for a day, of every kind, also gym and wake-up) and tasks with their steps (`clientId` on creation). Everything else needs a connection, such as editing goals, the timer, GitHub proof, the home workout, mood, weight, buying Reels, the Coach and the city.
 
 - The last write the server receives wins.
 - A refused change is dropped and the user is told. It never blocks the ones behind it. Outages and server errors are retried.
@@ -114,12 +115,29 @@ Only changes that are safe to send twice may wait: goal records (`PUT`/`DELETE` 
 - Whoever notices the end first, the alarm or the open app, alerts. It never alerts twice for one session.
 - Stopping the session or signing out cancels it.
 
+## Reminders (Android)
+
+`Reminders.kt` gives notifications also while the app is closed: tasks with a time, the plan of the day, getting up, the evening, and the weekly report on Sunday. All are off until the user switches them on, on Today or in Profile.
+
+- Nothing comes from a server. When the app is used, Dart passes on the tasks of the next 7 days (`GET /tasks/reminders?days=7`) and what today's page says about the wake-up goal. The phone keeps that and sets one alarm for the next moment. `ReminderPlan.kt` decides the moments and has no Android in it, so it is unit-tested.
+- A task added on the web is therefore unknown to the phone until the app is opened.
+- The alarm is set again after a restart, an update, or a change of the clock or timezone. What was missed is shown if it is less than 2 hours old.
+- Without "Alarms and reminders" Android may deliver them some minutes late.
+- Nothing is shown while the app is in front, since the page does it itself. Signing out removes everything.
+- A tap opens the right page through `OpenApp.kt`.
+
+## Wake-up time (Android)
+
+With "Usage access", which only the user can give, `WakeTime.kt` looks for the longest pause in using the phone that began before 7 in the morning and lasted 3 hours or more. Its end is offered as the time of getting up. It reads when something was opened, not what. Nothing is saved until the user confirms the time.
+
 ## Reels and Shorts (Android)
 
-`ReelsService.kt` is an accessibility service that Android wakes only for Instagram and YouTube. It looks for the named parts of the Reels or Shorts player, counts the stops of its pager and the time it is visible, and presses "back" for the user once their own limit is reached.
+`ReelsService.kt` is an accessibility service that Android wakes only for Instagram and YouTube. It looks for the named parts of the Reels or Shorts player, counts the stops of its pager and the time it is visible, and shows the number watched today above the video. It presses "back" for the user when the next video would be more than the number they chose for the day.
 
 - It starts only after a clear yes in the app and a switch in the phone's settings. It reads no text and does not know which videos are shown.
-- Only totals per day and app are kept, for 30 days, on the phone. They are never sent, and the Coach cannot see or change anything here.
+- `ReelsLimit.kt` holds the rules. A stricter number counts at once. Once today's number is reached, an easier one counts from tomorrow. Switching the whole feature off always works at once.
+- More videos for one day cost coins (`/reels/purchases`). The server takes the coins, and the page tells the phone the sum. The Coach cannot buy any.
+- Only totals per day and app are kept, for 30 days, on the phone. They are never sent, and the Coach cannot see or change anything here. The server knows only how many were bought.
 - The count is an estimate. An update of Instagram or YouTube can rename the parts, and then counting and closing stop until `ReelsApp` in `ReelsLog.kt` is corrected.
 
 ## Loading states
@@ -164,7 +182,7 @@ Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, Ci
 | Persistence | Vitest + real MongoDB | Unique indexes, idempotency, transactions (from M1) |
 | Web components | Vitest + Testing Library | Loading, empty, error and success states |
 | Flutter | `flutter analyze` and `flutter test` | Session, offline queue, and what the page may ask for |
-| Kotlin | `gradlew :app:testDebugUnitTest` in `app/android/` | Counting Reels |
+| Kotlin | `gradlew :app:testDebugUnitTest` in `app/android/` | Counting Reels and the limit, when reminders come, finding the end of the night |
 | Native | Physical device, recorded results | Permissions, background behaviour, camera |
 
 - Run `npm run check` in `server/` (lint, tests) and `client/` (lint, tests, build), and `flutter analyze` and `flutter test` in `app/`. All must pass before a handoff.

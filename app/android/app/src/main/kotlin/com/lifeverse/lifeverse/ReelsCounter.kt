@@ -32,6 +32,11 @@ class ReelsCounter {
         leftAt = now
     }
 
+    /** It was closed. Coming back is a new visit, not the same video again. */
+    fun close() {
+        leftAt = null
+    }
+
     /** `first` and `last` are the positions of the videos in view, or negative when not told. */
     fun scroll(first: Int, last: Int, now: Long): Int {
         if (first < 0 || last < 0) return swipeWithoutPosition(now)

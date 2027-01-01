@@ -14,9 +14,7 @@ export function Reminders({ due, onDismiss }) {
           <AlarmClock aria-hidden="true" className="size-6 shrink-0 text-star" />
           <p className="min-w-0 flex-1 font-extrabold break-words">
             {title}
-            <span className="block text-sm font-semibold text-paper">
-              Planned for {dueTime}
-            </span>
+            <span className="block text-sm font-semibold text-paper">Planned for {dueTime}</span>
           </p>
           <button
             type="button"

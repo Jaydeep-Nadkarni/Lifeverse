@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { inApp } from '../phone/bridge.js';
 import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
+import { PhoneReminders } from '../reminders/PhoneReminders.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
-import { AccountData } from './AccountData.jsx';
-import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from './ui.jsx';
+import { AccountData } from '../components/AccountData.jsx';
+import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from '../components/ui.jsx';
+import { Badges } from './Badges.jsx';
+import { HeightField } from './HeightField.jsx';
+import { LookSettings } from './LookSettings.jsx';
+import { ProfileCard } from './ProfileCard.jsx';
 
-export function ProfileScreen({ user, onSave, request, onDeleted }) {
+export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted }) {
   const [displayName, setDisplayName] = useState(user.displayName);
+  const [motto, setMotto] = useState(user.motto ?? '');
+  const [heightCm, setHeightCm] = useState(user.heightCm ?? null);
   const [timezone, setTimezone] = useState(user.timezone);
   const [save, setSave] = useState({ status: 'idle' });
 
@@ -14,7 +21,11 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
   const [timezones] = useState(() =>
     [...new Set(['UTC', user.timezone, ...Intl.supportedValuesOf('timeZone')])].sort(),
   );
-  const unchanged = displayName.trim() === user.displayName && timezone === user.timezone;
+  const unchanged =
+    displayName.trim() === user.displayName &&
+    motto.trim() === (user.motto ?? '') &&
+    heightCm === (user.heightCm ?? null) &&
+    timezone === user.timezone;
 
   function edit(setter) {
     return (event) => {
@@ -27,7 +38,7 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
     event.preventDefault();
     setSave({ status: 'saving' });
     try {
-      await onSave({ displayName, timezone });
+      await onSave({ displayName, motto, heightCm, timezone });
       setSave({ status: 'saved' });
     } catch (error) {
       setSave({ status: 'failed', message: error.message });
@@ -37,6 +48,8 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title="Profile" />
+      <ProfileCard user={user} request={request} onSave={onSave} />
+      <Badges request={request} />
       <Card as="form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <label className={LABEL}>
           Display name
@@ -49,6 +62,25 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
             className={FIELD}
           />
         </label>
+        <label className={LABEL}>
+          Motto
+          <input
+            maxLength={100}
+            placeholder="A few words that keep you going"
+            value={motto}
+            onChange={edit(setMotto)}
+            className={FIELD}
+          />
+        </label>
+        <HeightField
+          key={user.weightUnit}
+          cm={heightCm}
+          weightUnit={user.weightUnit}
+          onChange={(cm) => {
+            setHeightCm(cm);
+            setSave({ status: 'idle' });
+          }}
+        />
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>
             Timezone
@@ -75,8 +107,15 @@ export function ProfileScreen({ user, onSave, request, onDeleted }) {
           <ErrorText>{save.status === 'failed' && save.message}</ErrorText>
         </div>
       </Card>
-      {inApp() ? <FocusAlertSettings /> : <NotificationSettings />}
-      <AccountData request={request} onDeleted={onDeleted} />
+      <LookSettings user={user} onSave={onSave} />
+      {inApp() ? (
+        <PhoneReminders>
+          <FocusAlertSettings />
+        </PhoneReminders>
+      ) : (
+        <NotificationSettings />
+      )}
+      <AccountData request={accountRequest} onDeleted={onDeleted} />
     </div>
   );
 }

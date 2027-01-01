@@ -28,6 +28,10 @@ export const updateTaskSchema = z
   .partial()
   .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to change.');
 
+export const remindersSchema = z.strictObject({
+  days: z.coerce.number().int().min(1).max(7).default(1),
+});
+
 export const listTasksSchema = z.strictObject({
   status: z.enum(['open', 'completed']).default('open'),
   cursor: z

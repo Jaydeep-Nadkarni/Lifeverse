@@ -1,4 +1,15 @@
-import { Camera, Check, CheckCheck, Clock3, Code, Hash, PiggyBank } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  CheckCheck,
+  Clock3,
+  Code,
+  Dumbbell,
+  Hash,
+  PiggyBank,
+  Sunrise,
+  Target,
+} from 'lucide-react';
 
 const ICONS = {
   check: CheckCheck,
@@ -7,11 +18,14 @@ const ICONS = {
   camera: Camera,
   proof: Code,
   sessions: Clock3,
+  gym: Dumbbell,
+  wake: Sunrise,
 };
 
 // Shows how a goal is measured, in the colour of its area. Once done it is filled, with a tick.
 export function GoalIcon({ kind, pillar, done = false }) {
-  const Icon = done ? Check : ICONS[kind];
+  // An installed app can be older than the server, and then meets kinds it does not know.
+  const Icon = done ? Check : (ICONS[kind] ?? Target);
   const color = `var(--color-${pillar})`;
   return (
     <span

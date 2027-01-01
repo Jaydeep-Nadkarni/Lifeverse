@@ -2,7 +2,12 @@ import { Router } from 'express';
 import { validate } from '../../http/validate.js';
 import { requireAuth } from '../auth/middleware.js';
 import { createTask, deleteTask, listReminders, listTasks, updateTask } from './service.js';
-import { createTaskSchema, listTasksSchema, updateTaskSchema } from './validators.js';
+import {
+  createTaskSchema,
+  listTasksSchema,
+  remindersSchema,
+  updateTaskSchema,
+} from './validators.js';
 
 export function createTaskRoutes() {
   const router = Router();
@@ -14,7 +19,8 @@ export function createTaskRoutes() {
   });
 
   router.get('/tasks/reminders', requireAuth, async (req, res) => {
-    res.json({ data: await listReminders(req.auth.userId) });
+    const { days } = validate(remindersSchema, req.query);
+    res.json({ data: await listReminders(req.auth.userId, days) });
   });
 
   router.post('/tasks', requireAuth, async (req, res) => {

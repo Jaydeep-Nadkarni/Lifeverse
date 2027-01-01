@@ -2,9 +2,19 @@ import { z } from 'zod';
 import { PILLARS } from '../../constants.js';
 import { localDateSchema } from '../../shared/schemas.js';
 import { RECORD_STATUSES } from './record-model.js';
-import { EXERCISES, GROWING_KINDS, KINDS, SESSIONS } from './rules.js';
+import { EXERCISES, EXERCISE_UNITS, GROWING_KINDS, KINDS, SESSIONS } from './rules.js';
 
 const MAX_TARGET = 1_000_000_000;
+
+const exerciseSchema = z.strictObject({
+  name: z.string().trim().min(1).max(40),
+  quantity: z.number().positive().max(100_000),
+  unit: z.enum(EXERCISE_UNITS),
+  notes: z.string().trim().max(200).optional(),
+});
+export const exercisesSchema = z.array(exerciseSchema).max(30);
+
+export const isTimeOfDay = (value) => Number.isInteger(value) && value < 24 * 60;
 
 const fields = {
   pillar: z.enum(PILLARS),
@@ -49,6 +59,9 @@ export const createHabitSchema = z
     if (goal.kind === 'sessions' && goal.target.value !== SESSIONS.length) {
       problem('target', `A day has ${SESSIONS.length} check-ins.`);
     }
+    if (goal.kind === 'wake' && !isTimeOfDay(goal.target.value)) {
+      problem('target', 'Must be a time of day, in minutes after midnight.');
+    }
   });
 
 // The kind stays, because the records of the past would lose their meaning.
@@ -74,13 +87,15 @@ export const saveRecordSchema = z
           .max(SESSIONS.length - 1),
       )
       .refine((sessions) => new Set(sessions).size === sessions.length, 'Must not repeat.'),
+    place: z.enum(['gym', 'home']),
+    exercises: exercisesSchema,
     source: z.literal('camera'),
   })
   .partial()
   .refine(
-    ({ status, value, sessions }) =>
-      status !== undefined || value !== undefined || sessions !== undefined,
-    'Send a status, a value or the check-ins.',
+    ({ status, value, sessions, place }) =>
+      [status, value, sessions, place].some((field) => field !== undefined),
+    'Say what was done.',
   );
 
 export const proofSchema = z.strictObject({

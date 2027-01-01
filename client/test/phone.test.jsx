@@ -1,7 +1,19 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../src/App.jsx';
+
+// The whole app takes longer to draw than one screen.
+configure({ asyncUtilTimeout: 4000 });
 
 vi.mock('../src/scenes/Scene3D.jsx', () => ({ Scene3D: () => null }));
 
@@ -19,7 +31,7 @@ const day = {
   journal: null,
 };
 const off = { agreed: false, running: false, mayBeRestricted: true, blocking: false };
-const noReels = { ...off, limitMinutes: 15, today: '2027-01-04', days: '{}' };
+const noReels = { ...off, perDay: 20, later: null, bought: 0, today: '2027-01-04', days: '{}' };
 
 // Stands in for the Android app.
 let calls;
@@ -46,6 +58,9 @@ beforeEach(() => {
     request: ({ path }) => {
       if (path.startsWith('/dashboard')) return day;
       if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
+      if (path.startsWith('/weight')) return { current: null, days: [] };
+      if (['/me/stats', '/achievements'].includes(path))
+        throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
       return path === '/city' ? { districts: [] } : [];
     },
     reels: () => noReels,
@@ -166,7 +181,8 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
     days: JSON.stringify(days),
   });
   open('/reels');
-  expect(await screen.findByText('12 videos')).toBeTruthy();
+  expect(await screen.findByText(/limit today: 20$/)).toBeTruthy();
+  expect(screen.getByText('12 videos')).toBeTruthy();
   expect(screen.getAllByText('12 videos · 5 min')).toHaveLength(1);
   expect(screen.getByText('1 video · under 1 min')).toBeTruthy();
   expect(screen.getAllByText('Not counted')).toHaveLength(5);
@@ -174,10 +190,86 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
   const slider = screen.getByRole('slider', { name: 'Limit' });
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByText('Always closed')).toBeTruthy();
-  const choices = () => named('reels').filter(({ input }) => input.action === 'setBlocking');
+  const choices = () => named('reels').filter(({ input }) => input.action === 'setLimit');
+  // The finger was only scrolling the page.
+  fireEvent.pointerCancel(slider);
+  expect(slider.value).toBe('20');
+  fireEvent.change(slider, { target: { value: '0' } });
   expect(choices()).toHaveLength(0);
   fireEvent.pointerUp(slider);
-  expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, minutes: 0 }]);
+  expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, perDay: 0 }]);
+});
+
+it('sells more videos for coins, and tells the phone', async () => {
+  let status = { ...noReels, agreed: true, running: true, blocking: true };
+  const packs = [
+    { reels: 5, price: 5 },
+    { reels: 10, price: 12 },
+  ];
+  const bodies = [];
+  answers.reels = ({ action, options }) => {
+    if (action === 'setBought') status = { ...status, bought: options.reels };
+    return status;
+  };
+  const all = answers.request;
+  answers.request = (input) => {
+    if (input.path === '/reels?date=2027-01-04') return { bought: 0, coins: 8, packs };
+    if (input.path !== '/reels/purchases') return all(input);
+    bodies.push(input.body);
+    return { bought: 5, coins: 3, packs };
+  };
+  open('/reels');
+  const buy = await screen.findByRole('button', { name: '5 more videos for 5 coins' });
+  expect(screen.getByRole('button', { name: '10 more videos for 12 coins' }).disabled).toBe(true);
+  fireEvent.click(buy);
+  expect(await screen.findByText(/limit today: 25$/)).toBeTruthy();
+  expect(bodies).toMatchObject([{ localDate: '2027-01-04', reels: 5 }]);
+  expect(named('reels').at(-1).input.options).toEqual({ localDate: '2027-01-04', reels: 5 });
+  await waitFor(() => expect(buy.disabled).toBe(true)); // Only 3 coins are left.
+});
+
+it('says when an easier limit starts', async () => {
+  const later = { on: false, perDay: 20 };
+  answers.reels = () => ({ ...noReels, agreed: true, running: true, blocking: true, later });
+  open('/reels');
+  expect(await screen.findByText(/Off from tomorrow on/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep it as it is' }));
+  const choice = named('reels').find(({ input }) => input.action === 'setLimit').input.options;
+  expect(choice).toEqual({ on: true, perDay: 20 });
+});
+
+it('offers reminders once, and lets each be changed', async () => {
+  localStorage.clear();
+  const kinds = { tasks: 0, morning: 480, evening: 1230, wake: 660, report: 1080 };
+  const status = {
+    allowed: true,
+    exact: true,
+    kinds: Object.fromEntries(
+      Object.entries(kinds).map(([id, minutes]) => [id, { on: false, minutes }]),
+    ),
+  };
+  answers.reminders = ({ action, options }) => {
+    if (action === 'set') {
+      const { kind, ...choice } = options;
+      status.kinds = { ...status.kinds, [kind]: { ...status.kinds[kind], ...choice } };
+    }
+    return { ...status };
+  };
+  open();
+  const card = within(await screen.findByRole('region', { name: 'Reminders' }));
+  fireEvent.click(card.getByRole('button', { name: 'Turn on' }));
+  await waitFor(() => expect(Object.values(status.kinds).every(({ on }) => on)).toBe(true));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Reminders' })).toBeNull());
+  cleanup();
+
+  open('/profile');
+  const time = await screen.findByLabelText('How was your day: time');
+  expect(time.value).toBe('20:30');
+  fireEvent.change(time, { target: { value: '21:15' } });
+  fireEvent.blur(time);
+  await waitFor(() => expect(status.kinds.evening.minutes).toBe(1275));
+  fireEvent.click(screen.getByRole('switch', { name: /Plan of the day/ }));
+  await waitFor(() => expect(status.kinds.morning.on).toBe(false));
 });
 
 it('has the phone give the alert and save the file', async () => {

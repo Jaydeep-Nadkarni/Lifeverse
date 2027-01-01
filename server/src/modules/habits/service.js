@@ -1,23 +1,38 @@
 import mongoose from 'mongoose';
 import { ERROR_CODES, PILLARS } from '../../constants.js';
 import { AppError } from '../../http/errors.js';
-import { addDays, isoWeekday, listDays, toInstant, toLocalDate } from '../../shared/local-date.js';
+import {
+  addDays,
+  isoWeekday,
+  listDays,
+  minutesOfDay,
+  toInstant,
+  toLocalDate,
+} from '../../shared/local-date.js';
 import { habitReward } from '../rewards/rules.js';
 import { withRewards } from '../rewards/service.js';
 import { claimStarterGoals, getToday } from '../users/service.js';
 import { Habit } from './model.js';
 import { GoalProof } from './proof-model.js';
-import { HabitRecord } from './record-model.js';
+import { AT_HOME, HabitRecord } from './record-model.js';
 import {
   GROWING_KINDS,
   SESSIONS,
   STARTER_GOALS,
+  STARTER_VERSION,
+  WAKE_FROM,
   growthLimitOf,
   statusFor,
   targetFor,
 } from './rules.js';
+import { isTimeOfDay } from './validators.js';
 
 const MAX_ACTIVE_HABITS = 100;
+const CLOCK_TOLERANCE_MINUTES = 5;
+// What to suggest at the gym comes from the last times there.
+const GYM_DAYS_READ = 10;
+const MAX_RECENT = 8;
+const GYM_PAGE = 20;
 
 const conflict = (message) => new AppError(409, ERROR_CODES.CONFLICT, message);
 const invalid = (path, message) =>
@@ -50,8 +65,18 @@ function toRecord(record) {
     status: record.status,
     value: record.value ?? null,
     ...(record.sessions && { sessions: [...record.sessions] }),
+    ...(record.exercises && {
+      exercises: record.exercises.map(({ name, quantity, unit, notes }) => ({
+        name,
+        quantity,
+        unit,
+        ...(notes && { notes }),
+      })),
+    }),
   };
 }
+
+const DONE = { $in: ['completed', 'partial'] };
 
 async function findHabit(userId, habitId, session = null) {
   const habit = mongoose.isObjectIdOrHexString(habitId)
@@ -88,8 +113,9 @@ export async function addStarterGoals(userId) {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
-      if (!(await claimStarterGoals(userId, session))) return;
-      const goals = STARTER_GOALS.map((goal) => ({
+      const version = await claimStarterGoals(userId, STARTER_VERSION, session);
+      if (version === null) return;
+      const goals = STARTER_GOALS.filter(({ since }) => since > version).map((goal) => ({
         ...goal,
         startDate,
         userId,
@@ -110,6 +136,9 @@ export async function updateHabit(userId, habitId, { archived, ...changes }) {
   if (changes.target && habit.kind === 'sessions' && changes.target.value !== SESSIONS.length) {
     throw invalid('target', `A day has ${SESSIONS.length} check-ins.`);
   }
+  if (changes.target && habit.kind === 'wake' && !isTimeOfDay(changes.target.value)) {
+    throw invalid('target', 'Must be a time of day, in minutes after midnight.');
+  }
   // A new target or a fresh start of the growth counts from today.
   const moved = changes.target && changes.target.value !== habit.target.value;
   if (moved || (changes.grows && !habit.grows)) {
@@ -125,7 +154,7 @@ export async function updateHabit(userId, habitId, { archived, ...changes }) {
   return toHabit(await habit.save());
 }
 
-// For each growing goal, how often it was completed before the day. Returns a function.
+// For each growing goal, how many steps it made before the day. See targetFor. Returns a function.
 async function readGrowth(userId, habits, before) {
   const growing = habits.filter(({ grows }) => grows);
   if (growing.length === 0) return () => 0;
@@ -133,16 +162,19 @@ async function readGrowth(userId, habits, before) {
     {
       userId,
       habitId: { $in: growing.map(({ _id }) => _id) },
-      status: 'completed',
+      status: DONE,
       localDate: { $lt: before },
     },
-    'habitId localDate',
+    'habitId localDate status',
   ).lean();
-  return (habit) =>
-    rows.filter(
+  return (habit) => {
+    const own = rows.filter(
       ({ habitId, localDate }) =>
         habitId.equals(habit._id) && localDate >= (habit.growthFrom ?? habit.startDate),
-    ).length;
+    );
+    const reached = own.filter(({ status }) => status === 'completed').length;
+    return habit.kind === 'wake' ? Math.max(0, 2 * reached - own.length) : reached;
+  };
 }
 
 const rewardSource = (habit, localDate) => ({
@@ -155,9 +187,29 @@ const rewardSource = (habit, localDate) => ({
 const hasStarted = (localDate, { from }, timezone) =>
   toInstant(localDate, from, timezone).getTime() <= Date.now();
 
+function readWorkout({ place, exercises = [] }) {
+  if (!place) throw invalid('place', 'Say where you trained.');
+  if (place === 'home') return { status: AT_HOME };
+  // At the gym, and nothing written down yet.
+  const status = exercises.length > 0 ? 'completed' : 'partial';
+  return { status, value: exercises.length, exercises };
+}
+
+function requireWakeTime(value, localDate, { today, timezone }) {
+  if (!isTimeOfDay(value)) throw invalid('value', 'Must be a time of day.');
+  if (value < WAKE_FROM) throw conflict('It is still night. You can check in from 3 am.');
+  const now = minutesOfDay(new Date(), timezone);
+  if (localDate === today && value > now + CLOCK_TOLERANCE_MINUTES) {
+    throw conflict('That time is still to come.');
+  }
+}
+
 // Turns what was sent into the fields of a record, or null when nothing is left to record.
-function readInput(habit, localDate, { status, value, sessions, source }, { target, timezone }) {
+function readInput(habit, localDate, input, { today, target, timezone }) {
   const { kind } = habit;
+  const { status, value, sessions, source } = input;
+  if (kind === 'gym') return readWorkout(input);
+  if (input.place || input.exercises) throw invalid('place', 'This is not a workout.');
   if (kind === 'check') {
     if (!status || sessions || source) throw invalid('status', 'Say how it went.');
     return { status, ...(value !== undefined && { value }) };
@@ -181,6 +233,7 @@ function readInput(habit, localDate, { status, value, sessions, source }, { targ
   if (kind === 'camera' && source !== 'camera') throw conflict('The camera has to count this.');
   if (kind !== 'camera' && source) throw invalid('source', 'Nothing counts this by camera.');
   if (kind === 'camera' && !Number.isInteger(value)) throw invalid('value', 'Must be whole.');
+  if (kind === 'wake') requireWakeTime(value, localDate, { today, timezone });
   const result = statusFor(kind, value, target);
   return result && { status: result, value };
 }
@@ -298,14 +351,55 @@ function isScheduled(habit, localDate, timezone) {
   );
 }
 
-const DONE = { $in: ['completed', 'partial'] };
+// What was done on the last days at the gym, each exercise once, the latest first.
+async function readRecentExercises(userId, habits) {
+  const gyms = habits.filter(({ kind }) => kind === 'gym').map(({ _id }) => _id);
+  if (gyms.length === 0) return [];
+  const days = await HabitRecord.find({
+    userId,
+    habitId: { $in: gyms },
+    'exercises.0': { $exists: true },
+  })
+    .sort({ localDate: -1 })
+    .limit(GYM_DAYS_READ);
+  const latest = new Map();
+  for (const { name, unit } of days.flatMap((day) => toRecord(day).exercises)) {
+    const key = name.toLowerCase();
+    if (!latest.has(key)) latest.set(key, { name, unit });
+  }
+  return [...latest.values()].slice(0, MAX_RECENT);
+}
+
+// Every day at the gym with what was done there, the latest first. Also of archived goals.
+export async function listGymDays(userId, skip) {
+  const habitId = { $in: await Habit.find({ userId, kind: 'gym' }).distinct('_id') };
+  const filter = { userId, habitId, 'exercises.0': { $exists: true } };
+  const [total, records] = await Promise.all([
+    HabitRecord.countDocuments(filter),
+    HabitRecord.find(filter).sort({ localDate: -1, _id: -1 }).skip(skip).limit(GYM_PAGE),
+  ]);
+  const next = skip + records.length;
+  return {
+    total,
+    days: records.map((record) => ({
+      id: record.id,
+      localDate: record.localDate,
+      exercises: toRecord(record).exercises,
+    })),
+    nextSkip: next < total ? next : null,
+  };
+}
+
+// Getting up comes first in a day, and where to train before the training at home.
+const ORDER = ['wake', 'gym'];
+const orderOf = ({ kind }) => (ORDER.indexOf(kind) + ORDER.length + 1) % (ORDER.length + 1);
 
 // Habits scheduled that day, plus any others the user recorded anyway.
 export async function getHabitsForDate(userId, localDate, timezone) {
   const habits = await Habit.find({ userId }).sort({ createdAt: 1, _id: 1 });
   const idsOf = (matches) => habits.filter(matches).map(({ _id }) => _id);
   const monday = addDays(localDate, 1 - isoWeekday(localDate));
-  const [records, proofs, week, sums, completedBefore] = await Promise.all([
+  const [records, proofs, week, sums, completedBefore, recent] = await Promise.all([
     HabitRecord.find({ userId, localDate }),
     GoalProof.find({ userId, localDate }).sort({ _id: 1 }),
     HabitRecord.find(
@@ -328,61 +422,69 @@ export async function getHabitsForDate(userId, localDate, timezone) {
       { $group: { _id: '$habitId', sum: { $sum: '$value' } } },
     ]),
     readGrowth(userId, habits, localDate),
+    readRecentExercises(userId, habits),
   ]);
   const recordOf = new Map(records.map((record) => [record.habitId.toString(), record]));
   const sumOf = new Map(sums.map(({ _id, sum }) => [_id.toString(), sum]));
 
-  return habits
-    .map((habit) => {
-      const { id, pillar, title, kind, exercise, target, grows, schedule } = toHabit(habit);
-      const record = recordOf.get(id);
-      const doneThisWeek = week.filter(({ habitId }) => habitId.equals(habit._id));
-      const doneOtherDays = doneThisWeek.filter((row) => row.localDate !== localDate).length;
-      const { timesPerWeek } = schedule;
-      const scheduled =
-        isScheduled(habit, localDate, timezone) && (!timesPerWeek || doneOtherDays < timesPerWeek);
-      return {
-        id,
-        pillar,
-        title,
-        kind,
-        target: {
-          value: targetFor(habit, completedBefore(habit)),
-          unit: target.unit,
-        },
-        grows,
-        scheduled,
-        record: record ? toRecord(record) : null,
-        ...(exercise && { exercise }),
-        ...(timesPerWeek && {
-          week: { done: doneThisWeek.length, of: timesPerWeek },
-        }),
-        ...(kind === 'amount' && { total: sumOf.get(id) ?? 0 }),
-        ...(kind === 'proof' && {
-          proofs: proofs
-            .filter(({ habitId }) => habitId.equals(habit._id))
-            .map(({ id: proofId, url, problem, comment }) => ({
-              id: proofId,
-              url,
-              problem,
-              comment,
-            })),
-        }),
-        ...(kind === 'sessions' && {
-          sessions: SESSIONS.map((part, index) => ({
-            ...part,
-            checked: record?.sessions?.includes(index) ?? false,
-            open: hasStarted(localDate, part, timezone),
+  const day = habits.map((habit) => {
+    const { id, pillar, title, kind, exercise, target, grows, schedule } = toHabit(habit);
+    const record = recordOf.get(id);
+    const doneThisWeek = week.filter(({ habitId }) => habitId.equals(habit._id));
+    const doneOtherDays = doneThisWeek.filter((row) => row.localDate !== localDate).length;
+    const { timesPerWeek } = schedule;
+    const scheduled =
+      isScheduled(habit, localDate, timezone) && (!timesPerWeek || doneOtherDays < timesPerWeek);
+    return {
+      id,
+      pillar,
+      title,
+      kind,
+      target: {
+        value: targetFor(habit, completedBefore(habit)),
+        unit: target.unit,
+      },
+      grows,
+      scheduled,
+      record: record ? toRecord(record) : null,
+      ...(exercise && { exercise }),
+      ...(timesPerWeek && {
+        week: { done: doneThisWeek.length, of: timesPerWeek },
+      }),
+      ...(kind === 'gym' && { recent }),
+      ...(kind === 'amount' && { total: sumOf.get(id) ?? 0 }),
+      ...(kind === 'proof' && {
+        proofs: proofs
+          .filter(({ habitId }) => habitId.equals(habit._id))
+          .map(({ id: proofId, url, problem, comment }) => ({
+            id: proofId,
+            url,
+            problem,
+            comment,
           })),
-        }),
-      };
-    })
-    .filter(({ scheduled, record }) => scheduled || record);
+      }),
+      ...(kind === 'sessions' && {
+        sessions: SESSIONS.map((part, index) => ({
+          ...part,
+          checked: record?.sessions?.includes(index) ?? false,
+          open: hasStarted(localDate, part, timezone),
+        })),
+      }),
+    };
+  });
+  // A day at the gym needs no training at home. Nor does one that is not decided yet.
+  const gym = day.find(({ kind, scheduled }) => kind === 'gym' && scheduled);
+  const notDue = gym && (gym.record?.status === AT_HOME ? 'gym' : 'camera');
+  return day
+    .map((goal) => (goal.kind === notDue ? { ...goal, scheduled: false } : goal))
+    .filter(({ scheduled, record }) => scheduled || record)
+    .sort((a, b) => orderOf(a) - orderOf(b));
 }
 
-function shareDone({ status, value, target }) {
+function shareDone({ kind }, { status, value, target }) {
   if (status === 'completed') return 1;
   if (status !== 'partial') return 0;
+  if (kind === 'wake') return target / value;
   return value > 0 && target > 0 ? Math.min(1, value / target) : 0.5;
 }
 
@@ -394,24 +496,29 @@ export async function listHabitDays(userId, from, to, timezone) {
   ]);
   const recordOf = new Map(records.map((row) => [`${row.habitId}:${row.localDate}`, row]));
   const days = listDays(from, to);
+  const isDue = (habit, day) => !habit.schedule.timesPerWeek && isScheduled(habit, day, timezone);
+  const gyms = habits.filter(({ kind }) => kind === 'gym');
   return habits.flatMap((habit) =>
     days
       .map((localDate) => {
         const record = recordOf.get(`${habit.id}:${localDate}`);
         // With "three times a week" no single day is due.
-        const due = !habit.schedule.timesPerWeek && isScheduled(habit, localDate, timezone);
+        // As in getHabitsForDate: the gym and the training at home stand in for each other.
+        const gym = habit.kind === 'camera' && gyms.find((other) => isDue(other, localDate));
+        const isAtHome = !gym || recordOf.get(`${gym.id}:${localDate}`)?.status === AT_HOME;
+        const due = isDue(habit, localDate) && isAtHome;
         return {
           habitId: habit.id,
           pillar: habit.pillar,
           localDate,
           scheduled: due || Boolean(record),
           status: record?.status ?? null,
-          share: record ? shareDone(record) : null,
+          share: record ? shareDone(habit, record) : null,
           value: record?.value ?? null,
           target: record?.target ?? null,
         };
       })
-      .filter((row) => row.scheduled),
+      .filter((row) => row.scheduled && row.status !== AT_HOME),
   );
 }
 

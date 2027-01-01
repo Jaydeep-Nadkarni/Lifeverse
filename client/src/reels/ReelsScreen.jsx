@@ -9,8 +9,9 @@ import { ReelsShape } from '../skeletons/pages.jsx';
 import { LimitControl } from './LimitControl.jsx';
 import { addUp, APPS, describe, formatTime, lastDays } from './reels.js';
 import { Introduction, LastStep } from './Setup.jsx';
+import { Shop } from './Shop.jsx';
 
-function Today({ days, today }) {
+function Today({ days, today, allowed }) {
   const { reels, ms } = addUp(days, today);
   return (
     <Card aria-label="Today" className="flex flex-col gap-5">
@@ -26,14 +27,17 @@ function Today({ days, today }) {
           <p className="font-display text-4xl leading-tight font-extrabold tabular-nums">
             {plural(reels, 'video')}
           </p>
-          <p className="font-bold">{formatTime(ms)}</p>
+          <p className="font-bold">
+            {formatTime(ms)}
+            {allowed !== null && ` · limit today: ${allowed}`}
+          </p>
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-2">
         {APPS.map(({ id, name }) => (
           <div key={id} className="flex flex-col rounded-2xl bg-raised px-3 py-3">
             <dt className="text-xs font-bold text-muted">{name}</dt>
-            <dd className="mt-auto font-extrabold tabular-nums">{describe(days[today]?.[id])}</dd>
+            <dd className="mt-auto font-extrabold">{describe(days[today]?.[id])}</dd>
           </div>
         ))}
       </dl>
@@ -50,9 +54,7 @@ function Week({ days, today, onDelete }) {
         {lastDays(days, today).map(({ localDate, total }) => (
           <li key={localDate} className="flex justify-between gap-3 py-2.5 font-bold">
             {localDate === today ? 'Today' : formatDate(localDate)}
-            <span className="text-right text-muted tabular-nums">
-              {total ? describe(total) : 'Not counted'}
-            </span>
+            <span className="text-right text-muted">{total ? describe(total) : 'Not counted'}</span>
           </li>
         ))}
       </ul>
@@ -90,8 +92,8 @@ function Week({ days, today, onDelete }) {
   );
 }
 
-// Only in the Android app. Everything here stays on the phone.
-export function ReelsScreen() {
+// Only in the Android app. What is counted stays on the phone.
+export function ReelsScreen({ request }) {
   const [status, setStatus] = useState(undefined); // null: this phone cannot do it
 
   // Every action answers with how things stand afterwards.
@@ -119,7 +121,7 @@ export function ReelsScreen() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Reels and Shorts" />
       {status ? (
-        <Content status={status} act={act} />
+        <Content status={status} act={act} request={request} />
       ) : (
         <Card className="font-bold">This phone cannot count Reels and Shorts.</Card>
       )}
@@ -127,8 +129,8 @@ export function ReelsScreen() {
   );
 }
 
-function Content({ status, act }) {
-  const { agreed, running, mayBeRestricted, blocking, limitMinutes, today, days } = status;
+function Content({ status, act, request }) {
+  const { agreed, running, mayBeRestricted, blocking, perDay, later, bought, today, days } = status;
   const isOn = agreed && running;
   const hasHistory = Object.keys(days).length > 0;
   return (
@@ -137,12 +139,21 @@ function Content({ status, act }) {
       {agreed && !running && <LastStep mayBeRestricted={mayBeRestricted} act={act} />}
       {isOn && (
         <>
-          <Today days={days} today={today} />
+          <Today days={days} today={today} allowed={blocking ? perDay + bought : null} />
           <LimitControl
             on={blocking}
-            minutes={limitMinutes}
-            onChange={(choice) => act('setBlocking', choice)}
+            perDay={perDay}
+            later={later}
+            onChange={(choice) => act('setLimit', choice)}
           />
+          {blocking && (
+            <Shop
+              request={request}
+              today={today}
+              bought={bought}
+              onBought={(reels) => act('setBought', { localDate: today, reels })}
+            />
+          )}
         </>
       )}
       {(isOn || hasHistory) && (

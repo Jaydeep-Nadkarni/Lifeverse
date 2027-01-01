@@ -1,53 +1,37 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Card, ErrorText, Hint, PageHeader } from '../components/ui.jsx';
+import { Card, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { CoachShape } from '../skeletons/pages.jsx';
 import { Chat } from './Chat.jsx';
 import { CoachLog } from './CoachLog.jsx';
 import { CoachSettings } from './CoachSettings.jsx';
+import { Memories } from './Memories.jsx';
 import { Proposals } from './Proposals.jsx';
+import { Welcome } from './Welcome.jsx';
 
-function Welcome({ onTurnOn }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  return (
-    <Card aria-label="Turn on the Coach" className="flex flex-col items-start gap-3">
-      <h2 className="text-lg font-extrabold">Meet your Coach</h2>
-      <p className="font-semibold">
-        It sets up goals for you, makes them harder or easier, writes down your progress and plans
-        your tasks. Just tell it what you want. It is off until you turn it on.
-      </p>
-      <Hint>
-        When you send a message, LIFEVERSE sends it to the AI service Groq together with your goals,
-        their progress, your open tasks and your scores of up to the last 30 days. Your name,
-        email address, notes and private goals are never added.
-      </Hint>
-      <ErrorText>{error}</ErrorText>
-      <Button
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError(null);
-          try {
-            await onTurnOn();
-          } catch (failure) {
-            setError(failure.message);
-            setBusy(false);
-          }
-        }}
-      >
-        Turn on the Coach
-      </Button>
+const TABS = [
+  { value: 'chat', label: 'Chat' },
+  { value: 'log', label: 'Activity' },
+  { value: 'settings', label: 'Settings' },
+];
+
+// Everything but the chat also works without the model.
+const WithoutChat = ({ summary, children }) => (
+  <>
+    <Card aria-label="Your week" className="font-bold">
+      {summary.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
     </Card>
-  );
-}
+    {children}
+  </>
+);
 
 export function CoachScreen({ request }) {
   const { state, retry, reload, setData } = useResource(request, '/coach');
-  // Changes whenever the log may have a new entry.
-  const [logVersion, setLogVersion] = useState(0);
+  const [tab, setTab] = useState('chat');
 
   if (state.status === 'loading') {
     return (
@@ -58,15 +42,13 @@ export function CoachScreen({ request }) {
   }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const { available, settings, summary, proposals, messages, messagesLeft } = state.data;
+  const coach = state.data;
+  const { available, settings, summary, proposals, memories, messages } = coach;
 
-  function show(next) {
-    setData(() => next);
-    setLogVersion((version) => version + 1);
-  }
+  const show = (next) => setData(() => next);
   async function changeSettings(changes) {
     const next = await request('/coach/settings', { method: 'PATCH', body: changes });
-    setData((coach) => ({ ...coach, settings: next }));
+    setData((old) => ({ ...old, settings: next }));
   }
   async function send(text) {
     try {
@@ -76,43 +58,64 @@ export function CoachScreen({ request }) {
       throw error;
     }
   }
+  const answer = async (id, choice) =>
+    show(await request(`/coach/proposals/${id}/${choice}`, { method: 'POST' }));
+  const undo = async (id) => {
+    await request(`/coach/log/${id}/undo`, { method: 'POST' });
+    reload();
+  };
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Coach" />
-      <Card aria-label="Your week" className="font-bold">
-        {summary.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </Card>
-      {!settings.enabled && <Welcome onTurnOn={() => changeSettings({ enabled: true })} />}
-      {settings.enabled && !available && (
-        <p role="status" className="rounded-2xl bg-note px-5 py-3 font-bold">
-          Chatting is not set up on this server yet. Your summary and suggestions still work.
-        </p>
+      <PageHeader title="Coach">
+        {settings.enabled && (
+          <Segments label="Show" options={TABS} value={tab} onChange={setTab} />
+        )}
+      </PageHeader>
+      {!settings.enabled && (
+        <WithoutChat summary={summary}>
+          <Welcome onTurnOn={() => changeSettings({ enabled: true })} />
+          <Proposals proposals={proposals} onAnswer={answer} />
+        </WithoutChat>
       )}
-      <Proposals
-        proposals={proposals}
-        onAnswer={async (id, choice) =>
-          show(await request(`/coach/proposals/${id}/${choice}`, { method: 'POST' }))
-        }
-      />
-      {settings.enabled && available && (
-        <Chat
-          messages={messages}
-          messagesLeft={messagesLeft}
-          onSend={send}
-          onClear={async () => {
-            await request('/coach/messages', { method: 'DELETE' });
-            reload();
-          }}
-        />
+      {settings.enabled && tab === 'chat' && available && (
+        <Chat coach={coach} onSend={send} onAnswer={answer} onUndo={undo} />
       )}
-      {settings.enabled && (
-        <div className="grid items-start gap-5 md:grid-cols-2">
-          <CoachSettings settings={settings} onChange={changeSettings} />
-          <CoachLog key={logVersion} request={request} onUndone={reload} />
-        </div>
+      {settings.enabled && tab === 'chat' && !available && (
+        <WithoutChat summary={summary}>
+          <p role="status" className="rounded-2xl bg-note px-5 py-3 font-bold">
+            Chatting is not set up on this server yet. Your summary and suggestions still work.
+          </p>
+          <Proposals proposals={proposals} onAnswer={answer} />
+        </WithoutChat>
+      )}
+      {settings.enabled && tab === 'log' && <CoachLog request={request} onUndone={reload} />}
+      {settings.enabled && tab === 'settings' && (
+        <>
+          <CoachSettings
+            settings={settings}
+            hasMessages={messages.length > 0}
+            onChange={changeSettings}
+            onClear={async () => {
+              await request('/coach/messages', { method: 'DELETE' });
+              reload();
+            }}
+          />
+          <Memories
+            memories={memories}
+            onAdd={async (text) => {
+              const memory = await request('/coach/memories', { method: 'POST', body: { text } });
+              setData((old) => ({ ...old, memories: [...old.memories, memory] }));
+            }}
+            onRemove={async (id) => {
+              await request(`/coach/memories/${id}`, { method: 'DELETE' });
+              setData((old) => ({
+                ...old,
+                memories: old.memories.filter((memory) => memory.id !== id),
+              }));
+            }}
+          />
+        </>
       )}
     </div>
   );

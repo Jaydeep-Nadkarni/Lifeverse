@@ -20,7 +20,9 @@ class ReelsChannel(private val activity: Activity) : MethodChannel.MethodCallHan
                 log.agreed = false
                 ReelsService.turnOff()
             }
-            "setBlocking" -> log.setBlocking(call.argument("on")!!, call.argument("minutes")!!)
+            "setLimit" ->
+                log.setLimit(ReelsChoice(call.argument("on")!!, call.argument("perDay")!!))
+            "setBought" -> log.setBought(call.argument("localDate")!!, call.argument("reels")!!)
             "deleteHistory" -> log.deleteHistory()
             "openAccessibilitySettings" ->
                 activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

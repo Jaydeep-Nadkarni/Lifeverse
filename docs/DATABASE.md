@@ -13,7 +13,9 @@ The collections under "Later outlines" do not exist yet.
 | googleSub | String | required, unique; Google's stable account ID |
 | displayName | String | 1–80 characters |
 | timezone | String | valid IANA name, default `UTC` until the client sends one |
-| starterGoalsAt | Date | when the first goals were added; null before |
+| starterGoalsAt, starterVersion | Date, Number | when the first goals were added and which ones; null before |
+| motto, avatar, accent, photo, weightUnit, hiddenCards | | how the profile looks; `photo` is a small JPEG as a data URL |
+| heightCm | Number | 50–260 or null |
 
 Email is not stored until a feature needs it.
 
@@ -34,7 +36,7 @@ Shown to people as goals. What each kind means is in `API_SPEC.md`, the rules ar
 | userId | ObjectId | required |
 | pillar | String | `health`, `wealth`, `career`, `wellness` |
 | title | String | 1–120 characters |
-| kind | String | `check` (default), `count`, `amount`, `camera`, `proof`, `sessions`; never changes |
+| kind | String | `check` (default), `count`, `amount`, `camera`, `proof`, `sessions`, `gym`, `wake`; never changes |
 | exercise | String | `push_up` or `squat` for the kind `camera`, else null |
 | schedule.daysOfWeek | [Number] | ISO 1 (Mon) to 7 (Sun), at least one, no repeats |
 | schedule.timesPerWeek | Number | 1–6 or null |
@@ -83,6 +85,7 @@ Accepted GitHub links only: `habitId`, `localDate`, `url`, `contentHash`, `probl
 | notes | String | up to 5,000 characters |
 | pillar | String | optional |
 | status | String | `open`, `completed` |
+| difficulty | String | `easy`, `medium`, `hard`, or null until the AI rated it |
 | dueDate | String | optional `localDate` |
 | dueTime | String | optional `HH:MM`, only with a due date |
 | parentId, rootId | ObjectId | null on a top task |
@@ -112,9 +115,25 @@ The focus city is not stored. It is worked out from the sessions: one building e
 
 - Unique `{ userId: 1, localDate: 1 }`
 
+### weights
+
+`localDate`, `kg`. Unique `{ userId: 1, localDate: 1 }`.
+
+### homeworkouts
+
+One per user and day: the exercises with their goal, and how much was done. Gym visits are in `habitrecords`, which is what the gym history shows.
+
+### reelspurchases
+
+`clientId`, `localDate`, `reels`: more videos bought for one day. Unique `{ userId: 1, clientId: 1 }`.
+
+### weeklyreports, reportquestions
+
+One report per calendar week (`week` is its Monday): the answers, the numbers of that time, and the text. `reportquestions` holds only the latest questions of each user.
+
 ### rewardentries (the ledger)
 
-`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task, achievement, city), `sourceId`, `pillar` (null if none), `title`.
+`sequence`, signed whole numbers `coins` and `xp`, `sourceType` (focus, habit, task, achievement, city, reels, workout), `sourceId`, `pillar` (null if none), `title`.
 
 - Unique `{ userId: 1, sequence: -1 }`; `{ userId: 1, sourceType: 1, sourceId: 1 }`
 - Entries are never edited or deleted. A correction is a new entry with the opposite amounts.
@@ -135,7 +154,7 @@ Set in `server/src/modules/rewards/rules.js`.
 | Every 5 minutes of focus, up to 240 minutes a day | 1 | 2 |
 | Daily goal reached | 2 | 10 |
 | Daily goal partly reached | 1 | 5 |
-| Task completed (its steps earn nothing themselves) | 1 | 5 |
+| Task completed: easy or not rated, medium, hard (its steps earn nothing themselves) | 2, 4, 8 | 5, 10, 20 |
 
 Level 2 starts at 100 XP, level 3 at 300, level 4 at 600: each level is 100 XP longer than the one before.
 
@@ -153,11 +172,12 @@ District levels and buildings are worked out from the XP of each pillar and neve
 |---|---|
 | coachsettings | `enabled` (off until the user turns it on), `autoGoals`, `autoTasks` |
 | coachmessages | the conversation; the user can clear it |
+| coachmemories | what the user asked the Coach to remember |
 | coachturns | messages and proofs used per day, kept apart so clearing the chat does not reset the limit |
 | coachproposals | suggestions waiting for a yes, valid for 24 hours |
 | coachlogs | append-only record of every tool request, also refused ones |
 
 ## Not stored here
 
-Reels and Shorts totals stay on the phone.
+How many Reels and Shorts were watched stays on the phone. So do the times of reminders and when the phone was used.
 

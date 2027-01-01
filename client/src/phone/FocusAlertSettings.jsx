@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Switch } from '../components/Switch.jsx';
-import { Button, Card } from '../components/ui.jsx';
+import { Button } from '../components/ui.jsx';
 import { callApp, onApp } from './bridge.js';
 
 function describe({ enabled, allowed, exact }) {
@@ -28,8 +28,7 @@ export function FocusAlertSettings() {
   if (!status) return null;
   const { enabled, allowed, exact } = status;
   return (
-    <Card aria-label="Notifications" className="flex flex-col items-start gap-3">
-      <h2 className="text-lg font-extrabold">Notifications</h2>
+    <div className="flex flex-col items-start gap-3">
       <Switch
         label="Alert me when time is up"
         hint={describe(status)}
@@ -46,6 +45,6 @@ export function FocusAlertSettings() {
           Allow alarms and reminders
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

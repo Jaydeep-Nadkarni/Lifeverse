@@ -36,12 +36,13 @@ export function GoalItem({ goal, onUpdate }) {
           {goal.private && <Lock role="img" aria-label="Private" className="size-3.5 text-muted" />}
         </p>
         <p className="text-sm font-semibold text-muted">
-          {formatAmount(goal.target.value, goal.target.unit)} · {describeDays(goal.schedule)} ·{' '}
+          {goal.kind !== 'gym' && `${formatAmount(goal.target.value, goal.target.unit)} · `}
+          {describeDays(goal.schedule)} ·{' '}
           {KINDS.find(({ id }) => id === goal.kind).name}
           {goal.grows && (
             <span className="flex items-center gap-1 font-bold text-star">
               <TrendingUp aria-hidden="true" className="size-3.5" strokeWidth={3} />
-              grows by 1%
+              {goal.kind === 'wake' ? '1% earlier each day on time' : 'grows by 1%'}
             </span>
           )}
         </p>

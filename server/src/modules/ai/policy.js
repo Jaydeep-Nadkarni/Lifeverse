@@ -18,7 +18,7 @@ const pendingFilter = (userId) => ({
   expiresAt: { $gt: new Date() },
 });
 
-async function log(userId, entry) {
+export async function writeLog(userId, entry) {
   const { today } = await getToday(userId);
   return CoachLog.create({
     userId,
@@ -70,7 +70,8 @@ async function mayRunAlone(userId, tool, input, settings) {
 
 /**
  * Decides what happens with a tool request from the model, which may be wrong or hostile.
- * Returns what the model is told: { status: 'done' | 'waiting for approval' | 'refused', ... }.
+ * Returns { status: 'done' | 'waiting for approval' | 'refused', summary, result, note, why } for
+ * the model, and { logId, endsTurn } for the server.
  */
 export async function handleToolCall(userId, { name, arguments: text, settings, model }) {
   const { tool, input, problem } = parse(name, text);
@@ -82,7 +83,7 @@ export async function handleToolCall(userId, { name, arguments: text, settings, 
     model,
   };
   const refuse = async (why) => {
-    await log(userId, {
+    await writeLog(userId, {
       ...entry,
       decision: 'refused',
       status: 'failed',
@@ -102,7 +103,7 @@ export async function handleToolCall(userId, { name, arguments: text, settings, 
   if (tool.level === 'read' || (await mayRunAlone(userId, tool, input, settings))) {
     try {
       const result = await tool.run(userId, input);
-      await log(userId, {
+      const { _id: logId } = await writeLog(userId, {
         ...entry,
         summary,
         decision: 'ran',
@@ -114,6 +115,8 @@ export async function handleToolCall(userId, { name, arguments: text, settings, 
         status: 'done',
         summary,
         result,
+        // What was only read needs no mention.
+        ...(tool.level !== 'read' && { logId }),
         endsTurn: tool.endsTurn ?? false,
       };
     } catch (error) {
@@ -135,7 +138,7 @@ export async function handleToolCall(userId, { name, arguments: text, settings, 
       expiresAt: new Date(Date.now() + PROPOSAL_LIFETIME_MS),
     });
   }
-  await log(userId, {
+  await writeLog(userId, {
     ...entry,
     summary,
     decision: 'proposed',
@@ -191,7 +194,7 @@ export async function approveProposal(userId, proposalId) {
       throw conflict('Something changed since this was suggested. Ask the Coach again.');
     }
     const result = await TOOLS[name].run(userId, input);
-    await log(userId, {
+    await writeLog(userId, {
       ...entry,
       decision: 'approved',
       status: 'done',
@@ -199,14 +202,14 @@ export async function approveProposal(userId, proposalId) {
     });
   } catch (error) {
     await CoachProposal.updateOne({ _id: proposal._id }, { status: 'failed' });
-    await log(userId, { ...entry, decision: 'approved', status: 'failed' });
+    await writeLog(userId, { ...entry, decision: 'approved', status: 'failed' });
     throw error;
   }
 }
 
 export async function rejectProposal(userId, proposalId) {
   const proposal = await claim(userId, proposalId, 'rejected');
-  await log(userId, {
+  await writeLog(userId, {
     ...entryOf(proposal),
     decision: 'rejected',
     status: 'done',
@@ -216,30 +219,43 @@ export async function rejectProposal(userId, proposalId) {
 const canBeUndone = ({ tool, decision, status }) =>
   ['ran', 'approved'].includes(decision) && status === 'done' && Boolean(TOOLS[tool]?.undo);
 
+async function toEntries(userId, found) {
+  const undone = await CoachLog.distinct('undoOf', {
+    userId,
+    undoOf: { $in: found.map(({ _id }) => _id) },
+  });
+  const undoneIds = new Set(undone.map(String));
+  return found.map((entry) => ({
+    id: entry.id,
+    tool: entry.tool,
+    decision: entry.decision,
+    status: entry.status,
+    summary: entry.summary,
+    reason: entry.reason,
+    why: entry.decision === 'refused' ? (entry.result?.why ?? '') : '',
+    createdAt: entry.createdAt.toISOString(),
+    undone: undoneIds.has(entry.id),
+    canUndo: canBeUndone(entry) && !undoneIds.has(entry.id),
+  }));
+}
+
+// Some entries of the log, by ID.
+export async function getActions(userId, ids) {
+  const found = await CoachLog.find({ userId, _id: { $in: ids } });
+  const entries = await toEntries(userId, found);
+  return new Map(
+    entries.map(({ id, summary, undone, canUndo }) => [id, { id, summary, undone, canUndo }]),
+  );
+}
+
 export async function listLog(userId, { cursor, limit }) {
   const filter = { userId, ...(cursor && { _id: { $lt: cursor } }) };
   const found = await CoachLog.find(filter)
     .sort({ _id: -1 })
     .limit(limit + 1);
   const page = found.slice(0, limit);
-  const undone = await CoachLog.distinct('undoOf', {
-    userId,
-    undoOf: { $in: page.map(({ _id }) => _id) },
-  });
-  const undoneIds = new Set(undone.map(String));
   return {
-    entries: page.map((entry) => ({
-      id: entry.id,
-      tool: entry.tool,
-      decision: entry.decision,
-      status: entry.status,
-      summary: entry.summary,
-      reason: entry.reason,
-      why: entry.decision === 'refused' ? (entry.result?.why ?? '') : '',
-      createdAt: entry.createdAt.toISOString(),
-      undone: undoneIds.has(entry.id),
-      canUndo: canBeUndone(entry) && !undoneIds.has(entry.id),
-    })),
+    entries: await toEntries(userId, page),
     nextCursor: found.length > limit ? page.at(-1).id : null,
   };
 }
@@ -255,5 +271,5 @@ export async function undoLogEntry(userId, entryId) {
   await TOOLS[entry.tool].undo(userId, entry.input, entry.result);
   const { tool, level, input, summary } = entry;
   const undone = { decision: 'undone', status: 'done', undoOf: entry._id };
-  await log(userId, { tool, level, input, summary, ...undone });
+  await writeLog(userId, { tool, level, input, summary, ...undone });
 }
