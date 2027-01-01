@@ -12,7 +12,7 @@
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
-- **Current milestone:** M1, M2 (Android, with offline use) and M3 (focus and rewards) built; see the open points in `docs/ROADMAP.md`
+- **Current milestone:** M1 to M8 built on the web and in the Android app; see the open points in `docs/ROADMAP.md`
 - **Branch:** `Jaydeep`, pushed to GitHub. All work goes there, in the one `Lifeverse/` folder.
 
 ## Product invariants
@@ -217,5 +217,15 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Not tested: the app on a real phone, real Google sign-in in this version, the real Instagram and YouTube apps, counting exercise in the app, losing the connection on a device, saving the data file. The emulator stalled while drawing 3D without a graphics chip, so speed is unknown.
 - Blockers: None.
 - Next action: The user opens the app on the phone and turns Reels on. Merge to `main` only with the user's OK.
+
+## 2027-01-01 19:00 — CLAUDE — REVIEW_REQUIRED
+- Task: Gym, home workouts by the AI, wake-up goal, weight and BMI, growth charts, weekly report, badges, profile with picture, a better Coach, a new mountain, and in the app: Reels by number with a shop, reminders, wake-up time from the phone, picture upload.
+- Files: `server/src/modules/{fitness,weight,reports,reels,ai,habits,tasks,users,rewards}/**`, `client/src/**`, `app/lib/{reminders,web,focus,offline}/**`, `app/android/app/src/**`, tests, docs, `README.md`.
+- Decisions: The Reels limit is a number of videos. Once reached, an easier one starts tomorrow; switching the feature off always works at once and costs nothing. More videos cost coins; the Coach cannot buy them. Reminders are set by the phone itself, no Firebase. Tasks pay by difficulty: the AI picks it, fixed amounts are in `rewards/rules.js`. OpenRouter's free models step in when Groq is over its limit. App version 1.1.0.
+- Live problem found: the website at 17:10 and app 1.0.0 go blank (React error 130) for accounts with `gym` or `wake` goals, because the local server with the new code uses the same database. Unknown kinds are now harmless, and `ErrorBoundary.jsx` keeps an error to one page.
+- Checks: server lint and 248 tests, client lint and 111 tests, `flutter analyze` and 30 tests, 17 Kotlin tests, release build. On an emulator with made-up data and a stand-in for Instagram: count, closing after the last allowed video, closing again on reopening, buying more, a task reminder on time with the app in the background and its tap, picture upload. Every page opened at phone width in a browser.
+- Not tested: version 1.1.0 on a real phone, the real Instagram and YouTube, real Google sign-in in this version, the wake-up time with a real night, reminders after a restart, rep counting in the app, battery use. The home workout needs a connection.
+- Blockers: The new app needs the new server, which goes live with the merge to `main`. The user adds `OPENROUTER_API_KEY` on Render.
+- Next action: Merge to `main` only with the user's OK, then install the new APK.
 
 <!-- HANDOFF_ENTRIES_END -->

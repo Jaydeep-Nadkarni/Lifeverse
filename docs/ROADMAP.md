@@ -60,8 +60,8 @@ Each spike is a throwaway test on a physical Android phone with written results.
 - Policy: a non-accessibility app must show a separate in-app disclosure, obtain consent and complete a Play Console declaration with a video. Google also prohibits using the API to autonomously initiate, plan and execute actions. We found no explicit Google ruling on blockers or wellbeing apps, so approval is uncertain. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)
 - Test: usage-access accuracy against a stopwatch; whether a short-video screen can be recognised in two apps; false positives; battery cost.
 - Decided: an accessibility service limited to Instagram and YouTube. It recognises the player by the names of its parts, which both installed versions have (Instagram 461, YouTube 21.51).
-- Measured on an emulator (Android 15) with a stand-in for Instagram that has the same part names: 1 opened, 4 swiped, comments scrolled, 1 seen again and 1 new gave exactly 6. The home feed was not counted. With limit 0 the player closed at once and the feed still worked. That was before the limit became a number of videos; the new rules have unit tests only.
-- Still open: the real apps, a limit that runs out while watching, the counter above the video, and battery cost. For the Play Store also the declaration and the video.
+- Measured on an emulator (Android 15) with a stand-in for Instagram that has the same part names: 1 opened, 4 swiped, comments scrolled, 1 seen again and 1 new gave exactly 6. The home feed was not counted. With limit 0 the player closed at once and the feed still worked. With a limit of 10, video 10 stayed open, the 11th was closed, and reopening closed again until more was bought.
+- Still open: the real apps and battery cost. For the Play Store also the declaration and the video.
 - Fallback, not built: per-app time limits and self-set reminders using usage access only.
 
 ### S2 — Background reliability
