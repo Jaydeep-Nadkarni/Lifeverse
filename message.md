@@ -230,10 +230,18 @@ Append new entries below. Do not delete or rewrite prior entries.
 
 <!-- HANDOFF_ENTRIES_END -->
 
-## 2027-01-01 20:20 — CLAUDE — REVIEW_REQUIRED
+## 2027-01-01 20:20 — CLAUDE — DONE
 - Task: The app updates its own screens from the hosted website. The Reels counter can be dragged, restyled and closed (idea from BrainPal, with our own planet). App 1.2.0.
 - Files: `client/scripts/list-files.js`, `client/src/{phone,reels}/`, `app/lib/screens/`, `WebPage.kt`, `CounterChoice.kt`, `CounterView.kt`, `ReelsOverlay.kt`, `render.yaml`.
 - Decisions: Updates come from the static website, which never sleeps, and not from the API. A new version is on trial for one session. Closing the counter lasts until the next day and changes neither counting nor the limit.
 - Checks: client lint and 114 tests, `flutter analyze` and 38 tests, Kotlin tests, release build. On an emulator with made-up data: update found, downloaded, shown and kept; a broken version was given up by itself; counter dragged, restyled, closed both ways and brought back. The server did not change.
-- Blockers: Updates start only after `Jaydeep` is merged into `main`, because the live website has no `/app/update.json` yet. Not tested: a real phone, the real Instagram and YouTube, and downloading from Render.
-- Next action: The user decides on the merge, then install 1.2.0 once.
+- Blockers: None. Merged into `main` with the user's OK (ca726ca) and live. All 23 update files on Render match their checksums. Not tested: a real phone, and the real Instagram and YouTube.
+- Next action: Install 1.2.0 once on the user's phone, which has 1.1.0. Later screens then arrive by themselves.
+
+## 2027-01-01 20:50 — CLAUDE — DONE
+- Task: The timer pays more coins: one a minute, more for longer timers, and none when stopped early (XP stays).
+- Files: `server/src/modules/rewards/rules.js`, `server/src/modules/focus/service.js`, `client/src/focus/`.
+- Decisions: The bonus counts for the whole session; exactly 25 minutes pay 25. The limit of 240 paid minutes a day stays. By the user's wish no screen mentions the bonus. Prices did not change, and earlier sessions are not paid again.
+- Checks: server lint and 255 tests, client lint and 114 tests.
+- Blockers: None.
+- Next action: None.

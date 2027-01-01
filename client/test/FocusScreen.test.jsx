@@ -4,7 +4,7 @@ import { FocusScreen } from '../src/focus/FocusScreen.jsx';
 
 const session = { id: 'f1', pillar: null, plannedMinutes: 25 };
 const running = { ...session, status: 'active', remainingMs: 25 * 60_000 };
-const done = { ...session, status: 'completed', minutes: 25, coins: 5, xp: 10 };
+const done = { ...session, status: 'completed', minutes: 25, coins: 25, xp: 10 };
 const focus = (changes) => ({
   active: null,
   minutesToday: 0,
@@ -98,7 +98,7 @@ describe('FocusScreen', () => {
     expect(request).toHaveBeenCalledTimes(2);
     answer(focus({ minutesToday: 25, recent: [done] }));
     expect((await screen.findByRole('status')).textContent).toBe(
-      '25 minutes done. Your city has a new building. You earned 5 coins and 10 XP.',
+      '25 minutes done. Your city has a new building. You earned 25 coins and 10 XP.',
     );
   });
 
@@ -109,11 +109,11 @@ describe('FocusScreen', () => {
     expect(await screen.findByText('Cannot reach LIFEVERSE.')).toBeTruthy();
     expect(screen.getByRole('timer')).toBeTruthy();
 
-    const short = { ...done, status: 'ended', minutes: 1, coins: 0, xp: 0 };
+    const short = { ...done, status: 'ended', minutes: 12, coins: 0, xp: 4 };
     request.mockResolvedValueOnce(short).mockResolvedValueOnce(focus({ recent: [short] }));
     click('Stop');
     expect((await screen.findByRole('status')).textContent).toBe(
-      '1 minute done. Your city has a new building.',
+      '12 minutes done. Your city has a new building. You earned 4 XP.',
     );
   });
 

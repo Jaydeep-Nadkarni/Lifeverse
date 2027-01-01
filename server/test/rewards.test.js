@@ -48,14 +48,23 @@ afterAll(async () => {
 
 describe('rules', () => {
   it.each([
-    [4, 0, 0],
-    [5, 0, 1],
-    [29, 0, 5],
-    [60, 230, 2],
-    [60, 240, 0],
-    [60, 500, 0],
-  ])('%i minutes after %i earlier earns %i coins', (minutes, earlier, coins) => {
-    expect(focusReward(minutes, earlier)).toEqual({ coins, xp: coins * 2 });
+    [5, 0, 5, 2],
+    [25, 0, 25, 10],
+    [30, 0, 36, 12],
+    [45, 0, 68, 18],
+    [60, 0, 120, 24],
+    [75, 0, 188, 30],
+    [90, 0, 270, 36],
+    [95, 0, 285, 38],
+    [100, 0, 350, 40],
+    [120, 0, 600, 48],
+    [60, 230, 20, 4],
+    [60, 240, 0, 0],
+    [60, 500, 0, 0],
+  ])('%i minutes after %i earlier earn %i coins and %i XP', (minutes, earlier, coins, xp) => {
+    const timer = { minutes, earlierThatDay: earlier };
+    expect(focusReward({ ...timer, completed: true })).toEqual({ coins, xp });
+    expect(focusReward({ ...timer, completed: false })).toEqual({ coins: 0, xp });
   });
 
   it.each([
@@ -92,15 +101,22 @@ describe('focus sessions', () => {
     const focus = await data(as(asha.token, 'get', '/focus'));
     expect(focus.active).toBeNull();
     expect(focus.recent).toMatchObject([
-      { status: 'completed', minutes: 25, coins: 5, xp: 10, finishedAt: '2027-01-04T06:25:00.000Z' },
+      {
+        status: 'completed',
+        minutes: 25,
+        coins: 25,
+        xp: 10,
+        finishedAt: '2027-01-04T06:25:00.000Z',
+      },
     ]);
-    expect(await balance()).toEqual([5, 10]);
+    expect(await balance()).toEqual([25, 10]);
   });
 
-  it('rewards the minutes done when stopped early', async () => {
+  it('gives XP but no coins when stopped early', async () => {
     const { id } = await data(start(60));
     passMinutes(12);
-    expect(await data(finish(id))).toMatchObject({ status: 'ended', minutes: 12, coins: 2, xp: 4 });
+    expect(await data(finish(id))).toMatchObject({ status: 'ended', minutes: 12, coins: 0, xp: 4 });
+    expect(await balance()).toEqual([0, 4]);
   });
 
   it('pays once, however often and quickly it is finished', async () => {
@@ -111,7 +127,7 @@ describe('focus sessions', () => {
       as(asha.token, 'get', '/focus'),
     ]);
     expect(results.map((res) => res.status)).toEqual(Array(6).fill(200));
-    expect(await balance()).toEqual([5, 10]);
+    expect(await balance()).toEqual([25, 10]);
     expect(await RewardEntry.countDocuments()).toBe(1);
   });
 
@@ -125,7 +141,7 @@ describe('focus sessions', () => {
     await start(25);
     passMinutes(26);
     expect((await start(25)).status).toBe(201);
-    expect(await balance()).toEqual([5, 10]);
+    expect(await balance()).toEqual([25, 10]);
   });
 
   it('stops paying after the daily limit and starts again the next day', async () => {
@@ -134,14 +150,14 @@ describe('focus sessions', () => {
       passMinutes(120);
       await as(asha.token, 'get', '/focus');
     }
-    expect(await balance()).toEqual([48, 96]); // Four hours, not six.
+    expect(await balance()).toEqual([1200, 96]); // Four hours, not six.
     expect((await data(as(asha.token, 'get', '/focus'))).minutesToday).toBe(360);
 
     vi.setSystemTime(new Date('2027-01-05T06:00:00Z'));
     await start(25);
     passMinutes(25);
     await as(asha.token, 'get', '/focus');
-    expect(await balance()).toEqual([53, 106]);
+    expect(await balance()).toEqual([1225, 106]);
   });
 
   it('adds up all focused time, also for each label', async () => {
@@ -264,7 +280,9 @@ describe('ledger', () => {
   it('keeps the wallet equal to the ledger under simultaneous changes', async () => {
     await Promise.all(
       Array.from({ length: 12 }, (_, i) =>
-        withRewards(asha.user.id, ({ setReward }) => setReward({ ...reward, sourceId: `t${i % 4}` })),
+        withRewards(asha.user.id, ({ setReward }) =>
+          setReward({ ...reward, sourceId: `t${i % 4}` }),
+        ),
       ),
     );
     const entries = await RewardEntry.find();

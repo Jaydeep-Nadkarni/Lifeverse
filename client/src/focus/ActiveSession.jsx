@@ -52,7 +52,7 @@ export function ActiveSession({ session, plot, onStop, onFinished }) {
       </p>
       <p className="font-bold text-muted">of {plannedMinutes} minutes</p>
       <Hint className="max-w-sm">
-        You can close this page. The timer keeps running, and stopping early still counts.
+        You can close this page, the timer keeps running. The coins come when the time is up.
       </Hint>
       <ErrorText>{error}</ErrorText>
       <Button
