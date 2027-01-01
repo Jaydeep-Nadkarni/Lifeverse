@@ -1,11 +1,13 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Hourglass } from 'lucide-react';
+import { Link } from 'react-router';
 import { Scene3D } from '../scenes/Scene3D.jsx';
 import { addDays, formatDate } from '../lib/dates.js';
 import { PILLARS } from '../lib/options.js';
+import { formatMinutes } from '../lib/time.js';
 
 const loadWorlds = () => import('../scenes/worlds.js').then(({ createWorlds }) => createWorlds);
 const ARROW =
-  'grid size-11 place-items-center rounded-xl border border-white/7 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
+  'grid size-11 place-items-center rounded-xl border border-line/50 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
 
 const sum = (pillars, key) => pillars.reduce((total, { summary }) => total + summary[key], 0);
 const shareOf = ({ scheduled, completed, partial }) => {
@@ -22,7 +24,7 @@ function describe(pillars) {
 
 // The four worlds with a ring each that fills up during the day. Pressing one jumps to its goals.
 export function DayHeader({ name, day, city, onGoTo, onPick }) {
-  const { localDate, today, pillars } = day;
+  const { localDate, today, pillars, focus } = day;
   const isToday = localDate === today;
   const worlds = Object.fromEntries(
     pillars.map(({ pillar, summary }) => [
@@ -88,7 +90,6 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
               <button
                 type="button"
                 onClick={() => onPick(id)}
-                style={{ '--tint': `var(--color-${id})` }}
                 className="card w-full rounded-2xl px-4 py-3 text-left transition hover:brightness-125"
               >
                 <span className="flex items-baseline justify-between gap-2">
@@ -101,7 +102,7 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
                 </span>
                 <span
                   aria-hidden="true"
-                  className="mt-2 block h-1.5 overflow-hidden rounded-full bg-deep"
+                  className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"
                 >
                   <span
                     className="block h-full rounded-full transition-[width] duration-500"
@@ -116,6 +117,18 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
           );
         })}
       </ul>
+      <Link
+        to="/focus"
+        className="card mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl px-4 py-3 font-extrabold transition hover:brightness-125"
+      >
+        <span className="flex items-center gap-3">
+          <Hourglass aria-hidden="true" className="size-5 text-star" strokeWidth={2.5} />
+          Focused {formatMinutes(focus.minutes)} {isToday ? 'today' : 'that day'}
+        </span>
+        <span className="font-bold text-muted max-sm:ml-8 sm:ml-auto">
+          {formatMinutes(focus.totalMinutes)} in total
+        </span>
+      </Link>
     </header>
   );
 }

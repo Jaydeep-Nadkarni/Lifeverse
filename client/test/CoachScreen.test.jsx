@@ -18,8 +18,13 @@ let entries;
 
 async function open(data) {
   entries = [];
-  request = vi.fn(async (path) => (path === '/coach/log' ? { entries, nextCursor: null } : data));
-  render(<CoachScreen request={request} />);
+  request = vi.fn(async () => data);
+  // The log loads at its own time, so it must not use up an answer meant for something else.
+  const send = (path, options) =>
+    path.startsWith('/coach/log')
+      ? Promise.resolve({ entries, nextCursor: null })
+      : request(path, options);
+  render(<CoachScreen request={send} />);
   await screen.findByRole('heading', { name: 'Coach' });
 }
 afterEach(cleanup);

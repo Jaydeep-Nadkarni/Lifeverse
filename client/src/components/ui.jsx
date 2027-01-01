@@ -2,13 +2,13 @@ import { Loader } from 'lucide-react';
 import { PILLARS } from '../lib/options.js';
 
 export const FIELD =
-  'w-full rounded-xl border border-line bg-deep px-4 py-2.5 font-semibold text-paper placeholder:text-muted/70 hover:border-muted/60 focus:border-star focus:outline-none';
+  'w-full rounded-xl border border-line bg-deep/55 px-4 py-2.5 font-semibold text-paper [&>option]:bg-popup placeholder:text-muted/70 hover:border-muted/60 focus:border-star focus:outline-none';
 export const LABEL = 'flex flex-col gap-1.5 text-sm font-bold text-paper';
 
 const BUTTONS = {
   primary:
-    'bg-linear-to-b from-[#ffe7bf] to-[#f6c983] text-ink shadow-[0_10px_24px_-12px_rgb(255_200_120/0.7)] hover:brightness-107 active:translate-y-px',
-  secondary: 'border border-line bg-raised text-paper hover:border-star/60 active:translate-y-px',
+    'bg-star text-ink shadow-[0_3px_0_var(--color-star-deep)] hover:brightness-106 active:translate-y-0.5 active:shadow-none',
+  secondary: 'border border-line bg-raised text-paper hover:bg-line active:translate-y-px',
   quiet: 'text-muted hover:bg-raised hover:text-paper',
   danger: 'text-alert hover:bg-alert/10',
 };
@@ -27,14 +27,9 @@ export function Button({ variant = 'primary', size = 'md', icon: Icon, className
   );
 }
 
-// With `pillar` it takes on a hint of the colour of that area.
-export function Card({ as: Tag = 'section', pillar, className = '', ...rest }) {
+export function Card({ as: Tag = 'section', className = '', ...rest }) {
   return (
-    <Tag
-      className={`card rounded-3xl p-5 sm:p-6 ${className}`}
-      style={pillar && { '--tint': `var(--color-${pillar})` }}
-      {...rest}
-    />
+    <Tag className={`card rounded-3xl p-5 sm:p-6 ${className}`} {...rest} />
   );
 }
 
@@ -72,7 +67,7 @@ export const Hint = ({ className = '', ...rest }) => (
 // A row of choices of which one is selected.
 export function Segments({ label, options, value, onChange, disabled }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl bg-raised p-1">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 self-start rounded-xl bg-raised p-1">
       {options.map((option) => (
         <button
           key={option.value}

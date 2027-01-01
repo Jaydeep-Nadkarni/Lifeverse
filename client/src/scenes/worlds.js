@@ -21,6 +21,7 @@ import { createRandom, createStage } from './stage.js';
 const RADIUS = 1.5;
 const RING = 2.15;
 const MODEL_SIZE = 0.44;
+const FOV = 20;
 const MOVE_SECONDS = 1;
 const UP = new Vector3(0, 1, 0);
 // How much of the space is seen from top to bottom when all worlds are in a row.
@@ -28,10 +29,10 @@ const HEIGHT = 6.6;
 
 // Each area of life is a world of its own. `high` and `low` are the colours of its ground.
 const WORLDS = {
-  health: { light: '#ff8b78', high: '#f2a58f', low: '#b8503f', seed: 11 },
-  wealth: { light: '#f3c34f', high: '#f0cf86', low: '#a87726', seed: 23 },
-  career: { light: '#67b7ff', high: '#8fc4e6', low: '#2c6796', seed: 37 },
-  wellness: { light: '#9fe0c4', high: '#a5dcc6', low: '#3d8c79', seed: 53 },
+  health: { light: '#f17194', high: '#f5a3b5', low: '#96455b', seed: 11 },
+  wealth: { light: '#ffb256', high: '#e9b276', low: '#8b5500', seed: 23 },
+  career: { light: '#66a0ee', high: '#93c1fe', low: '#3664a1', seed: 37 },
+  wellness: { light: '#81eccc', high: '#74d3b6', low: '#00775c', seed: 53 },
 };
 export const WORLD_IDS = Object.keys(WORLDS);
 
@@ -168,6 +169,7 @@ export function createWorlds(container, { onSelect, reducedMotion }) {
 
   const stage = createStage(container, {
     reducedMotion,
+    fov: FOV, // Narrow, so that the outer worlds stay round.
     onFrame(seconds, step) {
       if (!reducedMotion) {
         worlds.forEach((item, index) => {
@@ -221,7 +223,7 @@ export function createWorlds(container, { onSelect, reducedMotion }) {
     if (found) {
       const { x, z } = found.world.position;
       toTarget.set(x, found.world.userData.y + 0.3, z);
-      toPosition.copy(toTarget).add(new Vector3(0, 1.4, 9.2 * Math.max(1, 0.95 / aspect)));
+      toPosition.copy(toTarget).add(new Vector3(0, 2.2, 14.9 * Math.max(1, 0.95 / aspect)));
     } else {
       // Far enough away for everything to fit in.
       const [width, height] = aspect > 1.3 ? [18, HEIGHT] : [10.4, 11.6];
@@ -264,7 +266,7 @@ export function createWorlds(container, { onSelect, reducedMotion }) {
       // A world whose day is complete gets a moon.
       item.moon = null;
       if (share >= 1) {
-        const moon = new Mesh(new SphereGeometry(0.2, 16, 12), new MeshBasicMaterial({ color: '#fff3d9' }));
+        const moon = new Mesh(new SphereGeometry(0.2, 16, 12), new MeshBasicMaterial({ color: '#f5d073' }));
         moon.position.set(RING + 0.35, 0.5, 0);
         item.moon = new Group();
         item.moon.add(moon);

@@ -47,7 +47,7 @@ export function GoalsScreen({ request }) {
         {PILLARS.map(({ id, name }) => {
           const goals = active.filter((goal) => goal.pillar === id);
           return (
-            <Card key={id} pillar={id} aria-label={name}>
+            <Card key={id} aria-label={name}>
               <div className="flex items-center gap-3">
                 <PillarIcon pillar={id} />
                 <h2 className="text-xl font-extrabold">{name}</h2>
@@ -58,7 +58,7 @@ export function GoalsScreen({ request }) {
               {goals.length === 0 ? (
                 <Hint className="pt-3">No goals yet.</Hint>
               ) : (
-                <ul className="mt-1 divide-y divide-white/8">
+                <ul className="mt-1 divide-y divide-line/60">
                   {goals.map((goal) => (
                     <GoalItem key={goal.id} goal={goal} onUpdate={update} />
                   ))}
@@ -71,7 +71,7 @@ export function GoalsScreen({ request }) {
       {archived.length > 0 && (
         <details className="card rounded-3xl p-5">
           <summary className="font-extrabold">Archived ({archived.length})</summary>
-          <ul className="divide-y divide-white/8">
+          <ul className="divide-y divide-line/60">
             {archived.map((goal) => (
               <GoalItem key={goal.id} goal={goal} onUpdate={update} />
             ))}

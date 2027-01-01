@@ -55,7 +55,7 @@ function Purse({ wallet }) {
     <Link
       to="/rewards"
       aria-label={`${plural(wallet.coins, 'coin')}, level ${wallet.level}`}
-      className="flex flex-wrap items-center gap-2 rounded-full bg-panel py-1 pr-1 pl-3 text-sm font-extrabold transition hover:bg-raised lg:rounded-2xl lg:border lg:border-white/7 lg:p-3"
+      className="flex flex-wrap items-center gap-2 rounded-full bg-raised py-1 pr-1 pl-3 text-sm font-extrabold transition hover:bg-line lg:rounded-2xl lg:border lg:border-line/50 lg:p-3"
     >
       <Coins aria-hidden="true" className="size-4 text-star" strokeWidth={2.5} />
       {wallet.coins}
@@ -90,7 +90,7 @@ export function AppLayout({ wallet, onSignOut }) {
       >
         Skip to content
       </a>
-      <header className="flex items-center justify-between gap-4 bg-deep/90 px-4 py-3 lg:fixed lg:border-r lg:border-white/6 lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:gap-5 lg:overflow-y-auto lg:p-5">
+      <header className="flex items-center justify-between gap-4 px-4 py-3 lg:bg-ink/35 lg:fixed lg:border-r lg:border-line/50 lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:gap-5 lg:overflow-y-auto lg:p-5">
         <Link to="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
           <Logo className="h-7" />
           LIFEVERSE
@@ -98,7 +98,7 @@ export function AppLayout({ wallet, onSignOut }) {
         <Purse wallet={wallet} />
         <nav
           aria-label="Main"
-          className="z-20 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-white/8 max-lg:bg-deep/95 max-lg:backdrop-blur max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.5)] lg:flex lg:flex-1 lg:flex-col"
+          className="z-20 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-line/50 max-lg:bg-popup max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.5)] lg:flex lg:flex-1 lg:flex-col"
         >
           <div className="max-lg:flex max-lg:justify-around max-lg:p-1.5">
             <ul className="max-lg:contents lg:flex lg:flex-col lg:gap-1">
@@ -123,7 +123,7 @@ export function AppLayout({ wallet, onSignOut }) {
           </div>
           <ul
             id="more-links"
-            className={`${open ? 'max-lg:grid' : 'max-lg:hidden'} max-lg:absolute max-lg:inset-x-0 max-lg:bottom-full max-lg:grid-cols-4 max-lg:gap-1 max-lg:rounded-t-2xl max-lg:border-t max-lg:border-line max-lg:bg-deep max-lg:p-3 lg:mt-1 lg:flex lg:flex-1 lg:flex-col lg:gap-1`}
+            className={`${open ? 'max-lg:grid' : 'max-lg:hidden'} max-lg:absolute max-lg:inset-x-0 max-lg:bottom-full max-lg:grid-cols-4 max-lg:gap-1 max-lg:rounded-t-2xl max-lg:border-t max-lg:border-line max-lg:bg-popup max-lg:p-3 lg:mt-1 lg:flex lg:flex-1 lg:flex-col lg:gap-1`}
           >
             {MORE.map((link) => (
               <NavItem key={link.to} {...link} onClick={close} />

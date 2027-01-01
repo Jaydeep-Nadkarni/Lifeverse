@@ -6,26 +6,31 @@
   --font-sans: "Nunito Variable", ui-rounded, "Segoe UI", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Nunito Variable", system-ui, sans-serif;
 
-  /* The night the worlds float in, and the surfaces on top of it. */
-  --color-ink: #0c1020;
-  --color-deep: #080b17;
-  --color-panel: #161c30;
-  --color-raised: #212942;
-  --color-line: #313b5c;
-  --color-paper: #f5f0e6;
-  --color-muted: #aeb6d0;
-  /* The light of the star: everything that can be pressed or is selected. */
-  --color-star: #ffdca3;
-  --color-star-deep: #d9a866;
-  --color-note: #3a2f22;
-  --color-alert: #ff9d90;
+  /* One colour, the blue of an evening sky, from light to dark. Surfaces are lighter layers of it
+     that let the sky through, so that everything on a page belongs together. */
+  --color-sky: #2f448b;
+  --color-dusk: #152357;
+  --color-deep: #08112e;
+  --color-ink: #050c26;
+  --color-popup: #213166;
+  --color-panel: rgb(165 188 249 / 0.1);
+  --color-raised: rgb(165 188 249 / 0.13);
+  --color-line: rgb(165 188 249 / 0.24);
+  --color-paper: #f7f3e6;
+  --color-muted: #c1cae2;
+  /* The one accent: everything that can be pressed or is selected. */
+  --color-star: #f5d073;
+  --color-star-deep: #dba84a;
+  --color-note: rgb(245 208 115 / 0.14);
+  --color-alert: #ffb0b0;
 
-  --color-health: #ff8b78;
-  --color-wealth: #f3c34f;
-  --color-career: #67b7ff;
-  --color-wellness: #9fe0c4;
+  /* One colour per area, never used for anything else. Chosen to stay apart for colour-blind eyes. */
+  --color-health: #f17194;
+  --color-wealth: #ffb256;
+  --color-career: #66a0ee;
+  --color-wellness: #81eccc;
 
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 24px 48px -30px rgb(0 0 0 / 0.95);
+  --shadow-card: 0 18px 40px -28px rgb(5 12 38 / 0.9);
   --animate-pop: pop 0.3s ease-out;
 
   @keyframes pop {
@@ -34,17 +39,17 @@
 }
 
 @layer base {
-  html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; }
-  /* A faint glow of the star and of far nebulas behind everything. */
+  html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; scrollbar-gutter: stable; }
+  /* The sky, with a soft light from above and a sleeping city far away. */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(50rem 34rem at 85% -8%, rgb(103 183 255 / 0.13), transparent 70%),
-      radial-gradient(44rem 32rem at 30% 108%, rgb(255 139 120 / 0.1), transparent 70%),
-      var(--color-ink);
+      url("./assets/skyline.svg") bottom / 820px 150px repeat-x,
+      radial-gradient(60rem 36rem at 78% -12%, rgb(165 188 249 / 0.34), transparent 70%),
+      linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink));
   }
   h1, h2, h3 { font-family: var(--font-display); }
   button, select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
@@ -64,9 +69,9 @@
     appearance: none;
     display: grid;
     place-items: center;
-    border: 2px solid #5a668f;
+    border: 2px solid var(--color-muted);
     border-radius: 7px;
-    background: var(--color-deep);
+    background: transparent;
     transition: background 0.15s, border-color 0.15s;
     &:hover { border-color: var(--color-star); }
     &:checked { border-color: var(--color-star); background: var(--color-star); }
@@ -84,13 +89,10 @@
 }
 
 @layer components {
-  /* `--tint` gives a card the colour of its area. */
   .card {
-    --tint: var(--color-career);
-    border: 1px solid rgb(255 255 255 / 0.07);
-    background:
-      radial-gradient(28rem 14rem at 0 0, color-mix(in oklab, var(--tint) 13%, transparent), transparent 75%),
-      var(--color-panel);
+    border: 1px solid rgb(165 188 249 / 0.14);
+    background: var(--color-panel);
+    backdrop-filter: blur(14px);
     box-shadow: var(--shadow-card);
   }
 
@@ -112,13 +114,13 @@
     height: 1rem;
     border-radius: 999px;
     background: linear-gradient(to right, var(--color-star-deep), var(--color-star) var(--at), var(--color-deep) var(--at));
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(165 188 249 / 0.2);
   }
   .slider::-moz-range-track {
     height: 1rem;
     border-radius: 999px;
     background: linear-gradient(to right, var(--color-star-deep), var(--color-star) var(--at), var(--color-deep) var(--at));
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(165 188 249 / 0.2);
   }
   .slider::-webkit-slider-thumb {
     width: var(--thumb);
@@ -145,6 +147,26 @@
     left: calc(1.125rem + (100% - 2.25rem) * var(--share));
     translate: -50%;
   }
+  .slider-small { --thumb: 1.5rem; height: 2.5rem; }
+  .slider-small::-webkit-slider-runnable-track { height: 0.5rem; }
+  .slider-small::-moz-range-track { height: 0.5rem; }
+  .slider-small::-webkit-slider-thumb { margin-top: -0.5rem; border-width: 0.3rem; }
+  .slider-small::-moz-range-thumb { border-width: 0.3rem; }
+
+  /* Above the menu, and below reminders. */
+  .focus-full {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow: auto;
+    background:
+      radial-gradient(60rem 36rem at 50% -12%, rgb(165 188 249 / 0.34), transparent 70%),
+      linear-gradient(var(--color-sky), var(--color-dusk) 48%, var(--color-ink));
+  }
+  .focus-full > * { width: 100%; max-width: 70rem; margin-inline: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

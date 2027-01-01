@@ -13,7 +13,7 @@ function Achievement({ achievement, isNew }) {
       <span
         aria-hidden="true"
         className={`grid size-12 shrink-0 place-items-center rounded-full ${
-          earnedAt ? 'bg-linear-to-b from-[#ffe7bf] to-star-deep text-ink' : 'bg-line/60 text-muted'
+          earnedAt ? 'bg-star text-ink' : 'bg-line/60 text-muted'
         }`}
       >
         <Icon className="size-6" />

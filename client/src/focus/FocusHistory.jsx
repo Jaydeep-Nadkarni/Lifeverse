@@ -1,26 +1,32 @@
+import { useState } from 'react';
 import { DayBars } from '../components/DayBars.jsx';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Hint } from '../components/ui.jsx';
+import { Card, Hint, Loading, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 
+const PERIODS = [
+  { value: 7, label: '7 days' },
+  { value: 30, label: '30 days' },
+];
+
 export function FocusHistory({ request }) {
-  const { state, retry } = useResource(request, '/focus/history?days=7');
-  if (state.status === 'loading') return null;
-  if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
+  const [days, setDays] = useState(7);
+  const { state, retry } = useResource(request, `/focus/history?days=${days}`);
   return (
-    <Card aria-label="Last seven days">
-      {state.data.some(({ minutes }) => minutes > 0) ? (
-        <DayBars
-          title="Last seven days"
-          unit="minutes"
-          days={state.data.map(({ localDate, minutes }) => ({ localDate, value: minutes }))}
-        />
-      ) : (
-        <>
-          <h2 className="text-lg font-extrabold">Last seven days</h2>
-          <Hint className="pt-1">No sessions yet.</Hint>
-        </>
-      )}
+    <Card aria-label="Focus per day" className="flex flex-col gap-5">
+      <Segments label="Period" options={PERIODS} value={days} onChange={setDays} />
+      {state.status === 'loading' && <Loading>Loading your days…</Loading>}
+      {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
+      {state.status === 'ready' &&
+        (state.data.some(({ minutes }) => minutes > 0) ? (
+          <DayBars
+            title="Focused time"
+            unit="minutes"
+            days={state.data.map(({ localDate, minutes }) => ({ localDate, value: minutes }))}
+          />
+        ) : (
+          <Hint>No sessions in the last {days} days.</Hint>
+        ))}
     </Card>
   );
 }

@@ -85,7 +85,7 @@ export function AreaCard({ area, minRecorded }) {
   const color = `var(--color-${pillar})`;
   const recorded = completed + partial + skipped;
   return (
-    <Card pillar={pillar} aria-label={`${pillarName(pillar)} score`} className="flex flex-col gap-5">
+    <Card aria-label={`${pillarName(pillar)} score`} className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         <Score value={score} color={color} />
         <div className="min-w-0">

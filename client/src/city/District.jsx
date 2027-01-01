@@ -25,7 +25,7 @@ function LevelBar({ district }) {
 export function DistrictCard({ district, onOpen }) {
   const name = pillarName(district.district);
   return (
-    <Card as="li" pillar={district.district} className="flex flex-col gap-3">
+    <Card as="li" className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <PillarIcon pillar={district.district} />
         <div>
@@ -74,7 +74,7 @@ export function DistrictPanel({ district, city, onBuy, onClose }) {
   }
 
   return (
-    <Card pillar={district.district} aria-label={`${name} district`} className="flex flex-col gap-4">
+    <Card aria-label={`${name} district`} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <PillarIcon pillar={district.district} />
         <div>

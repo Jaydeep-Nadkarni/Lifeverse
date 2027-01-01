@@ -3,7 +3,7 @@ import { ErrorText } from '../components/ui.jsx';
 import { useAction } from '../lib/use-action.js';
 
 // The day in three parts. There is nothing to skip: a part is confirmed, or it is still open.
-export function SessionsControl({ goal, actions }) {
+export function SessionsControl({ goal, pillar, actions }) {
   const { busy, error, run } = useAction();
   const { sessions, title } = goal;
   const checked = sessions.flatMap((part, index) => (part.checked ? [index] : []));
@@ -18,7 +18,10 @@ export function SessionsControl({ goal, actions }) {
 
   return (
     <>
-      <div role="group" aria-label={title} className="grid grid-cols-3 gap-2">
+      <div role="group" aria-label={title}
+        style={{ '--area': `var(--color-${pillar})` }}
+        className="grid grid-cols-3 gap-2"
+      >
         {sessions.map((part, index) => {
           const Icon = part.checked ? Check : Lock;
           return (
@@ -30,7 +33,7 @@ export function SessionsControl({ goal, actions }) {
               onClick={() => toggle(index)}
               className={`flex min-h-16 flex-col items-center justify-center rounded-xl text-sm font-extrabold transition ${
                 part.checked
-                  ? 'bg-wellness text-ink'
+                  ? 'bg-(--area) text-ink'
                   : 'bg-raised text-paper hover:bg-line disabled:text-muted disabled:hover:bg-raised'
               }`}
             >

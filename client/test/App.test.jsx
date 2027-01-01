@@ -17,6 +17,8 @@ const emptyDay = {
     summary: { scheduled: 0, completed: 0, partial: 0, skipped: 0 },
   })),
   tasks: { due: [], overdue: [], completed: 0 },
+  focus: { minutes: 0, totalMinutes: 0 },
+  journal: null,
 };
 const wallet = { coins: 7, xp: 150, level: 2, levelStartsAt: 100, nextLevelAt: 300 };
 const ANSWERS = {

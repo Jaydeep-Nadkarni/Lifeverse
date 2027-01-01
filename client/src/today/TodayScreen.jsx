@@ -7,6 +7,7 @@ import { useResource } from '../lib/use-resource.js';
 import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
 import { GoalRow } from './GoalRow.jsx';
+import { MoodCard } from './MoodCard.jsx';
 
 const areaId = (pillar) => `area-${pillar}`;
 
@@ -60,6 +61,8 @@ export function TodayScreen({ request, user }) {
       clear: (id) => change(`/habits/${id}/records/${localDate}`, { method: 'DELETE' }),
       submitProof: (id, url) => change(`/habits/${id}/proofs`, { method: 'POST', body: { url } }),
       removeProof: (id, proofId) => change(`/habits/${id}/proofs/${proofId}`, { method: 'DELETE' }),
+      saveMood: (body) => change(`/journal/${localDate}`, { method: 'PUT', body }),
+      clearMood: () => change(`/journal/${localDate}`, { method: 'DELETE' }),
       completeTask: (id) =>
         change(`/tasks/${id}`, { method: 'PATCH', body: { status: 'completed' } }),
     };
@@ -68,7 +71,7 @@ export function TodayScreen({ request, user }) {
   if (state.status === 'loading') return <Loading>Loading your day…</Loading>;
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const { today, pillars, tasks } = state.data;
+  const { today, pillars, tasks, journal } = state.data;
   return (
     <div className="flex flex-col gap-5">
       <DayHeader
@@ -82,7 +85,6 @@ export function TodayScreen({ request, user }) {
         {pillars.map(({ pillar, habits: goals }) => (
           <Card
             key={pillar}
-            pillar={pillar}
             id={areaId(pillar)}
             aria-label={pillarName(pillar)}
             className="scroll-mt-4"
@@ -99,7 +101,7 @@ export function TodayScreen({ request, user }) {
                 </Link>
               </p>
             ) : (
-              <ul className="-mb-4 divide-y divide-white/8">
+              <ul className="-mb-4 divide-y divide-line/60">
                 {goals.map((goal) => (
                   <GoalRow
                     key={`${localDate}-${goal.id}`}
@@ -114,6 +116,13 @@ export function TodayScreen({ request, user }) {
           </Card>
         ))}
         <DueTasks tasks={tasks} onComplete={actions.completeTask} />
+        <MoodCard
+          key={localDate}
+          entry={journal}
+          isToday={localDate === today}
+          onSave={actions.saveMood}
+          onClear={actions.clearMood}
+        />
       </div>
     </div>
   );

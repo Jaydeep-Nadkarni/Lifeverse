@@ -3,6 +3,7 @@ import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Hint, Loading, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 import { AreaCard } from './AreaCard.jsx';
+import { MoodHistory } from './MoodHistory.jsx';
 
 const PERIODS = [
   { value: 7, label: '7 days' },
@@ -27,6 +28,7 @@ export function ProgressScreen({ request }) {
               <AreaCard key={area.pillar} area={area} minRecorded={state.data.minRecorded} />
             ))}
           </div>
+          <MoodHistory request={request} days={days} />
           <details className="card rounded-3xl p-5">
             <summary className="font-extrabold">How a score is worked out</summary>
             <Hint className="mt-2 max-w-2xl">
