@@ -17,7 +17,11 @@ function day({ localDate = '2027-01-04', record = null, tasks, goal, journal = n
     localDate,
     today: '2027-01-04',
     pillars: [
-      { pillar: 'health', habits: [{ ...walk, record, ...goal }], summary: { ...none, scheduled: 1 } },
+      {
+        pillar: 'health',
+        habits: [{ ...walk, record, ...goal }],
+        summary: { ...none, scheduled: 1 },
+      },
       { pillar: 'wealth', habits: [], summary: none },
       { pillar: 'career', habits: [], summary: none },
       { pillar: 'wellness', habits: [], summary: none },
@@ -34,7 +38,9 @@ beforeEach(() => {
   request = vi.fn();
   // Cards that load by themselves.
   send = (path, options) =>
-    /^\/(reports|weight|weather)/.test(path) ? Promise.reject(new Error('Not needed')) : request(path, options);
+    /^\/(reports|weight)/.test(path)
+      ? Promise.reject(new Error('Not needed'))
+      : request(path, options);
 });
 afterEach(cleanup);
 
@@ -47,7 +53,8 @@ async function open(first = day()) {
   );
   await screen.findByText('Walk');
 }
-const choice = (name) => within(screen.getByRole('group', { name: 'Walk' })).getByRole('button', { name });
+const choice = (name) =>
+  within(screen.getByRole('group', { name: 'Walk' })).getByRole('button', { name });
 const pressed = (name) => choice(name).getAttribute('aria-pressed');
 
 describe('TodayScreen', () => {
@@ -83,7 +90,9 @@ describe('TodayScreen', () => {
       { method: 'PUT', body: { mood: 4, note: 'Calm' } },
     ]);
     request.mockResolvedValueOnce(null).mockResolvedValueOnce(day());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' }).disabled).toBe(false));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove' }).disabled).toBe(false),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByLabelText('Note')).toBeNull());
     expect(request.mock.calls[5]).toEqual(['/journal/2027-01-04', { method: 'DELETE' }]);
@@ -91,7 +100,9 @@ describe('TodayScreen', () => {
 
   it('records a goal, then clears it when pressed again', async () => {
     await open();
-    request.mockResolvedValueOnce({}).mockResolvedValueOnce(day({ record: { status: 'completed' } }));
+    request
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(day({ record: { status: 'completed' } }));
     fireEvent.click(choice('Done'));
     await waitFor(() => expect(pressed('Done')).toBe('true'));
     expect(request).toHaveBeenCalledWith('/habits/h1/records/2027-01-04', {
@@ -166,7 +177,9 @@ describe('TodayScreen', () => {
   });
 
   it('says why proof was not counted, and keeps the link', async () => {
-    await open(day({ goal: { kind: 'proof', proofs: [], target: { value: 1, unit: 'problems' } } }));
+    await open(
+      day({ goal: { kind: 'proof', proofs: [], target: { value: 1, unit: 'problems' } } }),
+    );
     const field = screen.getByLabelText('Walk: GitHub link');
     const url = 'https://github.com/asha/code/blob/main/a.py';
     fireEvent.change(field, { target: { value: url } });
@@ -180,9 +193,9 @@ describe('TodayScreen', () => {
 
   it('asks before it uses the camera, and explains when it is blocked', async () => {
     const goal = { kind: 'camera', exercise: 'squat', target: { value: 10, unit: 'squats' } };
-    const getUserMedia = vi.fn().mockRejectedValue(
-      Object.assign(new Error('no'), { name: 'NotAllowedError' }),
-    );
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
     vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } });
     await open(day({ goal }));
     fireEvent.click(screen.getByRole('button', { name: 'Walk: start the camera' }));

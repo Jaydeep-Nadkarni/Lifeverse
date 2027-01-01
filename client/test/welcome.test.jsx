@@ -7,7 +7,6 @@ import { DateField } from '../src/fields/DateField.jsx';
 import { Select } from '../src/fields/Select.jsx';
 import { InviteScreen } from '../src/invites/InviteScreen.jsx';
 import { DayHeader } from '../src/today/DayHeader.jsx';
-import { Weather } from '../src/today/Weather.jsx';
 import { WelcomeScreen } from '../src/welcome/WelcomeScreen.jsx';
 import { choose, shown } from './fields.js';
 
@@ -113,21 +112,11 @@ it('greets by first name, writes the date out, and has a bar for tasks but not f
     })),
     tasks: { due: [{ id: 't' }], overdue: [], completed: 1 },
   };
-  let weather = { place: null, now: null };
-  const london = { name: 'London', latitude: 51.5, longitude: -0.1 };
-  request.mockImplementation(async (path) =>
-    path === '/weather' ? weather : [{ id: 1, region: 'England', ...london }],
-  );
-  const onSave = vi.fn(async () => {
-    weather = { place: 'London', now: { kind: 'rain', celsius: 8, isDay: true } };
-  });
   render(
     <MemoryRouter>
       <DayHeader
         name="Asha"
         day={day}
-        request={request}
-        onSave={onSave}
         withPicture={false}
         withTimer={false}
         onGoTo={() => {}}
@@ -139,39 +128,6 @@ it('greets by first name, writes the date out, and has a bar for tasks but not f
   expect(screen.getByText('Monday, 4 January 2027')).toBeTruthy();
   expect(screen.getByText('Tasks')).toBeTruthy();
   expect(screen.queryByText('Wealth')).toBeNull();
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Add your city' }));
-  fireEvent.change(screen.getByLabelText('City'), { target: { value: 'London' } });
-  press('Search');
-  fireEvent.click(await screen.findByRole('button', { name: /London/ }));
-  expect(await screen.findByRole('button', { name: /^Rain, 8 °C in London/ })).toBeTruthy();
-  expect(onSave).toHaveBeenCalledWith({ place: london });
-});
-
-it('takes the weather from where the user is, and follows along once that is allowed', async () => {
-  const coords = { latitude: 18.5204, longitude: 73.8567 };
-  const geolocation = { getCurrentPosition: vi.fn((found) => found({ coords })) };
-  const permission = { state: 'prompt' };
-  vi.stubGlobal('navigator', { geolocation, permissions: { query: async () => permission } });
-  const place = { name: 'your area', latitude: 18.5, longitude: 73.9, live: true };
-  const onSave = vi.fn().mockResolvedValue(undefined);
-  request.mockResolvedValue({ place: null, now: null });
-  render(<Weather request={request} saved={null} onSave={onSave} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Add your city' }));
-  press('Use my location');
-  await waitFor(() => expect(onSave).toHaveBeenCalledWith({ place }));
-  cleanup();
-
-  // Opening the page never makes the browser ask.
-  const before = { ...place, latitude: 51.5 };
-  render(<Weather request={request} saved={before} onSave={onSave} />);
-  await screen.findByRole('button', { name: 'Add your city' });
-  expect(geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
-  cleanup();
-  permission.state = 'granted';
-  render(<Weather request={request} saved={before} onSave={onSave} />);
-  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
-  vi.unstubAllGlobals();
 });
 
 it('has a menu page with every other page on it', () => {

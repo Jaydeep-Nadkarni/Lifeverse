@@ -23,8 +23,6 @@ import { createReelsRoutes } from './modules/reels/routes.js';
 import { createRewardRoutes } from './modules/rewards/routes.js';
 import { createTaskRoutes } from './modules/tasks/routes.js';
 import { createUserRoutes } from './modules/users/routes.js';
-import { createWeather } from './modules/weather/open-meteo.js';
-import { createWeatherRoutes } from './modules/weather/routes.js';
 import { createWeightRoutes } from './modules/weight/routes.js';
 
 export function createApp({
@@ -33,7 +31,6 @@ export function createApp({
   corsOrigins,
   verifyGoogleCredential,
   coachModel,
-  weather = createWeather(),
   trustProxyHops = 0,
 }) {
   const app = express();
@@ -82,7 +79,6 @@ export function createApp({
   api.use(createCityRoutes());
   api.use(createReelsRoutes());
   api.use(createWeightRoutes());
-  api.use(createWeatherRoutes({ weather }));
   api.use(createFitnessRoutes({ model: coachModel }));
   api.use(createReportRoutes({ model: coachModel }));
   api.use(createCoachRoutes({ model: coachModel }));

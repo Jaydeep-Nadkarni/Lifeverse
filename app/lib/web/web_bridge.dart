@@ -224,7 +224,6 @@ class WebBridge {
     'reminders' =>
       input['action'] == 'set' ? await _reminders.set(input['options']) : await _reminders.status(),
     'wake' => await _askDevice<Map<Object?, Object?>>('wake', input['action']),
-    'location' => await _askDevice<Map<Object?, Object?>>('location', input['ask'] == true),
     'screens' => await _screens(input['action']),
     'saveFile' => await _channel.invokeMethod<bool>('saveFile', input),
     'exit' => await _done(SystemNavigator.pop()),

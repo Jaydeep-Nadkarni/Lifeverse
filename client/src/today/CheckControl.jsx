@@ -13,13 +13,13 @@ export function CheckControl({ goal, pillar, actions }) {
   const { busy, error, run } = useAction();
   const current = goal.record?.status;
   const choose = (status) =>
-    run(() =>
-      status === current ? actions.clear(goal.id) : actions.save(goal.id, { status }),
-    );
+    run(() => (status === current ? actions.clear(goal.id) : actions.save(goal.id, { status })));
 
   return (
     <>
-      <div role="group" aria-label={goal.title}
+      <div
+        role="group"
+        aria-label={goal.title}
         style={{ '--area': `var(--color-${pillar})` }}
         className="grid grid-cols-3 gap-2"
       >

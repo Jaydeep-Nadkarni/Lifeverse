@@ -21,17 +21,14 @@ private const val NOTIFICATION_REQUEST = 1
 private const val CAMERA_REQUEST = 2
 private const val FILE_REQUEST = 3
 private const val PICTURE_REQUEST = 4
-private const val PLACE_REQUEST = 5
 
 class MainActivity : FlutterActivity() {
     private val focusAlert by lazy { FocusAlert(applicationContext) }
     private val reminders by lazy { Reminders(applicationContext) }
     private val wakeTime by lazy { WakeTime(this) }
-    private val phonePlace by lazy { PhonePlace(applicationContext) }
 
     // The call that made the system ask, and what to answer it with.
     private var waitingForPermission: Pair<MethodChannel.Result, () -> Any>? = null
-    private var waitingForPlace: MethodChannel.Result? = null
     private var waitingForCamera: PermissionRequest? = null
     private var waitingForPicture: ValueCallback<Array<Uri>>? = null
     private var fileToSave: Pair<String, MethodChannel.Result>? = null
@@ -45,7 +42,6 @@ class MainActivity : FlutterActivity() {
                 "openedPath" -> result.success(OpenApp.takePath(intent))
                 "packedScreens" -> result.success(packedScreens(this))
                 "wake" -> result.success(wakeTime.answer(call.arguments as String))
-                "location" -> findPlace(ask = call.arguments as Boolean, result)
                 else -> result.notImplemented()
             }
         }
@@ -140,23 +136,11 @@ class MainActivity : FlutterActivity() {
             waitingForCamera = null
         }
         if (requestCode == NOTIFICATION_REQUEST) answerPermission()
-        if (requestCode == PLACE_REQUEST) {
-            waitingForPlace?.let { phonePlace.find(it::success) }
-            waitingForPlace = null
-        }
     }
 
     private fun answerPermission() {
         waitingForPermission?.let { (result, status) -> result.success(status()) }
         waitingForPermission = null
-    }
-
-    /** Asks the user only when they pressed the button for it. */
-    private fun findPlace(ask: Boolean, result: MethodChannel.Result) {
-        if (!ask || phonePlace.isAllowed) return phonePlace.find(result::success)
-        waitingForPlace?.success(mapOf("status" to "denied"))
-        waitingForPlace = result
-        requestPermissions(arrayOf(PhonePlace.PERMISSION), PLACE_REQUEST)
     }
 
     override fun onResume() {

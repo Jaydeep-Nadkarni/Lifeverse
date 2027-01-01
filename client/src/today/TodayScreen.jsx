@@ -55,7 +55,7 @@ const NoGoals = ({ isToday }) => (
   </Card>
 );
 
-export function TodayScreen({ request, user, onSave }) {
+export function TodayScreen({ request, user }) {
   const navigate = useNavigate();
   // null means today, whatever day that is for the user when the page loads.
   const [date, setDate] = useState(null);
@@ -105,10 +105,7 @@ export function TodayScreen({ request, user, onSave }) {
     <div className="flex flex-col gap-5">
       <DayHeader
         name={user.displayName.trim().split(/\s+/)[0]}
-        place={user.place}
         day={state.data}
-        request={request}
-        onSave={onSave}
         withPicture={isShown('picture')}
         withTimer={isShown('timer')}
         onGoTo={(next) => setDate(next === today ? null : next)}

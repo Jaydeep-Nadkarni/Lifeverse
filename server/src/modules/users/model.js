@@ -53,15 +53,6 @@ const userSchema = new mongoose.Schema(
       min: HEIGHT_CM.min,
       max: HEIGHT_CM.max,
     },
-    // Where the weather on the Today page is from. Chosen by the user, never looked up by itself.
-    place: {
-      type: new mongoose.Schema(
-        // `live` places follow where the user is.
-        { name: String, latitude: Number, longitude: Number, live: Boolean },
-        { _id: false },
-      ),
-      default: null,
-    },
     weightUnit: { type: String, enum: WEIGHT_UNITS, default: 'kg' },
     // Cards of the Today page that are switched off.
     hiddenCards: { type: [{ type: String, enum: CARDS }], default: [] },

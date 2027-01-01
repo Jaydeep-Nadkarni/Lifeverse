@@ -77,7 +77,6 @@ beforeEach(() => {
     request: ({ path }) => {
       if (path.startsWith('/dashboard')) return day;
       if (path === '/rewards') throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
-      if (path === '/weather') return { place: null, now: null };
       if (path.startsWith('/weight')) return { current: null, days: [] };
       if (['/me/stats', '/achievements'].includes(path))
         throw { code: 'UNREACHABLE', message: 'Cannot reach LIFEVERSE.' };
@@ -377,22 +376,4 @@ it('has the phone give the alert and save the file', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
   await waitFor(() => expect(named('saveFile')).toHaveLength(1));
   expect(named('saveFile')[0].input.name).toBe('lifeverse-2027-01-04.json');
-});
-
-it('asks the phone where it is, and says when the app is too old for that', async () => {
-  open();
-  fireEvent.click(await screen.findByRole('button', { name: 'Add your city' }));
-  answers.location = () => {
-    throw { code: 'NOT_FOUND', message: 'This app does not know "location".' };
-  };
-  const locate = screen.getByRole('button', { name: 'Use my location' });
-  fireEvent.click(locate);
-  expect((await screen.findByRole('alert')).textContent).toMatch(/newest LIFEVERSE app/);
-
-  answers.location = () => ({ status: 'found', latitude: 18.5204, longitude: 73.8567 });
-  fireEvent.click(locate);
-  await waitFor(() => expect(named('updateProfile')).toHaveLength(1));
-  const place = { name: 'your area', latitude: 18.5, longitude: 73.9, live: true };
-  expect(named('updateProfile')[0].input).toEqual({ place });
-  expect(named('location').map(({ input }) => input)).toEqual([{ ask: true }, { ask: true }]);
 });

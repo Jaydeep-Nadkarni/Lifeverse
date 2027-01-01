@@ -18,7 +18,9 @@ export function SessionsControl({ goal, pillar, actions }) {
 
   return (
     <>
-      <div role="group" aria-label={title}
+      <div
+        role="group"
+        aria-label={title}
         style={{ '--area': `var(--color-${pillar})` }}
         className="grid grid-cols-3 gap-2"
       >

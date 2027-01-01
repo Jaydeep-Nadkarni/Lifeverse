@@ -9,8 +9,6 @@
     <!-- Counting exercises. The pictures stay on the phone. Asked for when it starts. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
-    <!-- The weather where the user is. Only roughly, and asked for when they want it. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Noticing when the user got up. Only the user can give it, in the phone's settings. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"

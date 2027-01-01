@@ -43,10 +43,7 @@ function SignedIn({ session, banner }) {
       <CoinPop gain={gain} onDone={dismissGain} />
       <Routes>
         <Route element={<AppLayout wallet={wallet} onSignOut={session.signOut} banner={banner} />}>
-          <Route
-            index
-            element={<TodayScreen request={request} user={user} onSave={session.updateProfile} />}
-          />
+          <Route index element={<TodayScreen request={request} user={user} />} />
           <Route path="focus" element={<FocusScreen request={request} />} />
           <Route path="rewards" element={<RewardsScreen request={request} />} />
           <Route path="tasks" element={<TasksScreen request={request} />} />
