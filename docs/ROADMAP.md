@@ -27,7 +27,7 @@ All built, and real Google sign-in works on the web.
 
 ## M2 progress
 
-Built: Google sign-in, Today, habits, tasks, focus, rewards and profile on Android, offline use of Today and tasks, and an alert when a focus session ends. Still open: the S2 tests of that alert on a phone, sending an offline change from a phone (checked only on the computer), and a release signing key. Real Google sign-in works on a phone.
+Built: the whole website inside the Android app (see `ARCHITECTURE.md`), with Google sign-in, offline use of Today and tasks, and an alert when a focus session ends. Still open: the S2 tests of that alert, and a release signing key for the Play Store.
 
 ## M3 progress
 
@@ -41,11 +41,15 @@ Built on server and web: six kinds of daily goals with optional 1% growth, score
 - Reminders work only while the website is open in a tab.
 - Rep counting was tested with made-up body positions and a stand-in video, not with a real person yet.
 
-Still open on Android: all of these. The app shows the new kinds of goals as plain ones, and the server refuses a simple tick for them.
+The Android app has all of these. Reminders of tasks also show there only while it is open.
+
+## M7 progress
+
+Built in the Android app: counting Instagram Reels and YouTube Shorts, and closing them at a limit the user sets. See S1 for what is open.
 
 ## Feasibility spikes
 
-**None of these is solved.** Each spike is a throwaway test on a physical Android phone with written results. The dependent milestone does not start until its spike has an answer.
+Each spike is a throwaway test on a physical Android phone with written results. The dependent milestone does not start until its spike has an answer.
 
 ### S1 — Reels detection and restriction (highest risk)
 
@@ -53,7 +57,10 @@ Still open on Android: all of these. The app shows the new kinds of goals as pla
 - Finer detection would need an AccessibilityService reading other apps' screens. It would break whenever those apps change their layout, so any count is an estimate.
 - Policy: a non-accessibility app must show a separate in-app disclosure, obtain consent and complete a Play Console declaration with a video. Google also prohibits using the API to autonomously initiate, plan and execute actions. We found no explicit Google ruling on blockers or wellbeing apps, so approval is uncertain. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10964491?hl=en)
 - Test: usage-access accuracy against a stopwatch; whether a short-video screen can be recognised in two apps; false positives; battery cost.
-- Fallback: per-app time limits and self-set reminders using usage access only. M7 must be useful with the fallback alone.
+- Decided: an accessibility service limited to Instagram and YouTube. It recognises the player by the names of its parts, which both installed versions have (Instagram 461, YouTube 21.51).
+- Measured on an emulator (Android 15) with a stand-in for Instagram that has the same part names: 1 opened, 4 swiped, comments scrolled, 1 seen again and 1 new gave exactly 6. The home feed was not counted. With limit 0 the player closed at once and the feed still worked.
+- Still open: the real apps, a limit that runs out while watching, and battery cost. For the Play Store also the declaration and the video.
+- Fallback, not built: per-app time limits and self-set reminders using usage access only.
 
 ### S2 — Background reliability
 
@@ -66,14 +73,13 @@ Still open on Android: all of these. The app shows the new kinds of goals as pla
 ### S3 — Pose estimation
 
 - Google provides Pose Landmarker for Android natively. [Android guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/android) Flutter plugins exist for MediaPipe and for ML Kit ([`google_mlkit_pose_detection`](https://pub.dev/packages/google_mlkit_pose_detection)), but they are community packages and we have not tested any.
-- Leading option: a small Kotlin module of our own (CameraX plus MediaPipe) that sends only rep counts and confidence to Dart. This keeps camera frames off the platform channel.
-- On the web this is answered: MediaPipe runs in the browser (see `ARCHITECTURE.md`).
+- Decided: MediaPipe runs inside the page, on the web and in the app alike (see `ARCHITECTURE.md`). If that proves too slow on phones, the alternative is a small Kotlin module of our own (CameraX plus MediaPipe).
 - Test: frame rate, heat over 10 minutes, and count accuracy for squats and push-ups against a manual count, in good and poor light.
 
 ### S4 — 3D city renderer
 
 - Candidates: [`thermion`](https://github.com/nmfisher/thermion) (wraps the Filament engine; its Android build is arm64 only), [`flutter_scene`](https://pub.dev/packages/flutter_scene) (built on Flutter's own renderer, still marked early preview), Three.js in a WebView, and Unity as an embedded module.
-- Decided for the web: Three.js. Android is still open. Three.js in a WebView is the only candidate that could share one scene between web and Android, but its performance on mid-range phones is unproven.
+- Decided: Three.js, on the web and in the app's WebView. It is the only candidate that shares the scenes.
 - Test: the same 200-building scene on a mid-range phone. Record frame rate, memory, app-size increase, start-up time and behaviour when leaving and returning to the screen.
 - Unity is considered only if the others miss the target, as `CLAUDE.md` requires a documented reason.
 

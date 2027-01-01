@@ -34,7 +34,7 @@ LIFEVERSE is a personal life operating system for Android and web. Real-world ac
 | Growth | Score per pillar and every goal day by day | M4 |
 | City | Four districts grown by progress | M5 |
 | AI Coach | Explains, and sets up and adjusts goals and tasks by itself within limits | M6 |
-| Digital wellbeing | Usage insight, optional limits | M7 |
+| Digital wellbeing | In the Android app: an estimate of Reels and Shorts watched, and closing them at a limit the user sets | M7 |
 | Fitness | On-device rep counting | M8 |
 
 ## First vertical slice (M1)

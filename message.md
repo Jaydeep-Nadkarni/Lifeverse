@@ -8,7 +8,7 @@
 - **Product:** LIFEVERSE
 - **Platforms:** Android app + responsive web app
 - **Web:** React, Vite, Tailwind, JSX
-- **Android:** Flutter, Dart; Kotlin through platform channels where required
+- **Android:** Flutter, Dart; Kotlin through platform channels where required. Its screens are the website's own, packed into the app
 - **Backend:** Node.js, Express, MongoDB/Mongoose
 - **Primary AI/implementation lead:** Claude Opus
 - **Collaborator:** Codex
@@ -45,13 +45,15 @@ Before editing, agents must update this table with a narrow task and owned paths
 - Use Express + MongoDB/Mongoose for backend.
 - Use Google OAuth for sign-in, not Firebase. Decided by the user on 2026-12-31. The server issues its own 30-day sessions.
 - Three self-contained folders: `server/`, `client/` (React web) and `app/` (Flutter). Each has its own dependencies and env. No npm workspaces, no root `package.json`, no `apps/` or `packages/`. Decided by the user on 2026-12-31.
+- The Android app shows the website's screens, packed into the APK, in a WebView inside Flutter. Decided on 2027-01-01, after the user asked for exactly the website's look and skeletons. Gain: one set of screens, always the same. Cost: 3D and lists depend on the phone's WebView (version 111 or newer), and the Flutter screens were removed. Sign-in, offline use, the focus alert and Reels stay native.
 - Start as a modular monolith.
 - Keep 3D city renderer isolated behind an interface; choose implementation after a small feasibility spike.
 - Claude is primary; Codex collaborates through bounded tasks and this file.
 
 ## Current blockers
 
-- Real Google sign-in works on the web (the user signed in on 2026-12-31). On Android it is untested.
+- The website's address `https://lifeverse-web.onrender.com` must be added to the Google web client's JavaScript origins by the user.
+- Google Play would need its own signing key, and a declaration and video for the accessibility service.
 
 ## Handoff log
 
@@ -205,5 +207,15 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Result: Merged into `main` with the user's OK. Live at https://lifeverse-glfv.onrender.com, database connected.
 - Blockers: None. The free plan sleeps after quiet minutes.
 - Next action: Host the website, then add its address to `CORS_ORIGINS` on Render and to the Google client.
+
+## 2027-01-01 16:46 — CLAUDE — REVIEW_REQUIRED
+- Task: Count and close Reels and Shorts, an app icon, the website's exact screens in the app, and an APK for the live server.
+- Files: `app/lib/**`, `app/test/**`, `app/android/app/**`, `client/src/{phone,reels,components,skeletons}/**`, `client/src/{App.jsx,index.css}`, `client/vite.config.js`, `client/test/phone.test.jsx`, docs.
+- Decisions: See the decisions log for the WebView. The page never gets the session token; it asks the app. Reels uses an accessibility service limited to Instagram and YouTube, off until the user agrees and switches it on. Only daily totals are kept, on the phone. The Coach cannot reach it. Counts are called an estimate.
+- Checks: client lint and 83 tests, `flutter analyze` and 28 tests, Kotlin unit tests, release build. Seen on an emulator with made-up data: icon, sign-in page, Today, menu, Coach, typing, back button, camera permission and picture. The Reels numbers, offline notice and settings were seen in a browser with a stand-in phone.
+- Fixed on the way: in new browsers `window.scrollTo` returns a promise, and the page went blank because an effect returned it. The old WebView on the emulator did not show this. A test covers it.
+- Not tested: the app on a real phone, real Google sign-in in this version, the real Instagram and YouTube apps, counting exercise in the app, losing the connection on a device, saving the data file. The emulator stalled while drawing 3D without a graphics chip, so speed is unknown.
+- Blockers: None.
+- Next action: The user opens the app on the phone and turns Reels on. Merge to `main` only with the user's OK.
 
 <!-- HANDOFF_ENTRIES_END -->

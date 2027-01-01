@@ -157,9 +157,7 @@ District levels and buildings are worked out from the XP of each pillar and neve
 | coachproposals | suggestions waiting for a yes, valid for 24 hours |
 | coachlogs | append-only record of every tool request, also refused ones |
 
-## Later outlines
+## Not stored here
 
-| Collection | Milestone | Key constraint |
-|---|---|---|
-| usagesummaries | M7 | daily totals only, no screen content |
+Reels and Shorts totals stay on the phone.
 
