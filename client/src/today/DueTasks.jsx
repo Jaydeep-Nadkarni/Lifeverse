@@ -1,5 +1,7 @@
+import { ListTodo } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Card, ErrorText } from '../components/ui.jsx';
 import { formatDate } from '../lib/dates.js';
 
 function DueTask({ task, overdue, onComplete }) {
@@ -18,27 +20,25 @@ function DueTask({ task, overdue, onComplete }) {
   }
 
   return (
-    <li className="py-2">
+    <li className="py-2.5">
       <label className="flex items-start gap-3">
         <input
           type="checkbox"
           checked={busy}
           disabled={busy}
           onChange={complete}
-          className="mt-1 size-4"
+          className="mt-0.5 size-5 accent-star"
         />
-        <span className="min-w-0 break-words">
+        <span className="min-w-0 font-bold break-words">
           {task.title}
           {overdue && (
-            <span className="block text-sm text-slate-600">From {formatDate(task.dueDate)}</span>
+            <span className="block text-sm font-semibold text-muted">
+              From {formatDate(task.dueDate)}
+            </span>
           )}
         </span>
       </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      <ErrorText>{error}</ErrorText>
     </li>
   );
 }
@@ -46,20 +46,25 @@ function DueTask({ task, overdue, onComplete }) {
 export function DueTasks({ tasks, onComplete }) {
   const { due, overdue, completed } = tasks;
   return (
-    <section aria-label="Tasks">
-      <div className="flex items-baseline justify-between border-b border-slate-200 pb-1">
-        <h2 className="font-semibold">Tasks</h2>
-        {completed > 0 && <p className="text-sm text-slate-600">{completed} completed</p>}
+    <Card aria-label="Tasks">
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-2xl bg-raised text-muted">
+          <ListTodo className="size-5" strokeWidth={2.5} />
+        </span>
+        <h2 className="text-lg font-extrabold">Tasks</h2>
+        {completed > 0 && (
+          <p className="ml-auto text-sm font-bold text-muted">{completed} completed</p>
+        )}
       </div>
       {due.length + overdue.length === 0 ? (
-        <p className="py-2 text-sm text-slate-600">
+        <p className="pt-3 font-semibold text-muted">
           Nothing due.{' '}
-          <Link to="/tasks" className="font-medium underline">
+          <Link to="/tasks" className="font-extrabold underline">
             See all tasks
           </Link>
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="mt-1 divide-y divide-line">
           {overdue.map((task) => (
             <DueTask key={task.id} task={task} overdue onComplete={onComplete} />
           ))}
@@ -68,6 +73,6 @@ export function DueTasks({ tasks, onComplete }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

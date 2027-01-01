@@ -42,23 +42,58 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | DELETE | `/auth/session` | Signs out the current session. 204. |
 | GET | `/me` | `{ id, displayName, timezone, createdAt }` |
 | PATCH | `/me` | `displayName` (1–80 characters) and/or `timezone` (IANA name). Returns the profile. |
-| GET | `/habits` | Active habits. `?includeArchived=true` adds archived ones. |
-| POST | `/habits` | `pillar`, `title`, `schedule.daysOfWeek`, optional `target` and `startDate` (default today). 409 above 100 active habits. |
-| PATCH | `/habits/:habitId` | Any of those fields, or `archived` |
-| PUT | `/habits/:habitId/records/:localDate` | `status`, optional `value`. Replaces the day's record, so retries are safe. Future dates return 400. |
+| GET | `/me/export` | Everything stored about the user |
+| DELETE | `/me` | Deletes the account and all its data for good |
+| GET | `/habits` | Active goals. `?includeArchived=true` adds archived ones. |
+| POST | `/habits` | `pillar`, `title`, `schedule`, optional `kind`, `exercise`, `target`, `grows`, `growthLimit`, `private`, `startDate` (default today). 409 above 100 active goals. |
+| POST | `/habits/starter` | Adds the first goals. Works once per user; later calls add nothing. |
+| PATCH | `/habits/:habitId` | Any of those fields except `kind` and `exercise`, or `archived` |
+| PUT | `/habits/:habitId/records/:localDate` | See "Goals" below. Replaces the day's record, so retries are safe. Future dates return 400. |
 | DELETE | `/habits/:habitId/records/:localDate` | Returns the day to "not recorded". 204 even if absent. |
-| GET | `/tasks` | `?status=open|completed&cursor=&limit=` (default 50, up to 100). Newest first. Returns `{ tasks, nextCursor }`. |
-| POST | `/tasks` | `title`, optional `notes`, `pillar`, `dueDate`, `clientId` (UUID). Repeating a `clientId` returns the first task with 200 instead of 201. |
-| PATCH | `/tasks/:taskId` | Any of those except `clientId`, plus `status`. `null` clears `pillar` or `dueDate`. |
-| DELETE | `/tasks/:taskId` | 204, or 404 if absent |
+| POST | `/habits/:habitId/proofs` | `url` of a public GitHub file, folder or commit. Returns `{ accepted, problem, comment }`. 409 if the same code already counted. 503 if the check is unavailable; then nothing is counted. |
+| DELETE | `/habits/:habitId/proofs/:proofId` | Takes a proof back. 204. |
+| GET | `/tasks` | `?status=open\|completed&cursor=&limit=` (default 50, up to 100). Newest first, with `subtasks` inside. Returns `{ tasks, nextCursor }`. |
+| GET | `/tasks/reminders` | Open tasks with a time that is due soon |
+| POST | `/tasks` | `title`, optional `notes`, `pillar`, `dueDate`, `dueTime` (`HH:MM`), `parentId`, `clientId` (UUID). Repeating a `clientId` returns the first task with 200 instead of 201. |
+| PATCH | `/tasks/:taskId` | Any of those except `clientId` and `parentId`, plus `status`. `null` clears `pillar`, `dueDate` or `dueTime`. |
+| DELETE | `/tasks/:taskId` | Deletes it with its steps. 204, or 404 if absent. |
 | GET | `/dashboard` | `?date=` defaults to today in the user's timezone |
+| GET | `/progress` | `?days=7\|30`. Per area `score` (null below `minRecorded` records), `previousScore`, `counts` and its `goals` day by day. |
 | GET | `/focus` | `{ active, minutesToday, rewardLimitMinutes, recent }`. `active` is a session or null, with `remainingMs`. Closes a session whose time has run out. |
-| POST | `/focus/sessions` | `pillar`, `plannedMinutes` (5–120). 409 if one is already running. |
+| GET | `/focus/history` | `?days=`. Minutes and sessions per day. |
+| POST | `/focus/sessions` | `plannedMinutes` (5–120), optional `pillar`. 409 if one is already running. |
 | POST | `/focus/sessions/:sessionId/finish` | Stops it and returns `minutes`, `coins` and `xp`. Repeating it changes nothing. |
 | GET | `/rewards` | `{ coins, xp, level, levelStartsAt, nextLevelAt }` |
 | GET | `/rewards/history` | `?cursor=&limit=` (default 30, up to 100). Newest first. Returns `{ entries, nextCursor }`. |
+| GET | `/achievements` | All achievements with progress, and which are earned |
+| GET | `/city` | Districts with level, buildings and decorations, and the shop |
+| POST | `/city/decorations` | `clientId`, `district`, `type`. Spends coins. |
+| GET | `/coach` | Settings, conversation, waiting suggestions, messages left today and a summary of the week |
+| PATCH | `/coach/settings` | `enabled`, `autoGoals`, `autoTasks` |
+| POST | `/coach/messages` | Sends one message. 20 a day. |
+| DELETE | `/coach/messages` | Clears the conversation. The log of actions stays. |
+| POST | `/coach/proposals/:id/approve`, `…/reject` | Answers a suggestion, once |
+| GET | `/coach/log` | Everything the Coach did or tried to do |
+| POST | `/coach/log/:entryId/undo` | Takes one action back |
 
 Everything except the health routes and `POST /auth/google` requires `Authorization: Bearer <token>`.
+
+### Goals
+
+The path says `habits`, people see "goals". The `kind` decides how a day is recorded with `PUT`:
+
+| `kind` | Measured by | Body |
+|---|---|---|
+| `check` | Yes or no | `status`: `completed`, `partial` or `skipped` |
+| `count` | A number per day | `value` |
+| `amount` | Adding up to one total | `value` added that day |
+| `camera` | Counted repetitions; `exercise` is `push_up` or `squat` | `value`, `source: "camera"` |
+| `sessions` | Three check-ins: 00–08, 08–16, 16–24 | `sessions`, such as `[0, 2]`. A part cannot be confirmed before it starts, and cannot be skipped. |
+| `proof` | Accepted GitHub links | Only through `/proofs`. A plain `PUT` returns 409. |
+
+- `schedule.daysOfWeek` lists ISO weekdays. `schedule.timesPerWeek` (1–6) means any of those days until done that often in the week.
+- `grows: true` (kinds `check`, `count` and `camera`) makes the target 1% bigger for each day on which it was met, up to `growthLimit` or three times the start.
+- `private: true` keeps a goal away from the Coach.
 
 ### Dashboard response
 
@@ -68,11 +103,12 @@ Everything except the health routes and `POST /auth/google` requires `Authorizat
     "localDate": "2027-01-04",
     "today": "2027-01-04",
     "timezone": "Asia/Kolkata",
+    "needsStarterGoals": false,
     "pillars": [
       {
         "pillar": "health",
         "habits": [
-          { "id": "…", "title": "Walk", "target": { "value": 30, "unit": "minutes" }, "scheduled": true, "record": null }
+          { "id": "…", "title": "Push-ups", "kind": "camera", "exercise": "push_up", "target": { "value": 10, "unit": "push-ups" }, "grows": true, "scheduled": true, "record": null }
         ],
         "summary": { "scheduled": 1, "completed": 0, "partial": 0, "skipped": 0, "notRecorded": 1 }
       }
@@ -82,4 +118,4 @@ Everything except the health routes and `POST /auth/google` requires `Authorizat
 }
 ```
 
-All four pillars are always present. A habit appears if it was scheduled that day or has a record. There is no score in M1: the formula is a product decision that belongs with rewards in M3.
+All four pillars are always present. A goal appears if it was scheduled that day or has a record. Depending on its kind it also has `total`, `week`, `sessions` or `proofs`.

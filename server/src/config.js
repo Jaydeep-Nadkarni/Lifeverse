@@ -31,13 +31,22 @@ const schema = z
       .string()
       .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, 'must end with .apps.googleusercontent.com')
       .optional(),
+    GROQ_API_KEY: z
+      .string()
+      .regex(/^gsk_\w{20,}$/, 'must be a key from console.groq.com, which starts with gsk_')
+      .optional(),
+    GROQ_MODEL: z.string().optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
     for (const name of ['MONGODB_URI', 'CORS_ORIGINS', 'GOOGLE_CLIENT_ID']) {
       if (!env[name]) {
-        context.addIssue({ code: 'custom', path: [name], message: 'is required in production' });
+        context.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'is required in production',
+        });
       }
     }
   });
@@ -48,17 +57,20 @@ export function loadConfig(env) {
   const result = schema.safeParse(filled);
   if (!result.success) {
     // Names and rules only: the values may contain credentials.
-    const problems = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    const problems = result.error.issues.map(
+      (issue) => `${issue.path.join('.')}: ${issue.message}`,
+    );
     throw new Error(`Invalid environment configuration\n${problems.join('\n')}`);
   }
-  const { PORT, LOG_LEVEL, MONGODB_URI, CORS_ORIGINS, GOOGLE_CLIENT_ID, TRUST_PROXY_HOPS } =
-    result.data;
+  const { data } = result;
   return Object.freeze({
-    port: PORT,
-    logLevel: LOG_LEVEL,
-    mongodbUri: MONGODB_URI ?? 'mongodb://127.0.0.1:27017/lifeverse',
-    corsOrigins: CORS_ORIGINS ?? ['http://localhost:5173'],
-    googleClientId: GOOGLE_CLIENT_ID,
-    trustProxyHops: TRUST_PROXY_HOPS,
+    port: data.PORT,
+    logLevel: data.LOG_LEVEL,
+    mongodbUri: data.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/lifeverse',
+    corsOrigins: data.CORS_ORIGINS ?? ['http://localhost:5173'],
+    googleClientId: data.GOOGLE_CLIENT_ID,
+    groqApiKey: data.GROQ_API_KEY,
+    groqModel: data.GROQ_MODEL,
+    trustProxyHops: data.TRUST_PROXY_HOPS,
   });
 }

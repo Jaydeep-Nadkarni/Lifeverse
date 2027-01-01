@@ -1,105 +1,119 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { addDays, formatDate } from '../lib/dates.js';
+import { Card, Loading, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
+import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
-import { HabitRow } from './HabitRow.jsx';
+import { GoalRow } from './GoalRow.jsx';
 
-const ARROW = 'rounded-md p-2 hover:bg-slate-100 disabled:opacity-30';
+const areaId = (pillar) => `area-${pillar}`;
 
-function describeSummary({ scheduled, completed, partial }) {
-  if (scheduled === 0 && completed + partial === 0) return null;
-  return `${completed} done${partial > 0 ? `, ${partial} partly` : ''} · ${scheduled} planned`;
+function goToArea(pillar) {
+  if (!pillar) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior = calm ? 'auto' : 'smooth';
+  document.getElementById(areaId(pillar))?.scrollIntoView({ behavior, block: 'start' });
 }
 
-export function TodayScreen({ request }) {
+// The buildings on the worlds are only decoration here, so the day works without them too.
+function useCity(request) {
+  const [city, setCity] = useState(null);
+  useEffect(() => {
+    let current = true;
+    request('/city')
+      .then((data) => current && setCity(data))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [request]);
+  return city;
+}
+
+export function TodayScreen({ request, user }) {
   // null means today, whatever day that is for the user when the page loads.
   const [date, setDate] = useState(null);
-  const path = date ? `/dashboard?date=${date}` : '/dashboard';
-  const { state, reload, retry } = useResource(request, path);
+  // New users get a first set of goals before their day is shown.
+  const load = useCallback(
+    async (path) => {
+      const day = await request(path);
+      if (!day.needsStarterGoals) return day;
+      await request('/habits/starter', { method: 'POST' });
+      return request(path);
+    },
+    [request],
+  );
+  const { state, reload, retry } = useResource(load, date ? `/dashboard?date=${date}` : '/dashboard');
+  const city = useCity(request);
+  const localDate = state.data?.localDate;
 
-  if (state.status === 'loading') return <p role="status">Loading your day…</p>;
+  const actions = useMemo(() => {
+    const change = async (path, options) => {
+      const result = await request(path, options);
+      reload();
+      return result;
+    };
+    return {
+      save: (id, body) => change(`/habits/${id}/records/${localDate}`, { method: 'PUT', body }),
+      clear: (id) => change(`/habits/${id}/records/${localDate}`, { method: 'DELETE' }),
+      submitProof: (id, url) => change(`/habits/${id}/proofs`, { method: 'POST', body: { url } }),
+      removeProof: (id, proofId) => change(`/habits/${id}/proofs/${proofId}`, { method: 'DELETE' }),
+      completeTask: (id) =>
+        change(`/tasks/${id}`, { method: 'PATCH', body: { status: 'completed' } }),
+    };
+  }, [request, reload, localDate]);
+
+  if (state.status === 'loading') return <Loading>Loading your day…</Loading>;
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
-  const { localDate, today, pillars, tasks } = state.data;
-  const isToday = localDate === today;
-  const goTo = (next) => setDate(next === today ? null : next);
-
-  async function record(habitId, status) {
-    const recordPath = `/habits/${habitId}/records/${localDate}`;
-    await request(recordPath, status ? { method: 'PUT', body: { status } } : { method: 'DELETE' });
-    reload();
-  }
-
-  async function completeTask(taskId) {
-    await request(`/tasks/${taskId}`, { method: 'PATCH', body: { status: 'completed' } });
-    reload();
-  }
-
+  const { today, pillars, tasks } = state.data;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-label="Previous day"
-          onClick={() => goTo(addDays(localDate, -1))}
-          className={ARROW}
-        >
-          <ChevronLeft aria-hidden="true" className="size-5" />
-        </button>
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {isToday ? 'Today' : formatDate(localDate)}
-          </h1>
-          {isToday ? (
-            <p className="text-sm text-slate-600">{formatDate(localDate)}</p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setDate(null)}
-              className="text-sm font-medium underline"
-            >
-              Back to today
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-label="Next day"
-          disabled={localDate >= today}
-          onClick={() => goTo(addDays(localDate, 1))}
-          className={ARROW}
-        >
-          <ChevronRight aria-hidden="true" className="size-5" />
-        </button>
+    <div className="flex flex-col gap-5">
+      <DayHeader
+        name={user.displayName}
+        day={state.data}
+        city={city}
+        onGoTo={(next) => setDate(next === today ? null : next)}
+        onPick={goToArea}
+      />
+      <div className="gap-5 *:mb-5 *:break-inside-avoid md:columns-2">
+        {pillars.map(({ pillar, habits: goals }) => (
+          <Card
+            key={pillar}
+            id={areaId(pillar)}
+            aria-label={pillarName(pillar)}
+            className="scroll-mt-4"
+          >
+            <div className="flex items-center gap-3">
+              <PillarIcon pillar={pillar} />
+              <h2 className="text-xl font-extrabold">{pillarName(pillar)}</h2>
+            </div>
+            {goals.length === 0 ? (
+              <p className="pt-3 font-semibold text-muted">
+                Nothing planned.{' '}
+                <Link to="/goals" className="font-extrabold text-star underline">
+                  Manage goals
+                </Link>
+              </p>
+            ) : (
+              <ul className="-mb-4 divide-y divide-line/60">
+                {goals.map((goal) => (
+                  <GoalRow
+                    key={`${localDate}-${goal.id}`}
+                    goal={goal}
+                    pillar={pillar}
+                    isToday={localDate === today}
+                    actions={actions}
+                  />
+                ))}
+              </ul>
+            )}
+          </Card>
+        ))}
+        <DueTasks tasks={tasks} onComplete={actions.completeTask} />
       </div>
-
-      {pillars.map(({ pillar, habits, summary }) => (
-        <section key={pillar} aria-label={pillarName(pillar)}>
-          <div className="flex items-baseline justify-between border-b border-slate-200 pb-1">
-            <h2 className="font-semibold">{pillarName(pillar)}</h2>
-            <p className="text-sm text-slate-600">{describeSummary(summary)}</p>
-          </div>
-          {habits.length === 0 ? (
-            <p className="py-2 text-sm text-slate-600">
-              Nothing planned.{' '}
-              <Link to="/habits" className="font-medium underline">
-                Manage habits
-              </Link>
-            </p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {habits.map((habit) => (
-                <HabitRow key={`${localDate}-${habit.id}`} habit={habit} onRecord={record} />
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-      <DueTasks tasks={tasks} onComplete={completeTask} />
     </div>
   );
 }

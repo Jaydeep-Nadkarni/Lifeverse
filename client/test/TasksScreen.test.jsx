@@ -2,7 +2,17 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TasksScreen } from '../src/tasks/TasksScreen.jsx';
 
-const rent = { id: 't1', title: 'Pay rent', notes: '', pillar: 'wealth', dueDate: null, status: 'open' };
+const rent = {
+  id: 't1',
+  parentId: null,
+  title: 'Pay rent',
+  notes: '',
+  pillar: 'wealth',
+  dueDate: null,
+  dueTime: null,
+  status: 'open',
+  subtasks: [],
+};
 const page = (tasks, nextCursor = null) => ({ tasks, nextCursor });
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
 let request;
@@ -40,6 +50,23 @@ describe('TasksScreen', () => {
     request.mockResolvedValueOnce({ ...rent, status: 'completed' });
     fireEvent.click(screen.getByLabelText('Complete Pay rent'));
     expect(await screen.findByText('Nothing to do.')).toBeTruthy();
+  });
+
+  it('adds subtasks and keeps completed ones under their task', async () => {
+    await open(page([rent]));
+    click('Add a subtask to Pay rent');
+    const field = screen.getByLabelText('New subtask of Pay rent');
+    fireEvent.change(field, { target: { value: 'Find the bill' } });
+    const bill = { ...rent, id: 't2', parentId: 't1', title: 'Find the bill' };
+    request.mockResolvedValueOnce(bill);
+    click('Add');
+    expect(await screen.findByText('Find the bill')).toBeTruthy();
+    expect(request.mock.lastCall[1].body).toMatchObject({ title: 'Find the bill', parentId: 't1' });
+
+    request.mockResolvedValueOnce({ ...bill, status: 'completed' });
+    fireEvent.click(screen.getByLabelText('Complete Find the bill'));
+    expect(await screen.findByText(/1 of 1 steps/)).toBeTruthy();
+    expect(screen.getByLabelText('Reopen Find the bill')).toBeTruthy();
   });
 
   it('asks before deleting', async () => {

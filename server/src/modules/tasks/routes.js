@@ -1,14 +1,20 @@
 import { Router } from 'express';
 import { validate } from '../../http/validate.js';
 import { requireAuth } from '../auth/middleware.js';
-import { createTask, deleteTask, listTasks, updateTask } from './service.js';
+import { createTask, deleteTask, listReminders, listTasks, updateTask } from './service.js';
 import { createTaskSchema, listTasksSchema, updateTaskSchema } from './validators.js';
 
 export function createTaskRoutes() {
   const router = Router();
 
   router.get('/tasks', requireAuth, async (req, res) => {
-    res.json({ data: await listTasks(req.auth.userId, validate(listTasksSchema, req.query)) });
+    res.json({
+      data: await listTasks(req.auth.userId, validate(listTasksSchema, req.query)),
+    });
+  });
+
+  router.get('/tasks/reminders', requireAuth, async (req, res) => {
+    res.json({ data: await listReminders(req.auth.userId) });
   });
 
   router.post('/tasks', requireAuth, async (req, res) => {
@@ -19,7 +25,9 @@ export function createTaskRoutes() {
 
   router.patch('/tasks/:taskId', requireAuth, async (req, res) => {
     const changes = validate(updateTaskSchema, req.body);
-    res.json({ data: await updateTask(req.auth.userId, req.params.taskId, changes) });
+    res.json({
+      data: await updateTask(req.auth.userId, req.params.taskId, changes),
+    });
   });
 
   router.delete('/tasks/:taskId', requireAuth, async (req, res) => {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
+import { AccountData } from './AccountData.jsx';
+import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from './ui.jsx';
 
-const FIELD = 'rounded-md border border-slate-300 bg-white px-3 py-2';
-
-export function ProfileScreen({ user, onSave }) {
+export function ProfileScreen({ user, onSave, request, onDeleted }) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [timezone, setTimezone] = useState(user.timezone);
   const [save, setSave] = useState({ status: 'idle' });
@@ -32,11 +33,10 @@ export function ProfileScreen({ user, onSave }) {
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+    <div className="flex max-w-2xl flex-col gap-6">
+      <PageHeader title="Profile" />
+      <Card as="form" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <label className={LABEL}>
           Display name
           <input
             required
@@ -47,35 +47,34 @@ export function ProfileScreen({ user, onSave }) {
             className={FIELD}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Timezone
-          <select value={timezone} onChange={edit(setTimezone)} className={FIELD}>
-            {timezones.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-          <span className="font-normal text-slate-600">Decides when your day starts and ends.</span>
-        </label>
-        <div className="flex items-center gap-4">
-          <button
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>
+            Timezone
+            <select value={timezone} onChange={edit(setTimezone)} className={FIELD}>
+              {timezones.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <Hint>Decides when your day starts and ends.</Hint>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button
             type="submit"
             disabled={unchanged || !displayName.trim() || save.status === 'saving'}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
           >
             {save.status === 'saving' ? 'Saving…' : 'Save changes'}
-          </button>
+          </Button>
           {save.status === 'saved' && (
-            <p role="status" className="text-sm text-emerald-700">
+            <p role="status" className="text-sm font-bold text-muted">
               Saved
             </p>
           )}
-          {save.status === 'failed' && (
-            <p role="alert" className="text-sm text-red-700">
-              {save.message}
-            </p>
-          )}
+          <ErrorText>{save.status === 'failed' && save.message}</ErrorText>
         </div>
-      </form>
-    </section>
+      </Card>
+      <NotificationSettings />
+      <AccountData request={request} onDeleted={onDeleted} />
+    </div>
   );
 }

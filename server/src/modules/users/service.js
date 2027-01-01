@@ -30,6 +30,21 @@ export async function findOrCreateGoogleUser({ googleSub, name, timezone = 'UTC'
   return toProfile(user);
 }
 
+// True for the one caller that may add the first goals.
+export async function claimStarterGoals(userId, session) {
+  const filter = { _id: userId, starterGoalsAt: null };
+  const { modifiedCount } = await User.updateOne(
+    filter,
+    { starterGoalsAt: new Date() },
+    { session },
+  );
+  return modifiedCount === 1;
+}
+
+export async function hasStarterGoals(userId) {
+  return !(await User.exists({ _id: userId, starterGoalsAt: null }));
+}
+
 export async function getProfile(userId) {
   return requireUser(await User.findById(userId));
 }

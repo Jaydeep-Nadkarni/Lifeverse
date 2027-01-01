@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { pillarName } from '../lib/options.js';
+import { Button, ErrorText, Hint } from '../components/ui.jsx';
+import { useAction } from '../lib/use-action.js';
+import { TimerScene } from './TimerScene.jsx';
 
 function formatTime(ms) {
   const seconds = Math.ceil(ms / 1000);
@@ -8,12 +10,11 @@ function formatTime(ms) {
 
 // `onFinished` must be stable, because it is called once when the time reaches zero.
 export function ActiveSession({ session, onStop, onFinished }) {
-  const { id, remainingMs } = session;
+  const { id, remainingMs, plannedMinutes } = session;
   // Counts from the server's remaining time, so a wrong clock on this device does not matter.
   const [endsAt] = useState(() => Date.now() + remainingMs);
   const [left, setLeft] = useState(remainingMs);
-  const [stopping, setStopping] = useState(false);
-  const [error, setError] = useState(null);
+  const { busy, error, run } = useAction();
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -27,42 +28,32 @@ export function ActiveSession({ session, onStop, onFinished }) {
     return () => clearInterval(timer);
   }, [id, endsAt, onFinished]);
 
-  async function stop() {
-    setStopping(true);
-    setError(null);
-    try {
-      await onStop(id);
-    } catch (failure) {
-      setError(failure.message);
-      setStopping(false);
-    }
-  }
+  const time = formatTime(left);
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${time} · Timer`;
+    return () => {
+      document.title = before;
+    };
+  }, [time]);
 
+  const progress = Math.min(1, Math.max(0, 1 - left / (plannedMinutes * 60_000)));
   return (
-    <section
-      aria-label="Current session"
-      className="flex flex-col items-center gap-4 rounded-lg border border-slate-200 p-6 text-center"
-    >
-      <p className="font-medium">{pillarName(session.pillar)}</p>
-      <p role="timer" className="text-6xl font-semibold tracking-tight tabular-nums">
-        {formatTime(left)}
-      </p>
-      <p className="text-sm text-slate-600">
-        You can close this page. The timer keeps running, and stopping early still counts.
-      </p>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={stopping || left === 0}
-        onClick={stop}
-        className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+    <section aria-label="Current session" className="flex flex-col items-center gap-3 text-center">
+      <TimerScene progress={progress} running />
+      <p
+        role="timer"
+        className="font-display text-7xl font-extrabold tracking-tight tabular-nums sm:text-8xl"
       >
-        {stopping ? 'Stopping…' : 'Stop'}
-      </button>
+        {time}
+      </p>
+      <Hint className="max-w-sm">
+        You can close this page. The timer keeps running, and stopping early still counts.
+      </Hint>
+      <ErrorText>{error}</ErrorText>
+      <Button variant="secondary" disabled={busy || left === 0} onClick={() => run(() => onStop(id))}>
+        {busy ? 'Stopping…' : 'Stop'}
+      </Button>
     </section>
   );
 }

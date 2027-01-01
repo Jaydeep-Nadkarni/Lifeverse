@@ -11,8 +11,20 @@ const user = { id: 'u1', displayName: 'Asha', timezone: 'Asia/Kolkata' };
 const emptyDay = {
   localDate: '2027-01-04',
   today: '2027-01-04',
-  pillars: [],
+  pillars: ['health', 'wealth', 'career', 'wellness'].map((pillar) => ({
+    pillar,
+    habits: [],
+    summary: { scheduled: 0, completed: 0, partial: 0, skipped: 0 },
+  })),
   tasks: { due: [], overdue: [], completed: 0 },
+};
+const wallet = { coins: 7, xp: 150, level: 2, levelStartsAt: 100, nextLevelAt: 300 };
+const ANSWERS = {
+  '/rewards': wallet,
+  '/focus': { active: null, minutesToday: 0, rewardLimitMinutes: 240, recent: [] },
+  '/tasks/reminders': [],
+  '/focus/history': [],
+  '/city': { districts: [] },
 };
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
 const failure = (status, code, message) => reply(status, { error: { code, message } });
@@ -22,7 +34,9 @@ let chooseAccount;
 
 beforeEach(() => {
   localStorage.clear();
-  fetchMock = vi.fn(async () => reply(200, { data: emptyDay }));
+  fetchMock = vi.fn(async (url) =>
+    reply(200, { data: ANSWERS[url.split('/api/v1')[1].split('?')[0]] ?? emptyDay }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   loadGoogle.mockResolvedValue({
     initialize: ({ callback }) => {
@@ -37,7 +51,7 @@ async function openSignedIn() {
   localStorage.setItem(KEY, 'session-token');
   fetchMock.mockResolvedValueOnce(reply(200, { data: user }));
   renderApp('/profile');
-  await screen.findByText('Hello, Asha');
+  await screen.findByRole('heading', { name: 'Profile' });
 }
 
 const renderApp = (path = '/') =>
@@ -107,6 +121,17 @@ describe('returning with a saved session', () => {
   });
 });
 
+describe('header', () => {
+  it('shows coins and level, and reads them again after a change', async () => {
+    await openSignedIn();
+    expect(await screen.findByRole('link', { name: '7 coins, level 2' })).toBeTruthy();
+    const reads = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/rewards')).length;
+    expect(reads()).toBe(1);
+    fireEvent.click(screen.getByRole('link', { name: 'Timer' }));
+    await waitFor(() => expect(reads()).toBe(2));
+  });
+});
+
 describe('profile', () => {
   it('saves changes', async () => {
     await openSignedIn();
@@ -117,7 +142,7 @@ describe('profile', () => {
     fetchMock.mockResolvedValueOnce(reply(200, { data: { ...user, displayName: 'Asha R' } }));
     fireEvent.click(button);
     expect(await screen.findByText('Saved')).toBeTruthy();
-    expect(screen.getByText('Hello, Asha R')).toBeTruthy();
+    expect(button.disabled).toBe(true);
   });
 
   it('keeps what was typed when saving fails', async () => {

@@ -1,1 +1,57 @@
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/bricolage-grotesque";
+
+@theme {
+  --font-sans: "Nunito Variable", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Nunito Variable", system-ui, sans-serif;
+
+  /* The night the worlds float in, and the surfaces on top of it. */
+  --color-ink: #0c1020;
+  --color-deep: #080b17;
+  --color-panel: #161c30;
+  --color-raised: #212942;
+  --color-line: #313b5c;
+  --color-paper: #f5f0e6;
+  --color-muted: #aeb6d0;
+  /* The light of the star: everything that can be pressed or is selected. */
+  --color-star: #ffdca3;
+  --color-star-deep: #d9a866;
+  --color-note: #3a2f22;
+  --color-alert: #ff9d90;
+
+  --color-health: #ff8b78;
+  --color-wealth: #f3c34f;
+  --color-career: #67b7ff;
+  --color-wellness: #9fe0c4;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 40px -28px rgb(0 0 0 / 0.9);
+  --animate-pop: pop 0.3s ease-out;
+
+  @keyframes pop {
+    from { transform: translateY(6px); opacity: 0; }
+  }
+}
+
+@layer base {
+  html { background: var(--color-ink); color: var(--color-paper); color-scheme: dark; }
+  h1, h2, h3 { font-family: var(--font-display); }
+  button, select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: default; }
+  progress {
+    --bar: var(--color-star);
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-raised);
+  }
+  progress::-webkit-progress-bar { background: var(--color-raised); }
+  progress::-webkit-progress-value { border-radius: 999px; background: var(--bar); transition: width 0.5s; }
+  progress::-moz-progress-bar { border-radius: 999px; background: var(--bar); }
+  :focus-visible { outline: 3px solid var(--color-star); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

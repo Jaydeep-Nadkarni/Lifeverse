@@ -1,40 +1,135 @@
-import { LogOut } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import {
+  Bot,
+  Building2,
+  ChartColumn,
+  Coins,
+  Gift,
+  ListTodo,
+  LogOut,
+  Menu,
+  Sun,
+  Target,
+  Timer,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router';
+import { plural } from '../lib/options.js';
+import { Logo } from './Logo.jsx';
 
-const LINKS = [
-  { to: '/', label: 'Today' },
-  { to: '/focus', label: 'Focus' },
-  { to: '/habits', label: 'Habits' },
-  { to: '/tasks', label: 'Tasks' },
-  { to: '/rewards', label: 'Rewards' },
-  { to: '/profile', label: 'Profile' },
+// On a phone the first group is always visible, and the second one opens from the menu.
+const MAIN = [
+  { to: '/', label: 'Today', icon: Sun },
+  { to: '/goals', label: 'Goals', icon: Target },
+  { to: '/focus', label: 'Timer', icon: Timer },
+  { to: '/coach', label: 'Coach', icon: Bot },
+];
+const MORE = [
+  { to: '/progress', label: 'Growth', icon: ChartColumn },
+  { to: '/tasks', label: 'Tasks', icon: ListTodo },
+  { to: '/city', label: 'City', icon: Building2 },
+  { to: '/rewards', label: 'Rewards', icon: Gift },
+  { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
+const ITEM =
+  'flex items-center rounded-xl font-extrabold transition max-lg:min-w-16 max-lg:flex-col max-lg:gap-0.5 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs lg:gap-3 lg:px-4 lg:py-2.5';
 const linkClass = ({ isActive }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'}`;
+  `${ITEM} ${isActive ? 'bg-star text-ink' : 'text-paper hover:bg-raised'}`;
 
-export function AppLayout({ user, onSignOut }) {
+function NavItem({ to, label, icon: Icon, onClick }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 py-8 text-slate-900">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <p className="min-w-0 truncate font-semibold">Hello, {user.displayName}</p>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
-          {LINKS.map(({ to, label }) => (
-            <NavLink key={to} to={to} end className={linkClass}>
-              {label}
-            </NavLink>
-          ))}
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
+    <li>
+      <NavLink to={to} end className={linkClass} onClick={onClick}>
+        <Icon aria-hidden="true" className="size-5" strokeWidth={2.5} />
+        {label}
+      </NavLink>
+    </li>
+  );
+}
+
+function Purse({ wallet }) {
+  if (!wallet) return null;
+  return (
+    <Link
+      to="/rewards"
+      aria-label={`${plural(wallet.coins, 'coin')}, level ${wallet.level}`}
+      className="flex items-center gap-2 rounded-full bg-panel py-1 pr-1 pl-3 text-sm font-extrabold hover:bg-raised"
+    >
+      <Coins aria-hidden="true" className="size-4 text-star" strokeWidth={2.5} />
+      {wallet.coins}
+      <span className="rounded-full bg-star px-2.5 py-0.5 text-ink">
+        Lv {wallet.level}
+      </span>
+    </Link>
+  );
+}
+
+export function AppLayout({ wallet, onSignOut }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <div className="min-h-screen lg:pl-60">
+      <a
+        href="#content"
+        className="sr-only z-30 rounded-full bg-star px-4 py-2 font-extrabold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <header className="flex items-center justify-between gap-4 bg-deep px-4 py-3 lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:gap-5 lg:overflow-y-auto lg:p-5">
+        <Link to="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+          <Logo className="h-7" />
+          LIFEVERSE
+        </Link>
+        <Purse wallet={wallet} />
+        <nav
+          aria-label="Main"
+          className="z-20 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:bg-deep max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.5)] lg:flex lg:flex-1 lg:flex-col"
+        >
+          <div className="max-lg:flex max-lg:justify-around max-lg:p-1.5">
+            <ul className="max-lg:contents lg:flex lg:flex-col lg:gap-1">
+              {MAIN.map((link) => (
+                <NavItem key={link.to} {...link} onClick={close} />
+              ))}
+            </ul>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="more-links"
+              onClick={() => setOpen(!open)}
+              className={`${ITEM} text-paper hover:bg-raised lg:hidden`}
+            >
+              {open ? (
+                <X aria-hidden="true" className="size-5" />
+              ) : (
+                <Menu aria-hidden="true" className="size-5" />
+              )}
+              Menu
+            </button>
+          </div>
+          <ul
+            id="more-links"
+            className={`${open ? 'max-lg:grid' : 'max-lg:hidden'} max-lg:absolute max-lg:inset-x-0 max-lg:bottom-full max-lg:grid-cols-4 max-lg:gap-1 max-lg:rounded-t-2xl max-lg:border-t max-lg:border-line max-lg:bg-deep max-lg:p-3 lg:mt-1 lg:flex lg:flex-1 lg:flex-col lg:gap-1`}
           >
-            <LogOut aria-hidden="true" className="size-4" />
-            Sign out
-          </button>
+            {MORE.map((link) => (
+              <NavItem key={link.to} {...link} onClick={close} />
+            ))}
+            <li className="lg:mt-auto">
+              <button
+                type="button"
+                onClick={onSignOut}
+                className={`${ITEM} w-full text-muted hover:bg-raised`}
+              >
+                <LogOut aria-hidden="true" className="size-5" strokeWidth={2.5} />
+                Sign out
+              </button>
+            </li>
+          </ul>
         </nav>
       </header>
-      <main>
+      <main id="content" tabIndex={-1} className="mx-auto max-w-5xl px-4 pt-6 pb-28 outline-none sm:px-8 lg:py-10">
         <Outlet />
       </main>
     </div>

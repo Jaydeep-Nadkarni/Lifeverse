@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FocusScreen } from '../src/focus/FocusScreen.jsx';
 
-const running = { id: 'f1', pillar: 'career', status: 'active', remainingMs: 25 * 60_000 };
-const done = { id: 'f1', pillar: 'career', status: 'completed', minutes: 25, coins: 5, xp: 10 };
+const session = { id: 'f1', pillar: null, plannedMinutes: 25 };
+const running = { ...session, status: 'active', remainingMs: 25 * 60_000 };
+const done = { ...session, status: 'completed', minutes: 25, coins: 5, xp: 10 };
 const focus = (changes) => ({
   active: null,
   minutesToday: 0,
@@ -12,30 +13,37 @@ const focus = (changes) => ({
   ...changes,
 });
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const history = [
+  { localDate: '2027-01-03', minutes: 0, sessions: 0 },
+  { localDate: '2027-01-04', minutes: 50, sessions: 2 },
+];
 let request;
+let send;
 
 beforeEach(() => {
   request = vi.fn();
+  send = (path, options) =>
+    path.startsWith('/focus/history') ? Promise.resolve(history) : request(path, options);
 });
 afterEach(cleanup);
 
 async function open(first) {
   request.mockResolvedValueOnce(first);
-  render(<FocusScreen request={request} />);
-  await screen.findByRole('heading', { name: 'Focus' });
+  render(<FocusScreen request={send} />);
+  await screen.findByRole('heading', { name: 'Timer' });
 }
 
 describe('FocusScreen', () => {
   it('starts a session and shows the time left', async () => {
     await open(focus());
     click('45 min');
-    fireEvent.change(screen.getByLabelText('Pillar'), { target: { value: 'wellness' } });
+    expect(screen.queryByLabelText('Area')).toBeNull();
     request.mockResolvedValueOnce({}).mockResolvedValueOnce(focus({ active: running }));
-    click('Start focus');
+    click('Start');
     expect((await screen.findByRole('timer')).textContent).toBe('25:00');
     expect(request).toHaveBeenCalledWith('/focus/sessions', {
       method: 'POST',
-      body: { pillar: 'wellness', plannedMinutes: 45 },
+      body: { plannedMinutes: 45 },
     });
   });
 
@@ -48,7 +56,7 @@ describe('FocusScreen', () => {
     expect(request).toHaveBeenCalledTimes(2);
     answer(focus({ minutesToday: 25, recent: [done] }));
     expect((await screen.findByRole('status')).textContent).toBe(
-      '25 minutes of focus done. You earned 5 coins and 10 XP.',
+      '25 minutes done. You earned 5 coins and 10 XP.',
     );
   });
 
@@ -62,7 +70,13 @@ describe('FocusScreen', () => {
     const short = { ...done, status: 'ended', minutes: 1, coins: 0, xp: 0 };
     request.mockResolvedValueOnce(short).mockResolvedValueOnce(focus({ recent: [short] }));
     click('Stop');
-    expect((await screen.findByRole('status')).textContent).toBe('1 minute of focus done.');
+    expect((await screen.findByRole('status')).textContent).toBe('1 minute done.');
+  });
+
+  it('shows the last days, also as a table', async () => {
+    await open(focus());
+    const table = await screen.findByRole('table', { hidden: true });
+    expect(table.textContent).toContain('50');
   });
 
   it('suggests rest at the daily limit', async () => {

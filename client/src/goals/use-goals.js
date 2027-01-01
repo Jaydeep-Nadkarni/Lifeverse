@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
 import { useResource } from '../lib/use-resource.js';
 
-// Archived habits are included.
-export function useHabits(request) {
+// Archived goals are included.
+export function useGoals(request) {
   const { state, retry, setData } = useResource(request, '/habits?includeArchived=true');
 
   const create = useCallback(
     async (input) => {
       const created = await request('/habits', { method: 'POST', body: input });
-      setData((habits) => [...habits, created]);
+      setData((goals) => [...goals, created]);
     },
     [request, setData],
   );
@@ -16,7 +16,7 @@ export function useHabits(request) {
   const update = useCallback(
     async (id, changes) => {
       const updated = await request(`/habits/${id}`, { method: 'PATCH', body: changes });
-      setData((habits) => habits.map((habit) => (habit.id === id ? updated : habit)));
+      setData((goals) => goals.map((goal) => (goal.id === id ? updated : goal)));
     },
     [request, setData],
   );

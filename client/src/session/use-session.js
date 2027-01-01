@@ -74,5 +74,11 @@ export function useSession() {
     await apiRequest('/auth/session', { method: 'DELETE', token }).catch(() => {});
   }, []);
 
-  return { state, retry, signIn, signOut, request, updateProfile };
+  // For when the account itself is gone.
+  const forget = useCallback(() => {
+    tokenStore.clear();
+    setState(SIGNED_OUT);
+  }, []);
+
+  return { state, retry, signIn, signOut, forget, request, updateProfile };
 }

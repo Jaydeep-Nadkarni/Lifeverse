@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
+import { Button, ErrorText, Hint, Loading } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
 
 const PATH = '/rewards/history';
@@ -14,7 +15,7 @@ export function History({ request }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(null);
 
-  if (state.status === 'loading') return <p role="status">Loading history…</p>;
+  if (state.status === 'loading') return <Loading>Loading history…</Loading>;
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { entries, nextCursor } = state.data;
@@ -33,44 +34,41 @@ export function History({ request }) {
 
   if (entries.length === 0) {
     return (
-      <p className="py-2 text-sm text-slate-600">
-        Nothing yet. Finish a habit, a task or a focus session to earn your first coins.
-      </p>
+      <Hint className="pt-3">
+        Nothing yet. Finish a goal, a task or a focus session to earn your first coins.
+      </Hint>
     );
   }
   return (
     <>
-      <ul className="divide-y divide-slate-100">
+      <ul className="mt-1 divide-y divide-line">
         {entries.map(({ id, title, coins, xp, createdAt }) => (
-          <li key={id} className="flex justify-between gap-4 py-2">
+          <li key={id} className="flex justify-between gap-4 py-3">
             <div className="min-w-0">
-              <p className="break-words">
+              <p className="font-bold break-words">
                 {title}
-                {coins < 0 && <span className="text-slate-600"> (changed)</span>}
+                {coins < 0 && <span className="text-muted"> (changed)</span>}
               </p>
-              <p className="text-sm text-slate-600">{formatTime(createdAt)}</p>
+              <p className="text-sm font-semibold text-muted">{formatTime(createdAt)}</p>
             </div>
-            <p className="text-right text-sm whitespace-nowrap">
+            <p className="text-right font-extrabold whitespace-nowrap">
               {signed(coins)} coins
-              <span className="block text-slate-600">{signed(xp)} XP</span>
+              <span className="block text-sm text-muted">{signed(xp)} XP</span>
             </p>
           </li>
         ))}
       </ul>
-      {moreError && (
-        <p role="alert" className="text-sm text-red-700">
-          {moreError}
-        </p>
-      )}
+      <ErrorText>{moreError}</ErrorText>
       {nextCursor && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={loadingMore}
           onClick={loadMore}
-          className="mt-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+          className="mt-2"
         >
           {loadingMore ? 'Loading…' : 'Load more'}
-        </button>
+        </Button>
       )}
     </>
   );

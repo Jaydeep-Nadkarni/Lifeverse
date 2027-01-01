@@ -19,7 +19,7 @@ In `app/`, Flutter talks to Kotlin through platform channels: Kotlin does the na
 
 | Folder | Variables | When read |
 |---|---|---|
-| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
+| `server/` | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `GROQ_API_KEY`, `GROQ_MODEL`, `TRUST_PROXY_HOPS` | At start; validated in `src/config.js` |
 | `client/` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` | At build; the build fails without the first |
 | `app/` | `API_URL` | At build, through `--dart-define-from-file=.env` |
 
@@ -53,7 +53,7 @@ Rules:
 
 ### Rewards and side effects
 
-Services that earn coins or XP call `withRewards` in the rewards module, which saves the change and its ledger entry in one transaction. There is no event bus: a lost event would lose a reward. Redis/BullMQ is added only when a scheduled or retried job needs it (reminders in M4 are the likely trigger).
+Services that earn coins or XP call `withRewards` in the rewards module, which saves the change and its ledger entry in one transaction. There is no event bus: a lost event would lose a reward. Redis/BullMQ is added only when a scheduled or retried job needs it. Nothing does so far: the website shows reminders itself while it is open.
 
 ## Identity
 
@@ -102,15 +102,24 @@ Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE`
 - Whoever notices the end first, the alarm or the open app, alerts. It never alerts twice for one session.
 - Stopping the session or signing out cancels it.
 
-## 3D city
+## 3D scenes (web)
 
-City state is plain data from the API (`district`, `level`, `buildings[]`). Renderers consume it through one interface:
+Three.js draws the four worlds (Today, City, sign-in) and the timer. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:
 
 ```text
-CityRenderer { load(cityState), update(cityState), focusDistrict(pillar), dispose() }
+{ update(data), dispose() }
 ```
 
-No renderer is chosen yet. See spike S4 in `ROADMAP.md`. A 2D fallback is required for devices that cannot run it.
+- `Scene3D.jsx` is the only component that touches it. It loads Three.js only when needed and shows a plain fallback if WebGL is missing.
+- Everything a scene shows is also on the page as text or buttons, so the page works without it. With "reduced motion" the scenes stand still.
+- The renderer for Android is still open. See spike S4 in `ROADMAP.md`.
+
+## Counting exercise (web)
+
+`client/src/exercise/` counts push-ups and squats. MediaPipe finds the body in the camera picture inside the browser, and `reps.js` counts from the joint angles. Pictures are never stored or sent; the server receives only the number.
+
+- The program is part of our own files. The 6 MB body model comes from Google's storage on first use.
+- `@mediapipe/tasks-vision` is pinned to **0.10.21**. Later versions send usage figures to Google. Check that before updating.
 
 ## Security baseline
 

@@ -165,4 +165,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: Not tested: exact alarms, the app swiped away, a phone restart, a long session on battery.
 - Next action: The user allows alarms and reminders, then a second 5-minute test.
 
+## 2027-01-01 14:13 — CLAUDE — REVIEW_REQUIRED
+- Task: Website rebuilt around daily goals, after the user's new direction: timer apart from the areas, own 3D look instead of Forest's, goals that are checked, and a Coach that acts by itself.
+- Files: `server/src/modules/{habits,life,focus,ai,tasks,city,achievements,account,rewards}/**`, `client/src/**`, tests, all of `docs/`, `README.md`.
+- Decisions: "Habits" became "goals" on screen only; API and database keep the name. `three`, `@mediapipe/tasks-vision` (pinned to 0.10.21, later versions report usage) and a heading font added. Coach uses Groq. Once turned on it may act by itself, up to 15 undoable changes a day; larger jumps, totals and deleting wait for a yes. The no-porn goal is private and never reaches the Coach.
+- Checks: server lint and 200 tests; client lint, 56 tests and build. Every screen viewed in a browser on made-up data, the main ones also at phone size. Real Groq: the Coach logged progress and created a goal; the proof check judged public example files correctly.
+- Blockers: Counting was not tried with a real person. Real Google sign-in was not repeated with the new screens. The Android app does not know the new kinds of goals.
+- Next action: The user tries the website and the camera, then the Android app gets the same goals.
+
 <!-- HANDOFF_ENTRIES_END -->
