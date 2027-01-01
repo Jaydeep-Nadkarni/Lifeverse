@@ -1,4 +1,6 @@
 import { Component } from 'react';
+import { inApp } from '../phone/bridge.js';
+import { askScreens } from '../phone/use-screens.js';
 import { Button, Card } from './ui.jsx';
 
 // Without this, one mistake on a page would leave the whole screen empty. React offers it only for
@@ -8,6 +10,11 @@ export class ErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { hasFailed: true };
+  }
+
+  componentDidCatch() {
+    // If these screens are new, the app goes back to the version before.
+    if (inApp()) askScreens('broke').catch(() => {});
   }
 
   render() {

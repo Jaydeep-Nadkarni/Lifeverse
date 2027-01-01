@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lifeverse/api.dart';
 import 'package:lifeverse/offline/offline_store.dart';
+import 'package:lifeverse/screens/screens.dart';
 import 'package:lifeverse/session/google_auth.dart';
 import 'package:lifeverse/session/session.dart';
 import 'package:lifeverse/session/token_store.dart';
@@ -59,4 +61,12 @@ Session sessionWith(
   google: google ?? FakeGoogle(),
   timezone: () async => 'Asia/Kolkata',
   offlineStore: offline ?? FakeOfflineStore(),
+);
+
+/// For tests that are not about updates.
+Screens noScreens() => Screens(
+  client: MockClient((_) async => http.Response('', 404)),
+  webUrl: '',
+  folder: () async => Directory.systemTemp.createTemp('screens'),
+  readPacked: () async => null,
 );

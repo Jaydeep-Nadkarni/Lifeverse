@@ -1,4 +1,3 @@
-import { Clapperboard } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Hint, PageHeader } from '../components/ui.jsx';
 import { formatDate } from '../lib/dates.js';
@@ -6,22 +5,19 @@ import { plural } from '../lib/options.js';
 import { callApp, onApp } from '../phone/bridge.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { ReelsShape } from '../skeletons/pages.jsx';
+import { CounterControl } from './CounterControl.jsx';
 import { LimitControl } from './LimitControl.jsx';
+import { Planet } from './Planet.jsx';
 import { addUp, APPS, describe, formatTime, lastDays } from './reels.js';
 import { Introduction, LastStep } from './Setup.jsx';
 import { Shop } from './Shop.jsx';
 
-function Today({ days, today, allowed }) {
+function Today({ days, today, allowed, mood }) {
   const { reels, ms } = addUp(days, today);
   return (
     <Card aria-label="Today" className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="grid size-14 shrink-0 place-items-center rounded-2xl bg-star/15 text-star"
-        >
-          <Clapperboard className="size-7" strokeWidth={2.5} />
-        </span>
+        <Planet mood={mood} className="w-20 shrink-0" />
         <div>
           <h2 className="font-extrabold text-muted">Today, about</h2>
           <p className="font-display text-4xl leading-tight font-extrabold tabular-nums">
@@ -131,6 +127,7 @@ export function ReelsScreen({ request }) {
 
 function Content({ status, act, request }) {
   const { agreed, running, mayBeRestricted, blocking, perDay, later, bought, today, days } = status;
+  const { counter, mood } = status;
   const isOn = agreed && running;
   const hasHistory = Object.keys(days).length > 0;
   return (
@@ -139,7 +136,12 @@ function Content({ status, act, request }) {
       {agreed && !running && <LastStep mayBeRestricted={mayBeRestricted} act={act} />}
       {isOn && (
         <>
-          <Today days={days} today={today} allowed={blocking ? perDay + bought : null} />
+          <Today
+            days={days}
+            today={today}
+            allowed={blocking ? perDay + bought : null}
+            mood={mood}
+          />
           <LimitControl
             on={blocking}
             perDay={perDay}
@@ -154,6 +156,12 @@ function Content({ status, act, request }) {
               onBought={(reels) => act('setBought', { localDate: today, reels })}
             />
           )}
+          <CounterControl
+            counter={counter}
+            watched={addUp(days, today).reels}
+            mood={mood}
+            onChange={(changes) => act('setCounter', changes)}
+          />
         </>
       )}
       {(isOn || hasHistory) && (

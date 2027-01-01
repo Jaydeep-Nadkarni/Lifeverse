@@ -9,6 +9,7 @@ import { FocusScreen } from './focus/FocusScreen.jsx';
 import { GoalsScreen } from './goals/GoalsScreen.jsx';
 import { inApp } from './phone/bridge.js';
 import { Connection } from './phone/Connection.jsx';
+import { UpdateNotice } from './phone/UpdateNotice.jsx';
 import { SignOutCheck } from './phone/SignOutCheck.jsx';
 import { usePhone } from './phone/use-phone.js';
 import { useAccent } from './profile/looks.js';
@@ -108,7 +109,10 @@ function PhoneApp() {
       <Pages
         session={session}
         banner={
-          <Connection connection={connection} notice={notice} onDismiss={phone.dismissNotice} />
+          <>
+            <UpdateNotice />
+            <Connection connection={connection} notice={notice} onDismiss={phone.dismissNotice} />
+          </>
         }
       />
       {asking && (

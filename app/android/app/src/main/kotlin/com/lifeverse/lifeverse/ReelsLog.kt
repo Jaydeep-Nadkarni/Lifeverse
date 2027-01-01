@@ -130,10 +130,16 @@ class ReelsLog private constructor(context: Context) {
         save()
     }
 
+    val counter = CounterChoice(context)
+    val isCounterShown get() = counter.isShown && !counter.isHiddenOn(today())
+    fun hideCounterToday() = counter.hideOn(today())
+
     /** For the screen, which only shows it. */
     fun describe(): Map<String, Any?> {
         val now = limit
         return mapOf(
+            "counter" to counter.describe(today()),
+            "mood" to Mood.of(watchedToday, allowedToday).name.lowercase(),
             "agreed" to agreed,
             "blocking" to now.choice.on,
             "perDay" to now.choice.perDay,

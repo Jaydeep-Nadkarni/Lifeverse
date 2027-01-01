@@ -582,7 +582,7 @@ export const ReelsShape = () => (
     <PageHeader title="Reels and Shorts" />
     <Card className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
-        <Bone className="size-14 rounded-2xl" />
+        <Bone className="h-16 w-20" />
         <div>
           <Line className="w-24" />
           <Bone className="my-1 h-9 w-36" />
@@ -598,6 +598,13 @@ export const ReelsShape = () => (
       <div>
         <Line className="w-44" />
         <Line size="sm" className="w-36" />
+      </div>
+      <Bone className="h-8 w-14" />
+    </Card>
+    <Card className="flex items-center justify-between gap-4">
+      <div>
+        <Line className="w-48" />
+        <Line size="sm" className="w-40" />
       </div>
       <Bone className="h-8 w-14" />
     </Card>

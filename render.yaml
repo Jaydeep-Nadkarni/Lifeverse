@@ -6,6 +6,7 @@ services:
     runtime: static
     branch: main
     rootDir: client
+    # Also puts the screens for the Android app in dist/app, where installed apps look for updates.
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
@@ -31,3 +32,7 @@ services:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      # Apps must see a new version at once.
+      - path: /app/update.json
+        name: Cache-Control
+        value: no-cache

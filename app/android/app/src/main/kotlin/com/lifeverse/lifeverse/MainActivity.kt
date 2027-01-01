@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "timezone" -> result.success(TimeZone.getDefault().id)
                 "openedPath" -> result.success(OpenApp.takePath(intent))
+                "packedScreens" -> result.success(packedScreens(this))
                 "wake" -> result.success(wakeTime.answer(call.arguments as String))
                 else -> result.notImplemented()
             }

@@ -8,6 +8,7 @@
         <item quantity="other">Those were your %d videos for today. You chose this in LIFEVERSE.</item>
     </plurals>
     <string name="reels_count">%d videos today</string>
+    <string name="reels_counter_closed">The counter is hidden until tomorrow. Reels are still counted.</string>
     <string name="reels_ok">OK</string>
     <string name="reels_more">Get more</string>
 

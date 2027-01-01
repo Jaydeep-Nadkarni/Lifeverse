@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'web_bridge.dart';
 
-/// The website, which is packed inside the app. `WebPage.kt` shows it.
+/// The website, from inside the app or from a downloaded folder. `WebPage.kt` shows it.
 class WebPage extends StatefulWidget {
   const WebPage({super.key, required this.bridge});
 
@@ -19,11 +19,13 @@ class WebPage extends StatefulWidget {
 class _WebPageState extends State<WebPage> {
   static const _viewType = 'lifeverse/web_page';
   late final AppLifecycleListener _lifecycle;
+  late final Future<String?> _folder;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: widget.bridge.resume);
+    _folder = widget.bridge.openScreens();
   }
 
   @override
@@ -49,13 +51,20 @@ class _WebPageState extends State<WebPage> {
       // Above the keyboard, so that the field being typed in stays visible.
       child: Scaffold(
         backgroundColor: const Color(0xFF152357),
-        body: defaultTargetPlatform == TargetPlatform.android ? _page() : const SizedBox.shrink(),
+        body: FutureBuilder(
+          future: _folder,
+          builder: (context, folder) =>
+              defaultTargetPlatform == TargetPlatform.android &&
+                  folder.connectionState == ConnectionState.done
+              ? _page(folder.data)
+              : const SizedBox.shrink(),
+        ),
       ),
     );
   }
 
   // The phone draws the page itself instead of copying it, which keeps 3D and typing smooth.
-  Widget _page() => PlatformViewLink(
+  Widget _page(String? folder) => PlatformViewLink(
     viewType: _viewType,
     surfaceFactory: (context, controller) => AndroidViewSurface(
       controller: controller as AndroidViewController,
@@ -67,6 +76,8 @@ class _WebPageState extends State<WebPage> {
             id: params.id,
             viewType: _viewType,
             layoutDirection: TextDirection.ltr,
+            creationParams: folder,
+            creationParamsCodec: const StandardMessageCodec(),
             onFocus: () => params.onFocusChanged(true),
           )
           ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)

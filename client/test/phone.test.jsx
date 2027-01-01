@@ -31,7 +31,25 @@ const day = {
   journal: null,
 };
 const off = { agreed: false, running: false, mayBeRestricted: true, blocking: false };
-const noReels = { ...off, perDay: 20, later: null, bought: 0, today: '2027-01-04', days: '{}' };
+const counter = {
+  shown: true,
+  planet: true,
+  size: 'm',
+  color: 'night',
+  solid: 100,
+  hiddenToday: false,
+  moved: false,
+};
+const noReels = {
+  ...off,
+  perDay: 20,
+  later: null,
+  bought: 0,
+  today: '2027-01-04',
+  days: '{}',
+  mood: 'fresh',
+  counter,
+};
 
 // Stands in for the Android app.
 let calls;
@@ -198,6 +216,74 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
   expect(choices()).toHaveLength(0);
   fireEvent.pointerUp(slider);
   expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, perDay: 0 }]);
+});
+
+it('lets the user change the counter, and bring it back', async () => {
+  let status = {
+    ...noReels,
+    agreed: true,
+    running: true,
+    counter: { ...counter, hiddenToday: true, moved: true },
+  };
+  answers.reels = ({ action, options }) => {
+    if (action === 'setCounter') {
+      status = { ...status, counter: { ...status.counter, ...options } };
+    }
+    return status;
+  };
+  open('/reels');
+  const card = within(await screen.findByRole('region', { name: 'Counter' }));
+  const press = (name) => fireEvent.click(card.getByRole('button', { name }));
+  press('Show it again');
+  await waitFor(() => expect(card.queryByText('You closed it for today.')).toBeNull());
+  press('Put it back at the top');
+  press('Rose');
+  const slider = card.getByRole('slider', { name: 'See-through' });
+  fireEvent.change(slider, { target: { value: '30' } });
+  fireEvent.pointerUp(slider);
+  fireEvent.click(card.getByRole('switch'));
+  await waitFor(() => expect(card.queryByRole('slider')).toBeNull());
+  const changes = named('reels').filter(({ input }) => input.action === 'setCounter');
+  expect(changes.map(({ input }) => input.options)).toEqual([
+    { hiddenToday: false },
+    { moved: false },
+    { color: 'rose' },
+    { solid: 70 },
+    { shown: false },
+  ]);
+});
+
+it('says when a new version is there, and shows it when asked', async () => {
+  const changedAt = 1798800000;
+  let status = 'latest';
+  answers.screens = () => ({ status, changedAt });
+  open('/profile');
+  const card = within(await screen.findByRole('region', { name: 'Updates' }));
+  expect(card.getByText('You have the newest version.')).toBeTruthy();
+  const actions = () => named('screens').map(({ input }) => input.action);
+  await waitFor(() => expect(actions()).toContain('started'));
+  fireEvent.click(card.getByRole('button', { name: 'Look for updates' }));
+  expect(actions()).toContain('check');
+
+  status = 'ready';
+  await event('screens', { status, changedAt });
+  expect(screen.getByText('A new version is ready.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Show it' }));
+  expect(actions().at(-1)).toBe('show');
+  fireEvent.click(screen.getByRole('button', { name: 'Later' }));
+  expect(screen.queryByText('A new version is ready.')).toBeNull();
+
+  await event('screens', { status: 'needsApp', changedAt });
+  expect(screen.getAllByText(/Please install it/)).toHaveLength(2);
+});
+
+it('tells the app when a page breaks, because its version may be new', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const all = answers.request;
+  answers.request = (input) => (input.path === '/city' ? { districts: [null] } : all(input));
+  open('/city');
+  expect(await screen.findByText('This page could not be shown')).toBeTruthy();
+  expect(named('screens').map(({ input }) => input.action)).toContain('broke');
 });
 
 it('sells more videos for coins, and tells the phone', async () => {

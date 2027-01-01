@@ -6,7 +6,7 @@ import { Button, Card, Hint } from '../components/ui.jsx';
 const SEEN = [
   'It works only while Instagram or YouTube is open.',
   'It checks whether the Reels or Shorts player is on the screen, and when it scrolls.',
-  'It shows a small counter above the video.',
+  'It shows a small counter above the video, which you can move, change or close.',
   'If you choose a number for the day, it goes back for you when that number is reached.',
   'It does not read messages, names or any other text, and does not know which videos you watch.',
   'Only the number of videos and the time of each day are kept, on this phone. Nothing is sent to LIFEVERSE or anyone else. Only if you buy more videos with coins, LIFEVERSE keeps how many you bought.',

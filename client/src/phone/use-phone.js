@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { callApp, onApp, takeBackStep } from './bridge.js';
+import { askScreens } from './use-screens.js';
 
 // The parts of the screen that the phone covers, and whether the keyboard is open.
 function showSpace({ top, bottom, keyboard }) {
@@ -54,6 +55,12 @@ export function usePhone() {
       }),
     [navigate, pathname],
   );
+
+  // Otherwise the app gives a new version of these screens up.
+  const isShown = state.status !== 'loading';
+  useEffect(() => {
+    if (isShown) askScreens('started').catch(() => {});
+  }, [isShown]);
 
   return { ...session, state, connection, notice, dismissNotice: () => setNotice(null) };
 }

@@ -8,6 +8,7 @@ import '../api.dart';
 import '../focus/focus_alert.dart';
 import '../reels/reels.dart';
 import '../reminders/reminders.dart';
+import '../screens/screens.dart';
 import '../session/session.dart';
 
 /// Answers the page, which is the website itself, and tells it what happens on the phone.
@@ -17,12 +18,14 @@ import '../session/session.dart';
 class WebBridge {
   WebBridge({
     required this.session,
+    required this.screens,
     this._focusAlert = const FocusAlert(),
     this._reels = const Reels(),
     this._reminders = const Reminders(),
   }) {
     _channel.setMethodCallHandler((call) => _onCall(call.arguments as String));
     session.addListener(_onSession);
+    screens.addListener(_sendScreens);
     session.offline
       ..addListener(_sendConnection)
       ..onFresh = _sendFresh;
@@ -34,7 +37,13 @@ class WebBridge {
   static const _channel = MethodChannel('lifeverse/web');
   static const _device = MethodChannel('lifeverse/device');
 
+  /// How long a new version of the screens may take to start, and how often to look for one.
+  static const _startLimit = Duration(seconds: 20);
+  static const _checkEvery = Duration(minutes: 30);
+
   final Session session;
+  final Screens screens;
+  Timer? _watch;
   final FocusAlert _focusAlert;
   final Reels _reels;
   final Reminders _reminders;
@@ -43,7 +52,9 @@ class WebBridge {
 
   void dispose() {
     _retry.cancel();
+    _watch?.cancel();
     session.removeListener(_onSession);
+    screens.removeListener(_sendScreens);
     session.offline
       ..removeListener(_sendConnection)
       ..onFresh = null;
@@ -55,7 +66,54 @@ class WebBridge {
     if (await _openedPath() case final path?) _send('open', path);
     _sendFresh();
     unawaited(_readTasks());
+    final checkedAt = screens.checkedAt;
+    if (checkedAt == null || DateTime.now().difference(checkedAt) > _checkEvery) {
+      unawaited(screens.check());
+    }
   }
+
+  /// The folder with the screens to show, or null for those inside the app.
+  Future<String?> openScreens() async {
+    final folder = await screens.open();
+    _watchStart();
+    return folder;
+  }
+
+  void _watchStart() {
+    _watch?.cancel();
+    if (screens.isOnTrial) _watch = Timer(_startLimit, () => _goBack(forGood: false));
+  }
+
+  Future<void> _goBack({required bool forGood}) async {
+    _watch?.cancel();
+    if (screens.isOnTrial) await _showScreens(await screens.goBack(forGood: forGood));
+  }
+
+  Future<void> _showScreens(String? folder) => _channel.invokeMethod<void>('show', folder);
+
+  Future<Json?> _screens(String action) async {
+    switch (action) {
+      case 'check':
+        await screens.check();
+      case 'show':
+        final folder = await screens.showNext();
+        _watchStart();
+        // After the answer, because the page that asked goes away.
+        Timer.run(() => _showScreens(folder));
+      case 'started':
+        await screens.confirm();
+      case 'broke':
+        await _goBack(forGood: true);
+    }
+    return _screensState();
+  }
+
+  Future<Json> _screensState() async => {
+    'status': screens.status.name,
+    'changedAt': await screens.shownAt,
+  };
+
+  Future<void> _sendScreens() async => _send('screens', await _screensState());
 
   /// The page that a tap on a notification asks for, once.
   Future<String?> _openedPath() => _askDevice('openedPath');
@@ -166,17 +224,22 @@ class WebBridge {
     'reminders' =>
       input['action'] == 'set' ? await _reminders.set(input['options']) : await _reminders.status(),
     'wake' => await _askDevice<Map<Object?, Object?>>('wake', input['action']),
+    'screens' => await _screens(input['action']),
     'saveFile' => await _channel.invokeMethod<bool>('saveFile', input),
     'exit' => await _done(SystemNavigator.pop()),
     _ => throw ApiException('NOT_FOUND', 'This app does not know "$name".'),
   };
 
-  Future<Json> _start() async => {
-    'session': _sessionState,
-    'connection': _connection,
-    'space': _space,
-    'path': await _openedPath(),
-  };
+  Future<Json> _start() async {
+    _watch?.cancel();
+    if (screens.checkedAt == null) unawaited(screens.check());
+    return {
+      'session': _sessionState,
+      'connection': _connection,
+      'space': _space,
+      'path': await _openedPath(),
+    };
+  }
 
   static Future<Null> _done(Future<void> work) async => await work.then((_) => null);
 

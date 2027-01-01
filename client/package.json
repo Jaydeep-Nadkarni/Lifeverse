@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "build:app": "vite build --mode app --outDir ../app/android/app/src/main/assets/web --emptyOutDir",
+    "build": "vite build && npm run build:update",
+    "build:update": "vite build --mode app --outDir dist/app --emptyOutDir && node scripts/list-files.js dist/app",
+    "build:app": "vite build --mode app --outDir ../app/android/app/src/main/assets/web --emptyOutDir && node scripts/list-files.js ../app/android/app/src/main/assets/web",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",

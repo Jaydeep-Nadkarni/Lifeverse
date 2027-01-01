@@ -62,7 +62,7 @@ void main() {
       FakeStore(token),
       google: google,
     );
-    bridge = WebBridge(session: session);
+    bridge = WebBridge(session: session, screens: noScreens());
     addTearDown(bridge.dispose);
     await session.restore();
   }
