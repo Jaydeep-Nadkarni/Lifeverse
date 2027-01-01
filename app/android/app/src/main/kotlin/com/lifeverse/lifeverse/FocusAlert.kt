@@ -19,7 +19,6 @@ import android.os.SystemClock
  */
 class FocusAlert(private val context: Context) {
     companion object {
-        const val OPENED = "openedFromFocusAlert"
         private const val CHANNEL = "focus_end"
         private const val NOTIFICATION_ID = 1
         private const val ENABLED = "enabled"
@@ -100,9 +99,6 @@ class FocusAlert(private val context: Context) {
     }
 
     private fun notification(): Notification {
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(OPENED, true)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notifications.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Focus time is up", NotificationManager.IMPORTANCE_HIGH)
@@ -119,14 +115,7 @@ class FocusAlert(private val context: Context) {
             .setSmallIcon(R.drawable.ic_focus_alert)
             .setContentTitle("Focus time is up")
             .setContentText("Take a short break. Tap to see your result.")
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    context,
-                    0,
-                    open,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
+            .setContentIntent(OpenApp.pending(context, "/focus"))
             .setAutoCancel(true)
             .build()
     }

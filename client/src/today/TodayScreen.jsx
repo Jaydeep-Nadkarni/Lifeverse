@@ -4,6 +4,7 @@ import { LoadFailed } from '../components/LoadFailed.jsx';
 import { Card, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
+import { RemindersInvite } from '../reminders/PhoneReminders.jsx';
 import { useRatings } from '../tasks/use-ratings.js';
 import { Skeleton } from '../skeletons/parts.jsx';
 import { TodayShape } from '../skeletons/pages.jsx';
@@ -94,6 +95,7 @@ export function TodayScreen({ request, user }) {
         onGoTo={(next) => setDate(next === today ? null : next)}
         onPick={goToArea}
       />
+      <RemindersInvite />
       {localDate === today && <ReportInvite request={request} today={today} />}
       <div className="gap-5 *:mb-5 *:break-inside-avoid md:columns-2">
         {pillars.map(({ pillar, habits: goals }) => (

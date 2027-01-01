@@ -222,19 +222,20 @@ export async function getTasksForDate(userId, localDate) {
 }
 
 // Open tasks whose time is still to come today.
-export async function listReminders(userId) {
+// Of today, or also of the days after it.
+export async function listReminders(userId, days) {
   const { today, timezone } = await getToday(userId);
   const found = await Task.find({
     userId,
     status: 'open',
-    dueDate: today,
+    dueDate: { $gte: today, $lt: addDays(today, days) },
     dueTime: { $type: 'string' },
   });
   return found
-    .map(({ id, title, dueTime }) => {
+    .map(({ id, title, dueDate, dueTime }) => {
       // Time left, so that a wrong clock on the device does not matter.
-      const inMs = toInstant(today, dueTime, timezone).getTime() - Date.now();
-      return { id, title, dueTime, inMs };
+      const inMs = toInstant(dueDate, dueTime, timezone).getTime() - Date.now();
+      return { id, title, dueDate, dueTime, inMs };
     })
     .filter(({ inMs }) => inMs > 0)
     .sort((a, b) => a.inMs - b.inMs);

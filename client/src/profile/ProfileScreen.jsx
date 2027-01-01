@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { inApp } from '../phone/bridge.js';
 import { FocusAlertSettings } from '../phone/FocusAlertSettings.jsx';
+import { PhoneReminders } from '../reminders/PhoneReminders.jsx';
 import { NotificationSettings } from '../reminders/NotificationSettings.jsx';
 import { AccountData } from '../components/AccountData.jsx';
 import { Button, Card, ErrorText, FIELD, Hint, LABEL, PageHeader } from '../components/ui.jsx';
@@ -107,7 +108,13 @@ export function ProfileScreen({ user, onSave, request, accountRequest, onDeleted
         </div>
       </Card>
       <LookSettings user={user} onSave={onSave} />
-      {inApp() ? <FocusAlertSettings /> : <NotificationSettings />}
+      {inApp() ? (
+        <PhoneReminders>
+          <FocusAlertSettings />
+        </PhoneReminders>
+      ) : (
+        <NotificationSettings />
+      )}
       <AccountData request={accountRequest} onDeleted={onDeleted} />
     </div>
   );

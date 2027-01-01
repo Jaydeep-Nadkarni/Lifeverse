@@ -95,6 +95,11 @@ describe('times and reminders', () => {
     const found = await data(t.asAsha('get', '/tasks/reminders'));
     expect(found.map(({ title }) => title)).toEqual(['Soon', 'Evening']);
     expect(found[0].inMs).toBe(15 * 60_000);
+    // The phone also plans for the days after.
+    const week = await data(t.asAsha('get', '/tasks/reminders?days=7'));
+    expect(week.map(({ title }) => title)).toEqual(['Soon', 'Evening', 'Tomorrow']);
+    expect(week[2].inMs).toBe((24 * 60 + 30) * 60_000);
+    expect((await t.asAsha('get', '/tasks/reminders?days=30')).status).toBe(400);
     expect(await data(t.asBen('get', '/tasks/reminders'))).toEqual([]);
     expect((await t.anyone('get', '/tasks/reminders')).status).toBe(401);
 

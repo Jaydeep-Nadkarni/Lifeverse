@@ -3,23 +3,17 @@ package com.lifeverse.lifeverse
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Color
-import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.view.Gravity
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.TextView
 
 /**
  * Notices when Instagram Reels or YouTube Shorts are on screen, counts them, and leaves them when
- * the user's own limit is reached.
+ * the user's own number for the day is reached.
  *
  * The user switches it on in the phone's settings, after agreeing in the app. It looks only for the
  * names of the viewer's parts. It reads no text, and sends nothing anywhere.
@@ -29,7 +23,6 @@ class ReelsService : AccessibilityService() {
         private const val FIRST_LOOK_MS = 250L
         private const val LOOK_MS = 1_000L
         private const val AFTER_LEAVING_MS = 1_200L
-        private const val MESSAGE_MS = 3_500L
         private var running: ReelsService? = null
 
         fun isOn(context: Context): Boolean {
@@ -49,21 +42,18 @@ class ReelsService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private val counters = ReelsApp.entries.associateWith { ReelsCounter() }
     private val log by lazy { ReelsLog.of(this) }
+    private val overlay by lazy { ReelsOverlay(this) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
-    private val windowManager by lazy { getSystemService(WindowManager::class.java) }
 
     private var watching: ReelsApp? = null
     private var lookedAt = 0L
     private var willLook = false
     private var timesLeft = 0
-    private var message: TextView? = null
 
     private val look = Runnable {
         willLook = false
         look()
     }
-
-    private val hide = Runnable(::hideMessage)
 
     override fun onServiceConnected() {
         running = this
@@ -84,24 +74,35 @@ class ReelsService : AccessibilityService() {
     private fun look() {
         val open = if (log.agreed) openViewer() else null
         val now = SystemClock.elapsedRealtime()
-        if (open != null && log.isClosed) {
-            stopWatching(now)
-            leaveViewer()
-            return
-        }
-        timesLeft = 0
         if (open != watching) {
             stopWatching(now)
-            if (open != null) log.add(open, reels = counters.getValue(open).open(now))
+            if (open != null && !countOrLeave(open, counters.getValue(open).open(now))) return
             watching = open
         } else if (open != null) {
             log.add(open, ms = now - lookedAt)
         }
+        timesLeft = 0
         lookedAt = now
-        if (open != null) lookIn(LOOK_MS)
+        if (open == null) return
+        // Also after midnight, or when more was bought meanwhile.
+        overlay.count(log.watchedToday, log.allowedToday)
+        lookIn(LOOK_MS)
+    }
+
+    /** Counts what came on screen. If there is no room for it, leaves and returns false. */
+    private fun countOrLeave(app: ReelsApp, more: Int): Boolean {
+        if (log.hasRoomFor(more)) {
+            log.add(app, reels = more)
+            return true
+        }
+        stopWatching(SystemClock.elapsedRealtime())
+        counters.getValue(app).close()
+        leaveViewer()
+        return false
     }
 
     private fun stopWatching(now: Long) {
+        overlay.hideCount()
         val app = watching ?: return
         watching = null
         counters.getValue(app).leave(now)
@@ -126,52 +127,23 @@ class ReelsService : AccessibilityService() {
         val name = scrolled.viewIdResourceName ?: scrolled.parent?.viewIdResourceName
         if (name !in app.viewerIds) return
         val now = SystemClock.elapsedRealtime()
-        log.add(app, reels = counters.getValue(app).scroll(event.fromIndex, event.toIndex, now))
+        val more = counters.getValue(app).scroll(event.fromIndex, event.toIndex, now)
+        if (more > 0 && countOrLeave(app, more)) overlay.count(log.watchedToday, log.allowedToday)
     }
 
     /** Goes back, as the user would. If the viewer is still there, goes to the home screen. */
     private fun leaveViewer() {
         performGlobalAction(if (timesLeft < 2) GLOBAL_ACTION_BACK else GLOBAL_ACTION_HOME)
         timesLeft++
-        showMessage()
+        val allowed = log.allowedToday ?: 0
+        val message = if (allowed == 0) {
+            getString(R.string.reels_closed)
+        } else {
+            resources.getQuantityString(R.plurals.reels_number_reached, allowed, allowed)
+        }
+        overlay.explain(message) { startActivity(OpenApp.intent(this, "/reels")) }
+        handler.removeCallbacks(look)
         lookIn(AFTER_LEAVING_MS)
-    }
-
-    /** A notification or toast could be switched off, and then the app would seem to be broken. */
-    private fun showMessage() {
-        handler.removeCallbacks(hide)
-        handler.postDelayed(hide, MESSAGE_MS)
-        if (message != null) return
-        val density = resources.displayMetrics.density
-        val view = TextView(this).apply {
-            setText(if (log.limitMinutes == 0) R.string.reels_closed else R.string.reels_time_is_up)
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            val padding = (16 * density).toInt()
-            setPadding(padding, padding, padding, padding)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(20, 31, 74))
-                cornerRadius = 16 * density
-            }
-        }
-        val place = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.BOTTOM
-            y = (96 * density).toInt()
-        }
-        windowManager.addView(view, place)
-        message = view
-    }
-
-    private fun hideMessage() {
-        message?.let(windowManager::removeView)
-        message = null
     }
 
     override fun onInterrupt() = Unit
@@ -179,7 +151,7 @@ class ReelsService : AccessibilityService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         stopWatching(SystemClock.elapsedRealtime())
-        hideMessage()
+        overlay.close()
         running = null
         super.onDestroy()
     }

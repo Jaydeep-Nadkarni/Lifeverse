@@ -40,6 +40,15 @@ class ReelsCounterTest {
     }
 
     @Test
+    fun `coming back after it was closed is a new video at once`() {
+        counter.open(0)
+        counter.scroll(1, 1, 1_000)
+        counter.leave(2_000)
+        counter.close()
+        assertEquals(1, counter.open(3_000))
+    }
+
+    @Test
     fun `without positions, one swipe is one video however many events it sends`() {
         counter.open(0)
         assertEquals(1, counter.scroll(-1, -1, 5_000))
