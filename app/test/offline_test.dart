@@ -1,7 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:lifeverse/api.dart';
-import 'package:lifeverse/app.dart';
 import 'package:lifeverse/offline/offline_cache.dart';
 import 'package:lifeverse/offline/offline_sync.dart';
 import 'package:lifeverse/session/session.dart';
@@ -32,6 +32,9 @@ class Server {
   final changes = <String>[];
   String? refuses;
 
+  /// Instead of the one habit.
+  List<Json>? goals;
+
   Future<dynamic> send(String method, String path, [Json? body]) async {
     if (network == Network.off) unreachable();
     final result = method == 'GET' ? _read(path) : _change(method, path, body);
@@ -40,7 +43,7 @@ class Server {
   }
 
   dynamic _read(String path) {
-    if (path == habitsPath) return [walk];
+    if (path == habitsPath) return goals ?? [walk];
     if (path.startsWith('/tasks')) {
       final status = path.split('=').last;
       final found = tasks.values.where((task) => task['status'] == status).toList();
@@ -53,17 +56,26 @@ class Server {
       'localDate': today,
       'today': today,
       'pillars': [
-        {
-          'pillar': 'health',
-          'habits': [
+        if (goals case final goals?)
+          for (final goal in goals)
             {
-              ...walk,
-              'scheduled': true,
-              'record': record == null ? null : {'status': record},
-            },
-          ],
-          'summary': {'scheduled': 1, 'completed': record == 'completed' ? 1 : 0, 'partial': 0},
-        },
+              'pillar': goal['pillar'],
+              'habits': [
+                {...goal, 'scheduled': true, 'record': null},
+              ],
+            }
+        else
+          {
+            'pillar': 'health',
+            'habits': [
+              {
+                ...walk,
+                'scheduled': true,
+                'record': record == null ? null : {'status': record},
+              },
+            ],
+            'summary': {'scheduled': 1, 'completed': record == 'completed' ? 1 : 0, 'partial': 0},
+          },
       ],
       'tasks': {
         'due': open.where((task) => task['dueDate'] == today).toList(),
@@ -264,60 +276,176 @@ void main() {
     expect(store.text, isNot(contains('Walk')));
   });
 
-  group('app', () {
-    Session startWith(Network network, FakeStore token) => sessionWith(
-      (request) async {
-        if (network == Network.off) throw http.ClientException('off');
-        return reply(401, {
-          'error': {'code': 'UNAUTHENTICATED', 'message': 'Sign in again.'},
-        });
+  group('every kind of goal', () {
+    const schedule = {
+      'daysOfWeek': [1, 2, 3, 4, 5, 6, 7],
+    };
+    Json goal(String id, String pillar, String kind, num target, [Json more = const {}]) => {
+      ...walk,
+      'id': id,
+      'pillar': pillar,
+      'kind': kind,
+      'target': {'value': target, 'unit': 'times'},
+      'schedule': {...schedule, if (id == 'skin') 'timesPerWeek': 2},
+      ...more,
+    };
+
+    setUp(() async {
+      server.goals = [
+        goal('push', 'health', 'camera', 10, {'exercise': 'pushup'}),
+        goal('earn', 'wealth', 'amount', 100000, {'total': 500, 'record': null}),
+        goal('solve', 'career', 'proof', 1, {'proofs': <Json>[]}),
+        goal('clean', 'wellness', 'sessions', 3, {
+          'sessions': [
+            for (final from in ['00:00', '08:00', '16:00'])
+              {'from': from, 'to': '', 'checked': false, 'open': from == '00:00'},
+          ],
+        }),
+        goal('skin', 'wellness', 'check', 1, {
+          'week': {'done': 0, 'of': 2},
+        }),
+      ];
+      await sync.clear();
+      await sync.setUser(user);
+      await dashboard();
+      await pumpEventQueue();
+      server.network = Network.off;
+    });
+
+    Json find(Json day, String id) =>
+        [for (final pillar in day['pillars'] as List) ...(pillar['habits'] as List).cast<Json>()]
+            .firstWhere((habit) => habit['id'] == id);
+    Future<void> record(String id, Json body, [String date = '2027-01-04']) =>
+        sync.request('PUT', '/habits/$id/records/$date', body);
+
+    test('measures, adds up and checks off like the server', () async {
+      await record('push', {'value': 4});
+      expect(find(await dashboard(), 'push')['record'], {
+        'localDate': '2027-01-04',
+        'status': 'partial',
+        'value': 4,
+      });
+      await record('push', {'value': 12});
+      expect(find(await dashboard(), 'push')['record']['status'], 'completed');
+      await record('push', {'value': 0});
+      expect(find(await dashboard(), 'push')['record'], isNull);
+
+      await record('earn', {'value': 200});
+      await record('earn', {'value': 300});
+      expect(find(await dashboard(), 'earn'), containsPair('total', 800));
+
+      await record('clean', {
+        'sessions': [0],
+      });
+      final clean = find(await dashboard(), 'clean');
+      expect(clean['record']['status'], 'partial');
+      expect([for (final part in clean['sessions']) part['checked']], [true, false, false]);
+    });
+
+    test('opens the later parts of the day as time passes', () async {
+      Future<List<dynamic>> parts() async => [
+        for (final part in find(await dashboard(), 'clean')['sessions']) part['open'],
+      ];
+      expect(await parts(), [true, true, false]);
+      now = DateTime(2027, 1, 4, 16);
+      expect(await parts(), [true, true, true]);
+    });
+
+    test('carries totals and the week over to a day that was never loaded', () async {
+      await record('earn', {'value': 200});
+      await record('skin', {'status': 'completed'});
+      expect(find(await dashboard(), 'skin')['week'], {'done': 1, 'of': 2});
+
+      now = DateTime(2027, 1, 5, 7);
+      var day = await dashboard();
+      expect(find(day, 'earn'), containsPair('total', 700));
+      expect(find(day, 'solve')['proofs'], isEmpty);
+      expect(find(day, 'skin'), containsPair('scheduled', true));
+      final parts = find(day, 'clean')['sessions'] as List;
+      expect([for (final part in parts) part['from']], ['00:00', '08:00', '16:00']);
+      expect([for (final part in parts) part['open']], [true, false, false]);
+      expect(day['journal'], isNull);
+
+      await record('skin', {'status': 'completed'}, '2027-01-05');
+      now = DateTime(2027, 1, 6, 7);
+      day = await dashboard();
+      expect(find(day, 'skin')['week'], {'done': 2, 'of': 2});
+      expect(find(day, 'skin'), containsPair('scheduled', false));
+      now = DateTime(2027, 1, 11, 7); // The next Monday.
+      expect(find(await dashboard(), 'skin')['week'], {'done': 0, 'of': 2});
+    });
+  });
+
+  test('a step stays inside its task, also once the server has named the task', () async {
+    go(Network.off);
+    await addTask('Move', 'c1');
+    final step = await sync.request('POST', '/tasks', {
+      'title': 'Boxes',
+      'parentId': 'c1',
+      'clientId': 'c2',
+    });
+    expect(step, containsPair('id', 'c2'));
+    await sync.request('PATCH', '/tasks/c2', {'status': 'completed'});
+    final tasks = (await sync.request('GET', openTasksPath))['tasks'] as List;
+    expect(tasks.single['subtasks'].single, containsPair('status', 'completed'));
+
+    go(Network.on);
+    await sync.sync();
+    expect(server.tasks['server-2'], containsPair('parentId', 'server-1'));
+    expect(server.tasks['server-2'], containsPair('status', 'completed'));
+  });
+
+  test('answers a change with the task as it is now', () async {
+    await addTask('Rent', 'c1');
+    final online = await sync.request('PATCH', '/tasks/server-1', {'title': 'Pay rent'});
+    expect(online, containsPair('title', 'Pay rent'));
+    go(Network.off);
+    final offline = await sync.request('PATCH', '/tasks/server-1', {'notes': 'Bank'});
+    expect(offline, allOf(containsPair('title', 'Pay rent'), containsPair('notes', 'Bank')));
+  });
+
+  test('shows what is saved while a sleeping server wakes up, then asks to read again', () async {
+    final asleep = Completer<void>();
+    var fresh = 0;
+    sync = OfflineSync(
+      (method, path, [body]) async {
+        await asleep.future;
+        return server.send(method, path, body);
       },
-      token,
+      store,
+      now: () => now,
+      patience: const Duration(milliseconds: 20),
+    )..onFresh = () => fresh++;
+    await sync.load();
+
+    expect(habitIn(await dashboard())['habits'][0]['title'], 'Walk');
+    expect((sync.isSlow, sync.isOffline), (true, false));
+    await mark('completed');
+    expect(habitIn(await dashboard())['summary']['completed'], 1);
+    expect((sync.waiting, fresh), (1, 0));
+
+    asleep.complete();
+    await pumpEventQueue();
+    await sync.sync();
+    expect((sync.isSlow, fresh > 0), (false, true));
+    await dashboard();
+    expect(sync.waiting, 0);
+    expect(server.records, {'2027-01-04': 'completed'});
+  });
+
+  test('an expired session keeps the waiting changes for the next sign-in', () async {
+    go(Network.off);
+    await mark('completed');
+    final session = sessionWith(
+      (_) async => reply(401, {
+        'error': {'code': 'UNAUTHENTICATED', 'message': 'Sign in again.'},
+      }),
+      FakeStore('old'),
       offline: store,
     );
-
-    testWidgets('opens offline, saves a change and warns before losing it', (tester) async {
-      final today = DateTime.now().toIso8601String().substring(0, 10);
-      server.today = today;
-      now = DateTime.now();
-      await dashboard();
-      await tester.pump();
-
-      final session = startWith(Network.off, FakeStore('abc'));
-      await session.restore();
-      await tester.pumpWidget(LifeverseApp(session: session));
-      await tester.pumpAndSettle();
-      expect(find.text('You are offline.'), findsOneWidget);
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(find.text('You are offline. 1 change saved on this phone.'), findsOneWidget);
-      expect(find.textContaining('1 done'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Profile'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign out'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Stay'));
-      await tester.pumpAndSettle();
-      expect(session.value, isA<SignedIn>());
-
-      await tester.tap(find.text('Sign out'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sign out anyway'));
-      await tester.pumpAndSettle();
-      expect(session.value, isA<SignedOut>());
-      expect(store.text, isNot(contains('Walk')));
-    });
-
-    test('an expired session keeps the waiting changes for the next sign-in', () async {
-      go(Network.off);
-      await mark('completed');
-      final session = startWith(Network.on, FakeStore('old'));
-      await session.restore();
-      expect(session.value, isA<SignedOut>());
-      await restart();
-      expect(sync.waiting, 1);
-    });
+    await session.restore();
+    expect(session.value, isA<SignedOut>());
+    await restart();
+    expect(sync.waiting, 1);
   });
 }

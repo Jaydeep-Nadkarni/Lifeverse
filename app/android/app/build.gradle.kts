@@ -43,6 +43,22 @@ kotlin {
     }
 }
 
+// The app shows the website, so it is built first. Gradle skips this while nothing has changed.
+val buildWebsite by tasks.registering(Exec::class) {
+    val website = rootDir.resolve("../../client")
+    inputs.files(fileTree(website) { exclude("node_modules", "dist", "coverage", "test") })
+    outputs.dir("src/main/assets/web")
+    workingDir = website
+    val isWindows = System.getProperty("os.name").startsWith("Windows")
+    commandLine((if (isWindows) listOf("cmd", "/c") else listOf()) + listOf("npm", "run", "build:app"))
+}
+tasks.named("preBuild") { dependsOn(buildWebsite) }
+
+dependencies {
+    implementation("androidx.webkit:webkit:1.14.0")
+    testImplementation("junit:junit:4.13.2")
+}
+
 flutter {
     source = "../.."
 }

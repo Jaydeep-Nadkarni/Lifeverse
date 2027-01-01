@@ -21,6 +21,9 @@ class PendingChange {
   bool watched = false;
   ApiException? rejection;
 
+  /// The server's answer, once there is one.
+  dynamic result;
+
   Json toJson() => {'method': method, 'path': path, 'body': body, 'day': day};
 
   ({String habitId, String date})? get record => switch (_record.firstMatch(path)) {
@@ -31,10 +34,27 @@ class PendingChange {
   bool get createsTask => method == 'POST' && path == '/tasks';
 
   /// The task it is about. A new task goes by its client ID until the server has named it.
-  String? get taskId => createsTask ? body!['clientId'] as String : _task.firstMatch(path)?[1];
+  String? get taskId => createsTask ? body!['clientId'] as String? : _task.firstMatch(path)?[1];
+
+  /// How a new task looks until the server has answered.
+  Json get newTask => {
+    'notes': '',
+    'pillar': null,
+    'parentId': null,
+    'dueDate': null,
+    'dueTime': null,
+    'subtasks': <dynamic>[],
+    ...body!,
+    'id': taskId,
+    'status': 'open',
+  };
 
   /// Only changes that are safe to send twice may wait for a connection.
   bool get canWait => record != null || taskId != null;
 
   PendingChange forTask(String id) => PendingChange(method, '/tasks/$id', body, day);
+
+  /// The same step, in a task that the server has named meanwhile.
+  PendingChange inside(String parentId) =>
+      PendingChange(method, path, {...body!, 'parentId': parentId}, day);
 }
