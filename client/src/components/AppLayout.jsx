@@ -21,6 +21,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { plural } from '../lib/options.js';
 import { inApp, useBackStep } from '../phone/bridge.js';
 import { Bone } from '../skeletons/parts.jsx';
+import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { Logo } from './Logo.jsx';
 
 // On a phone the first group is always visible, and the second one opens from the menu.
@@ -172,7 +173,9 @@ export function AppLayout({ wallet, onSignOut, banner }) {
         {banner}
         {/* Not on the page that was opened first, which is already there as a skeleton. */}
         <div key={pathname} className={key === firstKey ? '' : 'animate-pop'}>
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>

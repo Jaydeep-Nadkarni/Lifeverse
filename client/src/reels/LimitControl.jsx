@@ -10,8 +10,9 @@ const describe = (perDay) =>
 
 // `later` is an easier choice that waits for tomorrow, because today's number is already reached.
 export function LimitControl({ on, perDay, later, onChange }) {
-  const [chosen, setChosen] = useState(later?.on ? later.perDay : perDay);
-  const save = () => chosen !== (later ?? { perDay }).perDay && onChange({ on, perDay: chosen });
+  const saved = (later ?? { perDay }).perDay;
+  const [chosen, setChosen] = useState(saved);
+  const save = () => chosen !== saved && onChange({ on, perDay: chosen });
   const keep = () => {
     setChosen(perDay);
     onChange({ on, perDay });
@@ -35,6 +36,8 @@ export function LimitControl({ on, perDay, later, onChange }) {
           aria-valuetext={describe(chosen)}
           onChange={(event) => setChosen(Number(event.target.value))}
           onPointerUp={save}
+          // The finger only scrolled the page.
+          onPointerCancel={() => setChosen(saved)}
           onKeyUp={save}
           onBlur={save}
           style={{ '--share': chosen / MOST }}

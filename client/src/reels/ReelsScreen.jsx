@@ -25,9 +25,12 @@ function Today({ days, today, allowed }) {
         <div>
           <h2 className="font-extrabold text-muted">Today, about</h2>
           <p className="font-display text-4xl leading-tight font-extrabold tabular-nums">
-            {allowed === null ? plural(reels, 'video') : `${reels} of ${plural(allowed, 'video')}`}
+            {plural(reels, 'video')}
           </p>
-          <p className="font-bold">{formatTime(ms)}</p>
+          <p className="font-bold">
+            {formatTime(ms)}
+            {allowed !== null && ` · limit today: ${allowed}`}
+          </p>
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-2">

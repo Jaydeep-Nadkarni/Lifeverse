@@ -181,7 +181,8 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
     days: JSON.stringify(days),
   });
   open('/reels');
-  expect(await screen.findByText('12 of 20 videos')).toBeTruthy();
+  expect(await screen.findByText(/limit today: 20$/)).toBeTruthy();
+  expect(screen.getByText('12 videos')).toBeTruthy();
   expect(screen.getAllByText('12 videos · 5 min')).toHaveLength(1);
   expect(screen.getByText('1 video · under 1 min')).toBeTruthy();
   expect(screen.getAllByText('Not counted')).toHaveLength(5);
@@ -190,6 +191,10 @@ it('shows the count, and saves the limit when the slider is let go', async () =>
   fireEvent.change(slider, { target: { value: '0' } });
   expect(screen.getByText('Always closed')).toBeTruthy();
   const choices = () => named('reels').filter(({ input }) => input.action === 'setLimit');
+  // The finger was only scrolling the page.
+  fireEvent.pointerCancel(slider);
+  expect(slider.value).toBe('20');
+  fireEvent.change(slider, { target: { value: '0' } });
   expect(choices()).toHaveLength(0);
   fireEvent.pointerUp(slider);
   expect(choices().map(({ input }) => input.options)).toEqual([{ on: true, perDay: 0 }]);
@@ -217,7 +222,7 @@ it('sells more videos for coins, and tells the phone', async () => {
   const buy = await screen.findByRole('button', { name: '5 more videos for 5 coins' });
   expect(screen.getByRole('button', { name: '10 more videos for 12 coins' }).disabled).toBe(true);
   fireEvent.click(buy);
-  expect(await screen.findByText('0 of 25 videos')).toBeTruthy();
+  expect(await screen.findByText(/limit today: 25$/)).toBeTruthy();
   expect(bodies).toMatchObject([{ localDate: '2027-01-04', reels: 5 }]);
   expect(named('reels').at(-1).input.options).toEqual({ localDate: '2027-01-04', reels: 5 });
   await waitFor(() => expect(buy.disabled).toBe(true)); // Only 3 coins are left.

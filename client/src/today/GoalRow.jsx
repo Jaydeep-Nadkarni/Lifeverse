@@ -19,6 +19,10 @@ const CONTROLS = {
   gym: GymControl,
   wake: WakeControl,
 };
+// An installed app can be older than the server.
+const UnknownControl = () => (
+  <p className="text-sm font-semibold text-muted">Update LIFEVERSE to use this goal.</p>
+);
 const WITH_BAR = ['count', 'amount', 'camera', 'proof'];
 
 function describe({ kind, target, week, record, total }) {
@@ -36,7 +40,7 @@ function describe({ kind, target, week, record, total }) {
 // `actions` are { save, clear, submitProof, removeProof }. Each takes the goal's ID first.
 export function GoalRow({ goal, pillar, isToday, timezone, actions }) {
   const { title, kind, target, grows, record, total } = goal;
-  const Control = CONTROLS[kind];
+  const Control = CONTROLS[kind] ?? UnknownControl;
   const done = kind === 'amount' ? total : (record?.value ?? 0);
   const reached = kind === 'amount' ? total >= target.value : record?.status === 'completed';
   return (

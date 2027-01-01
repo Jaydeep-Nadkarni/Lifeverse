@@ -52,18 +52,17 @@ class ReelsOverlay(private val service: AccessibilityService) {
         y = dp(distance)
     }
 
-    /** `allowed` is null without a limit. Touches go through to the video. */
-    fun count(watched: Int, allowed: Int?) {
+    /** How many were watched today. It turns yellow at the last one. Touches go through to the video. */
+    fun count(watched: Int, isLast: Boolean) {
         val view = counter ?: text(15f, Color.WHITE, bold = true).also {
             it.setPadding(dp(14), dp(6), dp(14), dp(6))
             val flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             windows.addView(it, place(Gravity.TOP, 52, flags, WindowManager.LayoutParams.WRAP_CONTENT))
             counter = it
         }
-        val isLast = allowed != null && watched >= allowed
         view.background = rounded(if (isLast) STAR else NIGHT, 20)
         view.setTextColor(if (isLast) NIGHT else Color.WHITE)
-        view.text = if (allowed == null) "$watched" else "$watched / $allowed"
+        view.text = "$watched"
         view.contentDescription = service.getString(R.string.reels_count, watched)
     }
 

@@ -85,9 +85,11 @@ class ReelsService : AccessibilityService() {
         lookedAt = now
         if (open == null) return
         // Also after midnight, or when more was bought meanwhile.
-        overlay.count(log.watchedToday, log.allowedToday)
+        showCount()
         lookIn(LOOK_MS)
     }
+
+    private fun showCount() = overlay.count(log.watchedToday, isLast = !log.hasRoomFor(1))
 
     /** Counts what came on screen. If there is no room for it, leaves and returns false. */
     private fun countOrLeave(app: ReelsApp, more: Int): Boolean {
@@ -128,7 +130,7 @@ class ReelsService : AccessibilityService() {
         if (name !in app.viewerIds) return
         val now = SystemClock.elapsedRealtime()
         val more = counters.getValue(app).scroll(event.fromIndex, event.toIndex, now)
-        if (more > 0 && countOrLeave(app, more)) overlay.count(log.watchedToday, log.allowedToday)
+        if (more > 0 && countOrLeave(app, more)) showCount()
     }
 
     /** Goes back, as the user would. If the viewer is still there, goes to the home screen. */

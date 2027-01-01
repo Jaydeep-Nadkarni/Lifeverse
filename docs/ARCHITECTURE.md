@@ -25,6 +25,7 @@ client/src/phone/bridge.js  <->  WebPage.kt  <->  app/lib/web/web_bridge.dart  <
 - The page asks by name (`request`, `signIn`, `alert`, `reminders`, `reels`, `wake` and a few more) and Dart decides. The session token never reaches the page.
 - The app tells the page about the session, the connection, the edges of the screen and the back button. In a browser `window.lifeverseApp` does not exist, and the website works as usual.
 - Gradle runs `npm run build:app` in `client/` before each build, if something changed there.
+- An installed app can be older than the server. A kind of goal it does not know gets a hint to update, and `ErrorBoundary.jsx` keeps an error to one page.
 - It needs Android System WebView 111 or newer (2023), which the Play Store keeps up to date. An older one gets a message.
 
 ## Configuration
@@ -131,7 +132,7 @@ With "Usage access", which only the user can give, `WakeTime.kt` looks for the l
 
 ## Reels and Shorts (Android)
 
-`ReelsService.kt` is an accessibility service that Android wakes only for Instagram and YouTube. It looks for the named parts of the Reels or Shorts player, counts the stops of its pager and the time it is visible, and shows a small counter above the video. It presses "back" for the user when the next video would be more than the number they chose for the day.
+`ReelsService.kt` is an accessibility service that Android wakes only for Instagram and YouTube. It looks for the named parts of the Reels or Shorts player, counts the stops of its pager and the time it is visible, and shows the number watched today above the video. It presses "back" for the user when the next video would be more than the number they chose for the day.
 
 - It starts only after a clear yes in the app and a switch in the phone's settings. It reads no text and does not know which videos are shown.
 - `ReelsLimit.kt` holds the rules. A stricter number counts at once. Once today's number is reached, an easier one counts from tomorrow. Switching the whole feature off always works at once.
