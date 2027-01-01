@@ -4,6 +4,7 @@ import { Scene3D } from '../scenes/Scene3D.jsx';
 import { addDays, formatDate } from '../lib/dates.js';
 import { PILLARS } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
+import { WorldsShape } from '../skeletons/scenes.jsx';
 
 const loadWorlds = () => import('../scenes/worlds.js').then(({ createWorlds }) => createWorlds);
 const ARROW =
@@ -80,6 +81,7 @@ export function DayHeader({ name, day, city, onGoTo, onPick }) {
         load={loadWorlds}
         data={{ worlds }}
         onSelect={onPick}
+        placeholder={<WorldsShape />}
         className="h-80 cursor-pointer sm:-mx-4 sm:h-72"
       />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">

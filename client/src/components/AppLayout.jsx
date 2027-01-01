@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { plural } from '../lib/options.js';
+import { Bone } from '../skeletons/parts.jsx';
 import { Logo } from './Logo.jsx';
 
 // On a phone the first group is always visible, and the second one opens from the menu.
@@ -50,6 +51,9 @@ function NavItem({ to, label, icon: Icon, onClick }) {
 }
 
 function Purse({ wallet }) {
+  if (wallet === undefined) {
+    return <Bone className="h-8 w-28 rounded-full bg-raised lg:h-[3.875rem] lg:w-full lg:rounded-2xl" />;
+  }
   if (!wallet) return null;
   return (
     <Link
@@ -78,7 +82,8 @@ function Purse({ wallet }) {
 }
 
 export function AppLayout({ wallet, onSignOut }) {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const [firstKey] = useState(key);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -146,7 +151,8 @@ export function AppLayout({ wallet, onSignOut }) {
         tabIndex={-1}
         className="mx-auto max-w-5xl px-4 pt-6 pb-28 outline-none sm:px-8 lg:py-10"
       >
-        <div key={pathname} className="animate-pop">
+        {/* Not on the page that was opened first, which is already there as a skeleton. */}
+        <div key={pathname} className={key === firstKey ? '' : 'animate-pop'}>
           <Outlet />
         </div>
       </main>

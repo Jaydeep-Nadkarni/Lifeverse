@@ -1,8 +1,10 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Card, ErrorText, Loading, PageHeader, Segments } from '../components/ui.jsx';
+import { Button, Card, ErrorText, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { TasksShape } from '../skeletons/pages.jsx';
 import { TaskForm } from './TaskForm.jsx';
 import { TaskItem } from './TaskItem.jsx';
 import { removeTask, replaceTask } from './tree.js';
@@ -92,7 +94,11 @@ export function TasksScreen({ request }) {
           }}
         />
       </div>
-      {state.status === 'loading' && <Loading>Loading your tasks…</Loading>}
+      {state.status === 'loading' && (
+        <Skeleton label="Loading your tasks…">
+          <TasksShape />
+        </Skeleton>
+      )}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <>

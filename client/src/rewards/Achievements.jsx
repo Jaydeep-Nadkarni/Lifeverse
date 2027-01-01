@@ -1,7 +1,9 @@
 import { Award, Lock } from 'lucide-react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Loading } from '../components/ui.jsx';
+import { Card } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { AchievementsShape } from '../skeletons/pages.jsx';
 
 function Achievement({ achievement, isNew }) {
   const { title, description, goal, progress, coins, earnedAt } = achievement;
@@ -47,7 +49,11 @@ export function Achievements({ resource }) {
   return (
     <Card aria-label="Achievements" className="flex flex-col gap-4">
       <h2 className="text-xl font-extrabold">Achievements</h2>
-      {state.status === 'loading' && <Loading>Loading achievements…</Loading>}
+      {state.status === 'loading' && (
+        <Skeleton label="Loading achievements…">
+          <AchievementsShape />
+        </Skeleton>
+      )}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <ul className="grid gap-3 sm:grid-cols-2">

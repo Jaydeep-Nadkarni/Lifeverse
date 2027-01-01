@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Loading, PillarIcon } from '../components/ui.jsx';
+import { Card, PillarIcon } from '../components/ui.jsx';
 import { pillarName } from '../lib/options.js';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { TodayShape } from '../skeletons/pages.jsx';
 import { DayHeader } from './DayHeader.jsx';
 import { DueTasks } from './DueTasks.jsx';
 import { GoalRow } from './GoalRow.jsx';
@@ -68,7 +70,13 @@ export function TodayScreen({ request, user }) {
     };
   }, [request, reload, localDate]);
 
-  if (state.status === 'loading') return <Loading>Loading your day…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your day…">
+        <TodayShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { today, pillars, tasks, journal } = state.data;

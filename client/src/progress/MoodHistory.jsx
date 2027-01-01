@@ -3,6 +3,8 @@ import { Card, Hint } from '../components/ui.jsx';
 import { addDays, formatDate } from '../lib/dates.js';
 import { MOODS } from '../lib/moods.js';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { MoodShape } from '../skeletons/pages.jsx';
 
 const MAX_NOTES = 5;
 const moodOf = (value) => MOODS.find((mood) => mood.value === value);
@@ -10,7 +12,13 @@ const moodOf = (value) => MOODS.find((mood) => mood.value === value);
 // One column per day. The better the day felt, the taller it is. Days without an entry stay empty.
 export function MoodHistory({ request, days }) {
   const { state, retry } = useResource(request, `/journal?days=${days}`);
-  if (state.status === 'loading') return null;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your moods…">
+        <MoodShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { from, entries } = state.data;

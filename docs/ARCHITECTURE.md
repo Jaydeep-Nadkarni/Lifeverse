@@ -102,6 +102,10 @@ Only changes that are safe to send twice may wait: habit records (`PUT`/`DELETE`
 - Whoever notices the end first, the alarm or the open app, alerts. It never alerts twice for one session.
 - Stopping the session or signing out cancels it.
 
+## Loading states (web)
+
+While data is on its way, a page shows its own shape: `client/src/skeletons/pages.jsx` has one per page and per part that loads by itself. They copy the layout of the real page, so change both together. A screen reader hears one sentence instead. `App.jsx` shows the same shape before the user is known, and `Scene3D` shows a flat outline until the scene is drawn.
+
 ## 3D scenes (web)
 
 Three.js draws the four worlds (Today, City, sign-in), the focus city (Timer, City) and the building that rises during a session. `towers.js` makes the buildings for both. Each scene is one function in `client/src/scenes/` that takes plain data and gives back:

@@ -35,7 +35,7 @@ export function Card({ as: Tag = 'section', className = '', ...rest }) {
 
 export function PageHeader({ title, children }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
+    <header className="flex min-h-11 flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
       {children}
     </header>

@@ -2,8 +2,10 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Card, Hint, Loading, PageHeader, PillarIcon } from '../components/ui.jsx';
+import { Button, Card, Hint, PageHeader, PillarIcon } from '../components/ui.jsx';
 import { PILLARS, plural } from '../lib/options.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { GoalsShape } from '../skeletons/pages.jsx';
 import { GoalForm } from './GoalForm.jsx';
 import { GoalItem } from './GoalItem.jsx';
 import { useGoals } from './use-goals.js';
@@ -12,7 +14,13 @@ export function GoalsScreen({ request }) {
   const { state, retry, create, update } = useGoals(request);
   const [adding, setAdding] = useState(false);
 
-  if (state.status === 'loading') return <Loading>Loading your goals…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your goals…">
+        <GoalsShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const active = state.data.filter((goal) => !goal.archived);

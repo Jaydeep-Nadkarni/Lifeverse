@@ -1,10 +1,13 @@
 import { Check } from 'lucide-react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Hint, Loading } from '../components/ui.jsx';
+import { Card, Hint } from '../components/ui.jsx';
 import { plural } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { useResource } from '../lib/use-resource.js';
 import { Scene3D } from '../scenes/Scene3D.jsx';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { FocusCityShape } from '../skeletons/pages.jsx';
+import { CityShape } from '../skeletons/scenes.jsx';
 
 const load = () => import('../scenes/focus-city.js').then(({ createFocusCity }) => createFocusCity);
 
@@ -48,7 +51,13 @@ function Landmarks({ landmarks, totalMinutes }) {
 // The city that focused time builds. Each session is a building, and nothing is ever torn down.
 export function FocusCity({ request }) {
   const { state, retry } = useResource(request, '/focus/city');
-  if (state.status === 'loading') return <Loading>Loading your city…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your city…">
+        <FocusCityShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const city = state.data;
@@ -66,6 +75,7 @@ export function FocusCity({ request }) {
         load={load}
         data={{ city }}
         className="-mx-5 h-80 sm:-mx-6 sm:h-[28rem]"
+        placeholder={<CityShape />}
         fallback={<Hint>This device cannot show the city in 3D.</Hint>}
       />
       <Landmarks landmarks={city.landmarks} totalMinutes={city.totalMinutes} />

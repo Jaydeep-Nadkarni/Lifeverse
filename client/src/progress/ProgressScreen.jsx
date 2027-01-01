@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Hint, Loading, PageHeader, Segments } from '../components/ui.jsx';
+import { Hint, PageHeader, Segments } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { GrowthShape } from '../skeletons/pages.jsx';
 import { AreaCard } from './AreaCard.jsx';
 import { MoodHistory } from './MoodHistory.jsx';
 
@@ -19,7 +21,11 @@ export function ProgressScreen({ request }) {
       <PageHeader title="Growth">
         <Segments label="Period" options={PERIODS} value={days} onChange={setDays} />
       </PageHeader>
-      {state.status === 'loading' && <Loading>Adding it up…</Loading>}
+      {state.status === 'loading' && (
+        <Skeleton label="Adding it up…">
+          <GrowthShape />
+        </Skeleton>
+      )}
       {state.status === 'failed' && <LoadFailed message={state.message} onRetry={retry} />}
       {state.status === 'ready' && (
         <>

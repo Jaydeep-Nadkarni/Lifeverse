@@ -1,25 +1,29 @@
 import { Coins, Orbit } from 'lucide-react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Card, Hint, Loading, PageHeader } from '../components/ui.jsx';
+import { Card, Hint, PageHeader } from '../components/ui.jsx';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { RewardsShape } from '../skeletons/pages.jsx';
 import { Achievements, useAchievements } from './Achievements.jsx';
 import { History } from './History.jsx';
+
+const loading = (
+  <Skeleton label="Loading rewards…">
+    <RewardsShape />
+  </Skeleton>
+);
 
 export function RewardsScreen({ request }) {
   // Looking at the achievements pays out new ones, so the coins are read after them.
   const achievements = useAchievements(request);
   const settled = achievements.state.status !== 'loading';
-  return settled ? (
-    <Rewards request={request} achievements={achievements} />
-  ) : (
-    <Loading>Loading rewards…</Loading>
-  );
+  return settled ? <Rewards request={request} achievements={achievements} /> : loading;
 }
 
 function Rewards({ request, achievements }) {
   const { state, retry } = useResource(request, '/rewards');
 
-  if (state.status === 'loading') return <Loading>Loading rewards…</Loading>;
+  if (state.status === 'loading') return loading;
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { coins, xp, level, levelStartsAt, nextLevelAt } = state.data;

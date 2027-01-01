@@ -1,11 +1,13 @@
 import { Coffee } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { LoadFailed } from '../components/LoadFailed.jsx';
-import { Button, Loading, PageHeader } from '../components/ui.jsx';
+import { Button, PageHeader } from '../components/ui.jsx';
 import { plural } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { useResource } from '../lib/use-resource.js';
 import { notify } from '../reminders/notify.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { TimerShape } from '../skeletons/pages.jsx';
 import { ActiveSession } from './ActiveSession.jsx';
 import { BreakTimer } from './BreakTimer.jsx';
 import { FocusCity } from './FocusCity.jsx';
@@ -48,7 +50,13 @@ export function FocusScreen({ request }) {
     [showResult],
   );
 
-  if (state.status === 'loading') return <Loading>Loading the timer…</Loading>;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading the timer…">
+        <TimerShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { active, minutesToday, rewardLimitMinutes, recent, buildings } = state.data;

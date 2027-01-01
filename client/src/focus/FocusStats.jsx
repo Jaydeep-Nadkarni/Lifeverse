@@ -4,6 +4,8 @@ import { Card, Hint } from '../components/ui.jsx';
 import { plural } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { useResource } from '../lib/use-resource.js';
+import { Skeleton } from '../skeletons/parts.jsx';
+import { FocusStatsShape } from '../skeletons/pages.jsx';
 
 const PERIODS = [
   ['today', 'Today'],
@@ -14,7 +16,13 @@ const MAX_LABELS = 6;
 
 export function FocusStats({ request }) {
   const { state, retry } = useResource(request, '/focus/stats');
-  if (state.status === 'loading') return null;
+  if (state.status === 'loading') {
+    return (
+      <Skeleton label="Loading your focused time…">
+        <FocusStatsShape />
+      </Skeleton>
+    );
+  }
   if (state.status === 'failed') return <LoadFailed message={state.message} onRetry={retry} />;
 
   const { total, sessions, days, labels } = state.data;

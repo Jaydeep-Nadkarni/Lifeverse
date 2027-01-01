@@ -189,4 +189,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: The preview browser refuses real full screen, so only the page-filling view was seen. Sounds were measured, not heard. Android does not show labels, the city or mood yet.
 - Next action: The user looks at it.
 
+## 2027-01-01 15:20 — CLAUDE — DONE
+- Task: Loading skeletons shaped like each page.
+- Files: `client/src/skeletons/**`, all screens that load, `Scene3D.jsx`, `AppLayout.jsx`, `App.jsx`, `use-wallet.js`, `App.test.jsx`, `docs/ARCHITECTURE.md`.
+- Decisions: Area names and titles are real text, everything else is a soft shape. No new dependency. They stand still with "reduced motion".
+- Checks: client lint, 75 tests and build. Seen on a slowed connection at desktop and phone size, and measured against the loaded pages.
+- Blockers: None. How many goals or tasks someone has is not known beforehand, so those cards can still change height.
+- Next action: The user looks at it.
+
 <!-- HANDOFF_ENTRIES_END -->
