@@ -5,16 +5,19 @@ import { addDays, listDays, toLocalDate } from '../../shared/local-date.js';
 import { FOCUS_REWARD_LIMIT_MINUTES, focusReward } from '../rewards/rules.js';
 import { withRewards } from '../rewards/service.js';
 import { getToday } from '../users/service.js';
+import { describeLandmarks } from './city.js';
 import { FocusSession } from './model.js';
 
 const MINUTE_MS = 60_000;
 const DUPLICATE_KEY = 11000;
 const RECENT_LIMIT = 10;
+const MAX_BUILDINGS = 1000;
 
 function toSession(session) {
   return {
     id: session.id,
     pillar: session.pillar,
+    label: session.label,
     plannedMinutes: session.plannedMinutes,
     status: session.status,
     startedAt: session.startedAt.toISOString(),
@@ -71,6 +74,9 @@ async function finish(userId, sessionId) {
   });
 }
 
+// Sessions of at least a minute, which are the ones that stand in the city.
+const builtBy = (userId) => ({ userId, status: { $ne: 'active' }, minutes: { $gte: 1 } });
+
 // A session whose time ran out while nobody was looking is closed the next time it is read.
 async function findActive(userId) {
   const active = await FocusSession.findOne({ userId, status: 'active' });
@@ -82,8 +88,9 @@ async function findActive(userId) {
 export async function getFocus(userId) {
   const active = await findActive(userId);
   const { today } = await getToday(userId);
-  const [minutesToday, recent] = await Promise.all([
+  const [minutesToday, buildings, recent] = await Promise.all([
     minutesOn(userId, today),
+    FocusSession.countDocuments(builtBy(userId)),
     FocusSession.find({ userId, status: { $ne: 'active' } })
       .sort({ finishedAt: -1 })
       .limit(RECENT_LIMIT),
@@ -91,18 +98,20 @@ export async function getFocus(userId) {
   return {
     active: active && toSession(active),
     minutesToday,
+    buildings,
     rewardLimitMinutes: FOCUS_REWARD_LIMIT_MINUTES,
     recent: recent.map(toSession),
   };
 }
 
-export async function startFocus(userId, { pillar, plannedMinutes }) {
+export async function startFocus(userId, { pillar, label, plannedMinutes }) {
   await findActive(userId);
   const startedAt = new Date();
   try {
     const session = await FocusSession.create({
       userId,
       pillar,
+      label,
       plannedMinutes,
       startedAt,
       endsAt: new Date(startedAt.getTime() + plannedMinutes * MINUTE_MS),
@@ -149,6 +158,78 @@ export async function getFocusHistory(userId, days) {
     localDate,
     ...(found.get(localDate) ?? { minutes: 0, sessions: 0 }),
   }));
+}
+
+// The time of one day and of the whole history, for the day's overview.
+export async function getFocusOn(userId, localDate) {
+  await findActive(userId);
+  const [minutes, totals] = await Promise.all([
+    minutesOn(userId, localDate),
+    getFocusTotals(userId),
+  ]);
+  return { minutes, totalMinutes: totals.minutes };
+}
+
+// All focused time added up: today, the last 7 and 30 days, ever, and for each label.
+export async function getFocusStats(userId) {
+  await findActive(userId);
+  const { today } = await getToday(userId);
+  const groups = await FocusSession.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(userId),
+        status: { $ne: 'active' },
+        minutes: { $gte: 1 },
+      },
+    },
+    {
+      $group: {
+        _id: { localDate: '$localDate', label: { $ifNull: ['$label', null] } },
+        minutes: { $sum: '$minutes' },
+        sessions: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const days = new Map();
+  const labels = new Map();
+  let sessions = 0;
+  for (const { _id, ...group } of groups) {
+    days.set(_id.localDate, (days.get(_id.localDate) ?? 0) + group.minutes);
+    labels.set(_id.label, (labels.get(_id.label) ?? 0) + group.minutes);
+    sessions += group.sessions;
+  }
+  const since = (from) =>
+    [...days].reduce((sum, [day, minutes]) => (day >= from ? sum + minutes : sum), 0);
+  return {
+    today: since(today),
+    last7Days: since(addDays(today, -6)),
+    last30Days: since(addDays(today, -29)),
+    total: since(''),
+    sessions,
+    days: days.size,
+    // A session without a label counts under null.
+    labels: [...labels]
+      .map(([label, minutes]) => ({ label, minutes }))
+      .sort((a, b) => b.minutes - a.minutes),
+  };
+}
+
+// The oldest sessions stand in the middle of the city, so a building never moves.
+export async function getFocusCity(userId) {
+  await findActive(userId);
+  const [totals, sessions] = await Promise.all([
+    getFocusTotals(userId),
+    FocusSession.find(builtBy(userId), { minutes: 1 })
+      .sort({ finishedAt: 1, _id: 1 })
+      .limit(MAX_BUILDINGS)
+      .lean(),
+  ]);
+  return {
+    totalMinutes: totals.minutes,
+    buildings: sessions.map(({ _id, minutes }) => ({ id: String(_id), minutes })),
+    landmarks: describeLandmarks(totals.minutes),
+  };
 }
 
 // For achievements: totals over the whole history.

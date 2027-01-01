@@ -1,6 +1,8 @@
 import { PILLARS } from '../../constants.js';
 import { addDays, listDays } from '../../shared/local-date.js';
+import { getFocusOn } from '../focus/service.js';
 import { getHabitsForDate, listHabitDays, listHabits } from '../habits/service.js';
+import { getEntry } from '../journal/service.js';
 import { getTasksForDate } from '../tasks/service.js';
 import { getToday, hasStarterGoals } from '../users/service.js';
 import { MIN_RECORDED, pillarScore } from './score.js';
@@ -19,10 +21,12 @@ function summarise(habits) {
 export async function getDashboard(userId, requestedDate) {
   const { today, timezone } = await getToday(userId);
   const localDate = requestedDate ?? today;
-  const [habits, tasks, hasStarter] = await Promise.all([
+  const [habits, tasks, hasStarter, focus, journal] = await Promise.all([
     getHabitsForDate(userId, localDate, timezone),
     getTasksForDate(userId, localDate),
     hasStarterGoals(userId),
+    getFocusOn(userId, localDate),
+    getEntry(userId, localDate),
   ]);
 
   return {
@@ -35,6 +39,8 @@ export async function getDashboard(userId, requestedDate) {
       return { pillar, habits: own, summary: summarise(own) };
     }),
     tasks,
+    focus,
+    journal,
   };
 }
 

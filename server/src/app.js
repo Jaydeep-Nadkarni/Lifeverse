@@ -14,6 +14,7 @@ import { createCityRoutes } from './modules/city/routes.js';
 import { createFocusRoutes } from './modules/focus/routes.js';
 import { createHabitRoutes } from './modules/habits/routes.js';
 import { createHealthRoutes } from './modules/health/routes.js';
+import { createJournalRoutes } from './modules/journal/routes.js';
 import { createLifeRoutes } from './modules/life/routes.js';
 import { createRewardRoutes } from './modules/rewards/routes.js';
 import { createTaskRoutes } from './modules/tasks/routes.js';
@@ -62,6 +63,7 @@ export function createApp({
   api.use(createTaskRoutes());
   api.use(createLifeRoutes());
   api.use(createFocusRoutes());
+  api.use(createJournalRoutes());
   api.use(createRewardRoutes());
   api.use(createAchievementRoutes());
   api.use(createCityRoutes());
