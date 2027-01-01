@@ -1,11 +1,15 @@
 import { Camera, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, ErrorText, Hint, Loading } from '../components/ui.jsx';
+import { Dialog } from '../components/Dialog.jsx';
+import { inApp } from '../phone/bridge.js';
 import { useAction } from '../lib/use-action.js';
 import { createRepCounter } from './reps.js';
 
 const PROBLEMS = {
-  NotAllowedError: 'The camera is blocked. Allow it for this site in your browser, then try again.',
+  NotAllowedError: inApp()
+    ? 'The camera is blocked. Allow it for LIFEVERSE in your phone’s settings, then try again.'
+    : 'The camera is blocked. Allow it for this site in your browser, then try again.',
   NotFoundError: 'No camera was found on this device.',
   NotReadableError: 'Another program is using the camera. Close it, then try again.',
 };
@@ -30,7 +34,6 @@ function drawBody(canvas, video, body, lines) {
 
 // Counts push-ups or squats with the camera. The pictures are looked at on this device and dropped.
 export function Trainer({ goal, onSave, onClose }) {
-  const dialog = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
   const [status, setStatus] = useState('intro'); // intro | starting | counting
@@ -39,12 +42,6 @@ export function Trainer({ goal, onSave, onClose }) {
   const { busy, error, run } = useAction();
   const started = status !== 'intro';
   const left = Math.max(0, goal.target.value - (goal.record?.value ?? 0));
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (element.showModal) element.showModal();
-    else element.setAttribute('open', '');
-  }, []);
 
   useEffect(() => {
     if (!started) return undefined;
@@ -102,11 +99,10 @@ export function Trainer({ goal, onSave, onClose }) {
   }, [started, goal.exercise]);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-label={goal.title}
+    <Dialog
+      label={goal.title}
       onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-1.5rem))] rounded-2xl bg-popup p-5 text-paper backdrop:bg-deep/85"
+      className="w-[min(44rem,calc(100vw-1.5rem))]"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold">{goal.title}</h2>
@@ -169,6 +165,6 @@ export function Trainer({ goal, onSave, onClose }) {
           </Button>
         </div>
       )}
-    </dialog>
+    </Dialog>
   );
 }

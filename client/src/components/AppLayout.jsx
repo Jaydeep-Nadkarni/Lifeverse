@@ -2,6 +2,7 @@ import {
   Bot,
   Building2,
   ChartColumn,
+  Clapperboard,
   Coins,
   Gift,
   ListTodo,
@@ -13,9 +14,10 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { plural } from '../lib/options.js';
+import { inApp, useBackStep } from '../phone/bridge.js';
 import { Bone } from '../skeletons/parts.jsx';
 import { Logo } from './Logo.jsx';
 
@@ -33,6 +35,8 @@ const MORE = [
   { to: '/rewards', label: 'Rewards', icon: Gift },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
+// Only the Android app can count them.
+const REELS = { to: '/reels', label: 'Reels', icon: Clapperboard };
 
 const ITEM =
   'flex items-center rounded-xl font-extrabold transition max-lg:min-w-16 max-lg:flex-col max-lg:gap-0.5 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs lg:gap-3 lg:px-4 lg:py-2.5';
@@ -81,11 +85,19 @@ function Purse({ wallet }) {
   );
 }
 
-export function AppLayout({ wallet, onSignOut }) {
+// `banner` is shown above every page.
+export function AppLayout({ wallet, onSignOut, banner }) {
   const { pathname, key } = useLocation();
   const [firstKey] = useState(key);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const more = inApp() ? [REELS, ...MORE] : MORE;
+  useBackStep(open, close);
+  // A new page starts at its top, not where the last one was.
+  // Newer browsers return a promise here, which React would take for a clean-up function.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <div className="min-h-screen lg:pl-60">
@@ -95,7 +107,7 @@ export function AppLayout({ wallet, onSignOut }) {
       >
         Skip to content
       </a>
-      <header className="flex items-center justify-between gap-4 px-4 py-3 lg:bg-ink/35 lg:fixed lg:border-r lg:border-line/50 lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:gap-5 lg:overflow-y-auto lg:p-5">
+      <header className="flex items-center justify-between gap-4 px-4 py-3 max-lg:pt-[calc(0.75rem+var(--space-top))] lg:bg-ink/35 lg:fixed lg:border-r lg:border-line/50 lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:gap-5 lg:overflow-y-auto lg:p-5">
         <Link to="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
           <Logo className="h-7" />
           LIFEVERSE
@@ -103,7 +115,7 @@ export function AppLayout({ wallet, onSignOut }) {
         <Purse wallet={wallet} />
         <nav
           aria-label="Main"
-          className="z-20 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-line/50 max-lg:bg-popup max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.5)] lg:flex lg:flex-1 lg:flex-col"
+          className="z-20 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-line/50 max-lg:bg-popup max-lg:pb-(--space-bottom) max-lg:in-data-keyboard:hidden max-lg:shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.5)] lg:flex lg:flex-1 lg:flex-col"
         >
           <div className="max-lg:flex max-lg:justify-around max-lg:p-1.5">
             <ul className="max-lg:contents lg:flex lg:flex-col lg:gap-1">
@@ -130,7 +142,7 @@ export function AppLayout({ wallet, onSignOut }) {
             id="more-links"
             className={`${open ? 'max-lg:grid' : 'max-lg:hidden'} max-lg:absolute max-lg:inset-x-0 max-lg:bottom-full max-lg:grid-cols-4 max-lg:gap-1 max-lg:rounded-t-2xl max-lg:border-t max-lg:border-line max-lg:bg-popup max-lg:p-3 lg:mt-1 lg:flex lg:flex-1 lg:flex-col lg:gap-1`}
           >
-            {MORE.map((link) => (
+            {more.map((link) => (
               <NavItem key={link.to} {...link} onClick={close} />
             ))}
             <li className="lg:mt-auto">
@@ -149,8 +161,9 @@ export function AppLayout({ wallet, onSignOut }) {
       <main
         id="content"
         tabIndex={-1}
-        className="mx-auto max-w-5xl px-4 pt-6 pb-28 outline-none sm:px-8 lg:py-10"
+        className="mx-auto max-w-5xl px-4 pt-6 pb-[calc(7rem+var(--space-bottom))] outline-none sm:px-8 lg:py-10"
       >
+        {banner}
         {/* Not on the page that was opened first, which is already there as a skeleton. */}
         <div key={pathname} className={key === firstKey ? '' : 'animate-pop'}>
           <Outlet />
