@@ -33,11 +33,7 @@ export function WeightCard({ request, localDate, unit }) {
           <Scale className="size-5" strokeWidth={2.5} />
         </span>
         <h2 className="text-xl font-extrabold">Weight</h2>
-        {shown && (
-          <p className="ml-auto text-xl font-extrabold">
-            {formatWeight(shown.kg, unit)}
-          </p>
-        )}
+        {shown && <p className="ml-auto text-xl font-extrabold">{formatWeight(shown.kg, unit)}</p>}
       </div>
       <form onSubmit={save} className="flex gap-2">
         <input

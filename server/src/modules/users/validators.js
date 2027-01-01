@@ -27,15 +27,6 @@ export const updateProfileSchema = z
     gender: z.enum(GENDERS).nullable().optional(),
     welcomed: z.literal(true).optional(),
     heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max).nullable().optional(),
-    place: z
-      .strictObject({
-        name: z.string().trim().min(1).max(100),
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
-        live: z.boolean().default(false),
-      })
-      .nullable()
-      .optional(),
     weightUnit: z.enum(WEIGHT_UNITS).optional(),
     hiddenCards: z
       .array(z.enum(CARDS))

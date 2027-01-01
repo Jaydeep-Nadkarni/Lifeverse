@@ -41,7 +41,7 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/auth/google` | Body `credential` (Google ID token) and optional `timezone`, used only for a new profile. Returns `{ token, expiresAt, user }`. |
 | DELETE | `/auth/session` | Signs out the current session. 204. |
 | GET | `/me` | The profile: name, timezone, motto, picture, date of birth, gender, height, colours, hidden cards, and `welcomed` |
-| PATCH | `/me` | Any of `displayName` (1–80 characters), `timezone` (IANA name), `motto`, `avatar`, `accent`, `photo` (small JPEG as a data URL, or null), `birthDate`, `gender`, `heightCm`, `weightUnit`, `place` (`name`, `latitude`, `longitude`, or null), `hiddenCards`, and `welcomed: true` once the welcome pages are done. Returns the profile. |
+| PATCH | `/me` | Any of `displayName` (1–80 characters), `timezone` (IANA name), `motto`, `avatar`, `accent`, `photo` (small JPEG as a data URL, or null), `birthDate`, `gender`, `heightCm`, `weightUnit`, `hiddenCards`, and `welcomed: true` once the welcome pages are done. Returns the profile. |
 | GET | `/me/stats` | Totals for the profile, with `bmi` (null without height and weight) |
 | GET | `/me/export` | Everything stored about the user |
 | DELETE | `/me` | Deletes the account and all its data for good |
@@ -70,8 +70,6 @@ Dates called `localDate` or `dueDate` are `YYYY-MM-DD`. Instants are ISO 8601 UT
 | POST | `/reels/purchases` | `clientId` (UUID), `localDate`, `reels` (any whole number from 1). Spends coins. |
 | GET | `/invites` | `{ code, friends, coins, hasRedeemed, link }`. The user's own code, and how many friends used it |
 | POST | `/invites/redeem` | `code`. Pays 100 coins, once for each account. 404 for an unknown code, 409 for the own one or a second time. |
-| GET | `/weather` | `{ place, now: { kind, celsius, isDay } }` for the place in the profile. Both null without one; 503 if the weather service is down. |
-| GET | `/weather/places` | `?name=`. Places to choose from |
 | GET | `/reports` | Weekly reports, and whether this week's is due |
 | POST | `/reports/questions` | Questions for this week, each with answers to choose from |
 | POST | `/reports` | The answers. Returns the finished report. |

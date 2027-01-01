@@ -254,3 +254,11 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Not tested: a real Google sign-in with the new button (it asks for Google's window, which the test browser blocks), and a real phone.
 - Blockers: None.
 - Next action: Merge to `main` with the user's OK, then install app 1.3.0 for the weather at the phone's location.
+
+## 2027-01-01 21:33 — CLAUDE — DONE
+- Task: The weather is removed again, as the user asked: the icon, the choice of a city, the routes, the profile's `place`, and the location permission of the app.
+- Files: `client/src/today/`, `server/src/modules/{weather,users}/`, `app/android/`, `app/lib/web/web_bridge.dart`, docs.
+- Decisions: The app is 1.3.1+5, so that it installs over a 1.3.0 that was handed out. Nobody needs to install it: the screens update themselves.
+- Checks: server and client lint and tests, `flutter analyze` and `flutter test`.
+- Blockers: None.
+- Next action: None.

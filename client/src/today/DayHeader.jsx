@@ -6,7 +6,6 @@ import { addDays, describeDay } from '../lib/dates.js';
 import { DAY_BARS } from '../lib/options.js';
 import { formatMinutes } from '../lib/time.js';
 import { MountainShape } from '../skeletons/scenes.jsx';
-import { Weather } from './Weather.jsx';
 
 const ARROW =
   'grid size-11 place-items-center rounded-xl border border-line/50 bg-panel transition hover:bg-raised disabled:opacity-35 disabled:hover:bg-panel';
@@ -29,17 +28,7 @@ function barsOf(pillars, { due, overdue, completed }) {
 
 // A climb: the more of the day is done, the higher the climber stands. Each area has a camp that
 // lights up. Pressing one jumps to its goals.
-export function DayHeader({
-  name,
-  place,
-  day,
-  request,
-  onSave,
-  withPicture,
-  withTimer,
-  onGoTo,
-  onPick,
-}) {
+export function DayHeader({ name, day, withPicture, withTimer, onGoTo, onPick }) {
   const { localDate, today, pillars, tasks, focus } = day;
   const { weekday, date } = describeDay(localDate);
   const bars = barsOf(pillars, tasks);
@@ -61,9 +50,7 @@ export function DayHeader({
           </h1>
           <div className="flex flex-wrap items-center gap-x-4 font-bold text-muted">
             <p>{isToday ? `${weekday}, ${date}` : date}</p>
-            {isToday ? (
-              <Weather request={request} saved={place} onSave={onSave} />
-            ) : (
+            {!isToday && (
               <button
                 type="button"
                 onClick={() => onGoTo(today)}

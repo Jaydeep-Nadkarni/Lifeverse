@@ -19,7 +19,6 @@ function toProfile(user) {
     welcomed: user.welcomedAt !== null,
     heightCm: user.heightCm,
     weightUnit: user.weightUnit,
-    place: user.place?.toObject() ?? null,
     hiddenCards: [...user.hiddenCards],
     createdAt: user.createdAt.toISOString(),
   };
@@ -54,10 +53,6 @@ export async function updateProfile(userId, { welcomed, ...changes }) {
 
 export async function getHeight(userId) {
   return requireUser(await User.findById(userId, 'heightCm')).heightCm ?? null;
-}
-
-export async function getPlace(userId) {
-  return requireUser(await User.findById(userId, 'place')).place;
 }
 
 // The user's current calendar day, which decides what counts as today or the future.

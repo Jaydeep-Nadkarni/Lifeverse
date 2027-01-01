@@ -17,7 +17,6 @@ The collections under "Later outlines" do not exist yet.
 | heightCm | Number | 50–260 or null |
 | birthDate | String | `YYYY-MM-DD` or null |
 | gender | String | `male`, `female`, `other`, `unsaid` or null |
-| place | Object | `name`, `latitude`, `longitude` of the place for the weather, or null. `live` ones follow where the user is, rounded to about 10 km |
 | inviteCode, invitedBy | String, ObjectId | the own code (unique), and whose code was redeemed; null before |
 | welcomedAt | Date | when the welcome pages were finished; null shows them |
 
