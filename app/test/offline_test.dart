@@ -342,6 +342,46 @@ void main() {
       expect([for (final part in clean['sessions']) part['checked']], [true, false, false]);
     });
 
+    test('the exercises at home are due only when not at the gym', () async {
+      server.goals = [
+        goal('push', 'health', 'camera', 10),
+        goal('gym', 'health', 'gym', 1),
+        goal('wake', 'health', 'wake', 600),
+      ];
+      server.network = Network.on;
+      await sync.clear();
+      await sync.setUser(user);
+      await dashboard();
+      await pumpEventQueue();
+      server.network = Network.off;
+      now = DateTime(2027, 1, 5, 9); // A day that was never loaded.
+      const day = '2027-01-05';
+      Future<List<String>> due() async => [
+        for (final habit in (await dashboard())['pillars'].first['habits'])
+          if (habit['scheduled'] == true) habit['id'] as String,
+      ];
+      expect(await due(), ['wake', 'gym']);
+
+      await record('gym', {'place': 'home'}, day);
+      expect(await due(), ['wake', 'push']);
+      await record('gym', {'place': 'gym', 'exercises': <dynamic>[]}, day);
+      expect(await due(), ['wake', 'gym']);
+      expect(find(await dashboard(), 'gym')['record']['status'], 'partial');
+      const press = {'name': 'Bench press', 'quantity': 3, 'unit': 'sets'};
+      await record('gym', {
+        'place': 'gym',
+        'exercises': [press],
+      }, day);
+      final gym = find(await dashboard(), 'gym')['record'];
+      expect(gym, containsPair('status', 'completed'));
+      expect(gym['exercises'], [press]);
+
+      await record('wake', {'value': 590}, day);
+      expect(find(await dashboard(), 'wake')['record']['status'], 'completed');
+      await record('wake', {'value': 640}, day);
+      expect(find(await dashboard(), 'wake')['record']['status'], 'partial');
+    });
+
     test('opens the later parts of the day as time passes', () async {
       Future<List<dynamic>> parts() async => [
         for (final part in find(await dashboard(), 'clean')['sessions']) part['open'],

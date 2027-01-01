@@ -10,10 +10,16 @@ const completedTasksPath = '/tasks?status=completed';
 const _pillars = ['health', 'wealth', 'career', 'wellness'];
 const _daysKept = 7;
 
+/// What a day starts with.
+const _first = ['wake', 'gym'];
+
 /// A day of check-ins has three parts of this length. See `SESSIONS` on the server.
 const _partHours = 8;
 
 dynamic _copy(dynamic json) => jsonDecode(jsonEncode(json));
+/// Training at home instead of at the gym. See `AT_HOME` on the server.
+const _atHome = 'replaced';
+
 bool _isDone(dynamic record) => const ['completed', 'partial'].contains(record?['status']);
 
 /// The last answers from the server, and how they look with this phone's own changes added.
@@ -69,13 +75,10 @@ class OfflineCache {
   void _startDay(String today) {
     final isNew = _dashboards.keys.every((day) => day.compareTo(today) < 0);
     if (!isNew || !hasLists) return;
-    final weekday = parseLocalDate(today).weekday;
+    final planned = [for (final habit in _dueOn(today)) _plan(habit, today)];
     final habits = [
-      for (final Json habit in _data[habitsPath])
-        if (habit['archived'] == false &&
-            today.compareTo(habit['startDate']) >= 0 &&
-            (habit['schedule']['daysOfWeek'] as List).contains(weekday))
-          _plan(habit, today),
+      for (final kind in _first) ...planned.where((habit) => habit['kind'] == kind),
+      ...planned.where((habit) => !_first.contains(habit['kind'])),
     ];
     final earlier = _dashboards.values.lastOrNull;
     _dashboards[today] = <String, dynamic>{
@@ -95,6 +98,40 @@ class OfflineCache {
     };
     for (final Json task in _data[openTasksPath]['tasks']) {
       _placeInDay(today, task);
+    }
+    _arrangeTraining(today);
+  }
+
+  Iterable<Json> _dueOn(String day) => [
+    for (final Json habit in _data[habitsPath] ?? const [])
+      if (habit['archived'] == false &&
+          day.compareTo(habit['startDate']) >= 0 &&
+          (habit['schedule']['daysOfWeek'] as List).contains(parseLocalDate(day).weekday))
+        habit,
+  ];
+
+  /// The gym and the exercises at home stand in for each other. The exercises are only due once
+  /// the user has said that they train at home.
+  void _arrangeTraining(String day) {
+    final gym = _habitsOn(day).where((habit) => habit['kind'] == 'gym').firstOrNull;
+    if (gym == null) return;
+    final isAtHome = gym['record']?['status'] == _atHome;
+    gym['scheduled'] = !isAtHome;
+    for (final Json pillar in _dashboards[day]['pillars']) {
+      final List<dynamic> habits = pillar['habits'];
+      if (isAtHome) {
+        for (final habit in _dueOn(day)) {
+          final isMissing = habit['kind'] == 'camera' && _habitOn(day, habit['id']) == null;
+          if (isMissing && habit['pillar'] == pillar['pillar']) habits.add(_plan(habit, day));
+        }
+      }
+      for (final Json habit in habits) {
+        if (habit['kind'] == 'camera') habit['scheduled'] = isAtHome;
+      }
+      habits.removeWhere(
+        (habit) => habit['kind'] == 'camera' && !isAtHome && habit['record'] == null,
+      );
+      _summarised(pillar);
     }
   }
 
@@ -120,6 +157,7 @@ class OfflineCache {
       ...switch (habit['kind']) {
         'amount' => {'total': last?['total'] ?? 0},
         'proof' => {'proofs': <dynamic>[]},
+        'gym' => {'recent': last?['recent'] ?? <dynamic>[]},
         'sessions' => {
           'sessions': [
             for (var from = 0; from < 24; from += _partHours)
@@ -207,14 +245,29 @@ class OfflineCache {
         _summarised(pillar);
       }
     }
+    if (_habitOn(date, habitId)?['kind'] == 'gym') _arrangeTraining(date);
   }
 
   /// The server's rule, `statusFor`, for what the user measured or chose.
   static Json? _recordOf(Json habit, Json body) {
+    if (habit['kind'] == 'gym') {
+      if (body['place'] == 'home') return {'status': _atHome, 'value': null};
+      final List<dynamic> exercises = body['exercises'] ?? const [];
+      return {
+        'status': exercises.isEmpty ? 'partial' : 'completed',
+        'value': exercises.length,
+        'exercises': exercises,
+      };
+    }
     final num? value = (body['sessions'] as List?)?.length ?? body['value'];
     if (value == null) return {'status': body['status'], 'value': null};
     if (value <= 0) return null;
-    final reached = habit['kind'] == 'amount' || value >= habit['target']['value'];
+    final num target = habit['target']['value'];
+    final reached = switch (habit['kind']) {
+      'amount' => true,
+      'wake' => value <= target, // Earlier is better.
+      _ => value >= target,
+    };
     return {'status': reached ? 'completed' : 'partial', 'value': value};
   }
 
