@@ -62,7 +62,7 @@ Deploy the server first, because the client needs its address when it is built.
 | Build command | `npm install && npm run build` | `npm ci && npm run build` |
 | Start command or output | `npm start` | `dist` |
 | Health check | `/api/v1/health` | — |
-| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1`, optional `GROQ_API_KEY` and `GROQ_MODEL` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
+| Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1` (3 on Render), optional `GROQ_API_KEY` and `GROQ_MODEL` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
 
 1. Deploy the server with those variables. There is nothing to compile: its build step only checks that all code and packages load. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
