@@ -70,11 +70,11 @@ async function ask({ name, url, apiKey, options }, { messages, tools, mustCall }
   if (!answer?.content && calls.length === 0) throw new ModelError('empty answer');
   return {
     model: body.model ?? name,
-    text: answer.content ?? '',
+    text: tidy(answer.content ?? ''),
     toolCalls: calls.map((call) => ({
       id: call.id,
       name: call.function?.name,
-      arguments: call.function?.arguments,
+      arguments: tidy(call.function?.arguments),
     })),
     message: {
       role: 'assistant',
@@ -83,6 +83,10 @@ async function ask({ name, url, apiKey, options }, { messages, tools, mustCall }
     },
   };
 }
+
+// Models like narrow spaces and special hyphens, which look like none at all: "30minutes".
+export const tidy = (text) =>
+  text?.replace(/[\u00a0\u2007-\u200a\u202f]/g, ' ').replace(/[\u2010\u2011]/g, '-');
 
 /**
  * The only file that knows the providers. Each one steps in when the one before it fails or is used

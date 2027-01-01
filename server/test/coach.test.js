@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ModelError, createModel } from '../src/modules/ai/providers.js';
+import { ModelError, createModel, tidy } from '../src/modules/ai/providers.js';
 import { SUPPORT_MESSAGE, showsCrisis } from '../src/modules/ai/support.js';
 import { TOOLS, TOOL_DEFINITIONS } from '../src/modules/ai/tools.js';
 import { EVERY_DAY, clearData, data, openTestApp } from './helpers.js';
@@ -476,6 +476,7 @@ describe('the providers', () => {
     reply({ choices: [{ message: { content: null, tool_calls: [toolCall] } }] });
     const answer = await ask();
     expect(answer.toolCalls).toEqual([{ id: '1', name: 'x', arguments: '{}' }]);
+    expect(tidy('30\u202fminutes of sit\u2011ups')).toBe('30 minutes of sit-ups');
     expect(answer.message.tool_calls).toEqual([toolCall]);
   });
 

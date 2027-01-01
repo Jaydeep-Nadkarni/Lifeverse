@@ -53,25 +53,44 @@ function Composer({ text, setText, field, busy, onSend }) {
   );
 }
 
+const CHIP =
+  'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-popup px-3.5 text-sm font-bold transition hover:border-star disabled:opacity-50';
+
+// One row, so that it takes no room from the conversation. On a phone the row can be swiped, and on
+// a wide screen "More" shows the rest.
 function Prompts({ busy, onPick }) {
+  const [showsAll, setShowsAll] = useState(false);
   return (
-    <div
-      role="group"
-      aria-label="Ideas"
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
-    >
-      {PROMPTS.map((prompt) => (
-        <button
-          key={prompt.label}
-          type="button"
-          disabled={busy}
-          onClick={() => onPick(prompt)}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-popup px-3.5 text-sm font-bold transition hover:border-star disabled:opacity-50"
-        >
-          <prompt.icon aria-hidden="true" className="size-4 text-star" />
-          {prompt.label}
-        </button>
-      ))}
+    <div className="flex items-start gap-2 pb-2">
+      <div
+        role="group"
+        aria-label="Ideas"
+        className={`-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-1 sm:flex-wrap sm:px-0 ${showsAll ? '' : 'sm:max-h-9 sm:overflow-hidden'}`}
+      >
+        {PROMPTS.map((prompt) => (
+          <button
+            key={prompt.label}
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setShowsAll(false);
+              onPick(prompt);
+            }}
+            className={CHIP}
+          >
+            <prompt.icon aria-hidden="true" className="size-4 text-star" />
+            {prompt.label}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-expanded={showsAll}
+        onClick={() => setShowsAll(!showsAll)}
+        className={`${CHIP} max-sm:hidden`}
+      >
+        {showsAll ? 'Less' : 'More'}
+      </button>
     </div>
   );
 }
@@ -139,14 +158,16 @@ export function Chat({ coach, onSend, onAnswer, onUndo }) {
       </ol>
       <Proposals proposals={proposals} onAnswer={onAnswer} />
       <ErrorText>{error}</ErrorText>
-      <div className="sticky bottom-[calc(4.75rem+var(--space-bottom))] z-10 in-data-keyboard:bottom-2 lg:bottom-4">
+      {/* Solid down to the edge of the screen, so that the conversation never shows through. */}
+      <div className="sticky bottom-[calc(4.25rem+var(--space-bottom))] z-10 -mx-4 bg-linear-to-b from-transparent to-ink to-[1.25rem] px-4 pt-5 pb-2 after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-ink in-data-keyboard:bottom-0 sm:-mx-8 sm:px-8 lg:bottom-0">
         <Prompts busy={isBusy} onPick={pick} />
         <Composer text={text} setText={setText} field={field} busy={isBusy} onSend={send} />
+        <p className="pt-2 text-center text-xs font-medium text-muted">
+          {plural(messagesLeft, 'message')} left today. The Coach can be wrong, and it is not a
+          doctor, therapist or financial adviser.
+        </p>
       </div>
-      <p ref={end} className="scroll-mb-28 text-center text-xs font-medium text-muted">
-        {plural(messagesLeft, 'message')} left today. The Coach can be wrong, and it is not a
-        doctor, therapist or financial adviser.
-      </p>
+      <div ref={end} className="-mt-5 scroll-mb-28" />
     </section>
   );
 }

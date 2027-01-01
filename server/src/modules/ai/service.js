@@ -6,7 +6,7 @@ import { listMemories } from './memory.js';
 import { CoachMessage } from './model.js';
 import { getActions, handleToolCall, listProposals } from './policy.js';
 import { SYSTEM_PROMPT, TONE_PROMPTS, wrapData } from './prompt.js';
-import { ModelError } from './providers.js';
+import { ModelError, tidy } from './providers.js';
 import { readSettings } from './settings.js';
 import { SUPPORT_MESSAGE, showsCrisis } from './support.js';
 import { TOOL_DEFINITIONS } from './tools.js';
@@ -49,7 +49,7 @@ export async function getCoach(userId, { available }) {
     messages: messages.reverse().map((message) => ({
       id: message.id,
       role: message.role,
-      text: message.text,
+      text: tidy(message.text), // Older answers were saved as they came.
       createdAt: message.createdAt.toISOString(),
       actions: message.actions.map((id) => actions.get(String(id))).filter(Boolean),
     })),
