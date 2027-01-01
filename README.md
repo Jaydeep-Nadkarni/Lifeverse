@@ -59,12 +59,12 @@ Deploy the server first, because the client needs its address when it is built.
 |---|---|---|
 | Host type | Any that keeps a Node.js process running | Any static site host |
 | Root directory | `server` | `client` |
-| Build command | `npm ci --omit=dev` | `npm ci && npm run build` |
+| Build command | `npm install && npm run build` | `npm ci && npm run build` |
 | Start command or output | `npm start` | `dist` |
 | Health check | `/api/v1/health` | — |
 | Variables | `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `TRUST_PROXY_HOPS=1`, optional `GROQ_API_KEY` and `GROQ_MODEL` | `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` |
 
-1. Deploy the server with those variables. It refuses to start if a required one is missing. `PORT` normally comes from the host.
+1. Deploy the server with those variables. There is nothing to compile: its build step only checks that all code and packages load. It refuses to start if a required one is missing. `PORT` normally comes from the host.
 2. Set `VITE_API_URL` to the server's address and deploy the client. Changing it later needs a new build.
 3. Set the server's `CORS_ORIGINS` to the client's exact address, such as `https://lifeverse.example.com`.
 4. Set the static host to serve `index.html` for unknown paths (often called a rewrite or single-page app setting). Without it, reloading a page like `/tasks` gives a 404.

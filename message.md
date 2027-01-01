@@ -197,4 +197,12 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Blockers: None. How many goals or tasks someone has is not known beforehand, so those cards can still change height.
 - Next action: The user looks at it.
 
+## 2027-01-01 15:26 — CLAUDE — IN_PROGRESS
+- Task: Host the server on Render.
+- Files: `server/package.json`, `server/package-lock.json`, `README.md`.
+- Decisions: Use the service "Lifeverse" the user made (free plan, Singapore, branch `main`, folder `server`). Its first deploy failed because there was no `build` script. The new one only checks that all code and packages load. Node stays at 22. `NODE_ENV=production` and `TRUST_PROXY_HOPS=1` were set on Render; secrets were entered there by the user.
+- Checks: server lint and 209 tests; the build step and a start with production settings on a fresh copy.
+- Blockers: Render deploys `main`, so the user has to agree to the merge.
+- Next action: Merge, then check `/api/v1/ready`, the rate limit behind Render's proxies, and `CORS_ORIGINS` once the website has an address.
+
 <!-- HANDOFF_ENTRIES_END -->
