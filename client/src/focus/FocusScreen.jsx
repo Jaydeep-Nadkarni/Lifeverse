@@ -20,7 +20,8 @@ const MAX_LABELS = 4;
 
 function describeResult({ minutes, coins, xp }) {
   const time = `${plural(minutes, 'minute')} done.${minutes > 0 ? ' Your city has a new building.' : ''}`;
-  return coins > 0 ? `${time} You earned ${plural(coins, 'coin')} and ${xp} XP.` : time;
+  const earned = [coins > 0 && plural(coins, 'coin'), xp > 0 && `${xp} XP`].filter(Boolean);
+  return earned.length > 0 ? `${time} You earned ${earned.join(' and ')}.` : time;
 }
 
 export function FocusScreen({ request }) {

@@ -151,10 +151,13 @@ Set in `server/src/modules/rewards/rules.js`.
 
 | Action | Coins | XP |
 |---|---|---|
-| Every 5 minutes of focus, up to 240 minutes a day | 1 | 2 |
+| Each minute of a timer that ran its full length, up to 240 minutes a day | 1, times the bonus | — |
+| Every 5 minutes of focus, also when stopped early, up to 240 minutes a day | — | 2 |
 | Daily goal reached | 2 | 10 |
 | Daily goal partly reached | 1 | 5 |
 | Task completed: easy or not rated, medium, hard (its steps earn nothing themselves) | 2, 4, 8 | 5, 10, 20 |
+
+The bonus depends on the length: 1.2 above 25 minutes, 1.5 from 45, 2 from 60, 2.5 from 75, 3 from 90, 3.5 from 100 and 5 for 120. The user asked that no screen mentions it.
 
 Level 2 starts at 100 XP, level 3 at 300, level 4 at 600: each level is 100 XP longer than the one before.
 

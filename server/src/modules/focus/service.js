@@ -53,7 +53,8 @@ async function finish(userId, sessionId) {
     const finishedAt = completed ? focus.endsAt : now;
     const localDate = toLocalDate(finishedAt, timezone);
     const minutes = Math.max(0, Math.floor((finishedAt - focus.startedAt) / MINUTE_MS));
-    const reward = focusReward(minutes, await minutesOn(userId, localDate, session));
+    const earlierThatDay = await minutesOn(userId, localDate, session);
+    const reward = focusReward({ minutes, earlierThatDay, completed });
 
     focus.set({
       status: completed ? 'completed' : 'ended',
