@@ -270,7 +270,14 @@ describe('check-ins every eight hours', () => {
 });
 
 describe('proof', () => {
-  const verdict = { problem: '1. Two Sum', isCodingProblem: true, solves: true, comment: 'Nice.' };
+  const verdict = {
+    problem: '1. Two Sum',
+    isCodingProblem: true,
+    limits: '2 <= nums.length',
+    failsOn: '',
+    solves: true,
+    comment: 'Nice.',
+  };
   const answer = (changes) =>
     model.complete.mockResolvedValue({
       toolCalls: [
@@ -326,6 +333,17 @@ describe('proof', () => {
     expect((await submit(id)).status).toBe(400);
     expect((await todayOf(id)).record).toBeNull();
     expect((await save(id, { status: 'completed' })).status).toBe(409);
+  });
+
+  it('counts a solution whose only flaw is an empty input', async () => {
+    const { id } = await leetcode();
+    github();
+    const flaw = { solves: false, onlyFailsOnEmptyInput: true };
+    answer({ ...flaw, isCodingProblem: false });
+    expect(await data(submit(id))).toMatchObject({ accepted: false });
+    answer(flaw);
+    expect(await data(submit(id))).toMatchObject({ accepted: true });
+    expect((await todayOf(id)).record).toMatchObject({ status: 'completed', value: 1 });
   });
 
   it('cannot break out of the data block', async () => {
