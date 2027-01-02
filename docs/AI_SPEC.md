@@ -47,7 +47,7 @@ Every tool request is logged, including refused ones: user, time, tool, level, r
 
 ## Checking proof
 
-For goals of the kind `proof`, the server opens a GitHub link (only `raw.githubusercontent.com` and `api.github.com`, up to three files and 12,000 characters) and asks the model whether the code solves the problem. The model answers in a fixed form, and the server decides what counts. The code is judged by reading, not by running it, so a wrong verdict is possible. The user sees before sending that the code goes to Groq.
+For goals of the kind `proof`, the server opens a GitHub link (only `raw.githubusercontent.com` and `api.github.com`, up to three files and 12,000 characters) and asks the model whether the code solves the problem. The model answers in a fixed form, and the server decides what counts. Only inputs that the problem itself allows matter. Code whose only flaw is an empty input counts, because models often remember that limit wrongly. The code is judged by reading, not by running it, so a wrong verdict is possible. The user sees before sending that the code goes to Groq.
 
 ## Other uses of the model
 

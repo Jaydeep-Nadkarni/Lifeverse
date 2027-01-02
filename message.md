@@ -262,3 +262,11 @@ Append new entries below. Do not delete or rewrite prior entries.
 - Checks: server and client lint and tests, `flutter analyze` and `flutter test`.
 - Blockers: None.
 - Next action: None.
+
+## 2027-01-02 21:30 — CLAUDE — DONE
+- Task: The check of coding solutions turned down correct LeetCode code because of an empty list that the problem rules out.
+- Files: `server/src/modules/ai/proof.js`, `server/test/goals.test.js`, `docs/AI_SPEC.md`.
+- Decisions: The model judges only within the problem's own limits. The server also accepts code whose only flaw is an empty input, so the few problems that do allow one are judged mildly.
+- Checks: server lint and tests. With the real models: correct and wrong sample solutions.
+- Blockers: None.
+- Next action: Merge to `main` with the user's OK.
